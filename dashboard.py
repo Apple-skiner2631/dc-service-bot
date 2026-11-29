@@ -11,7 +11,7 @@ from functools import wraps
 import discord
 import psutil
 import requests
-from flask import jsonify, redirect, request, session
+from flask import jsonify, redirect, request, send_from_directory, session
 
 from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, publish_selfrole
 
@@ -115,6 +115,10 @@ def register_dashboard(app, bot):
         channel_id = config.get(key)
         channel = guild.get_channel(channel_id) if channel_id else None
         return channel.name if channel else None
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return send_from_directory(app.static_folder, "favicon.ico")
 
     @app.get("/login")
     def login():
