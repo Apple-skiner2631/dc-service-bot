@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Server.cat 控制台</title>
+<link rel="icon" href="/static/favicon.png" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <style>
 :root{--bg:#0f1115;--card:#181b22;--line:#272b35;--text:#e6e8ee;--mute:#9aa1b2;--accent:#5865f2;--ok:#57d17f;--bad:#ff8a8d}
 *{box-sizing:border-box}
@@ -20,14 +23,18 @@ button:hover,.btn:hover{filter:brightness(1.1)}
 .mute{color:var(--mute)}.small{font-size:13px}.bold{font-weight:700}.grow{flex:1;min-width:0}.center{text-align:center;margin-top:20px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 48px}
 .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800}
-.logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:inline-block}
+.logo{width:32px;height:32px;border-radius:50%;object-fit:cover;display:inline-block;flex:none}
 .who{display:flex;align-items:center;gap:10px;font-size:14px}
 .wrap{max-width:1180px;margin:0 auto;padding:8px 48px 56px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .sv{display:flex;align-items:center;gap:14px;padding:14px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .stats{display:flex;gap:28px}.stats b{display:block;font-size:26px}
-.hero{display:flex;gap:56px;align-items:center;justify-content:space-between;padding:70px 48px;flex-wrap:wrap}
+.hero{display:flex;gap:56px;align-items:center;justify-content:space-between;padding:32px 48px;flex-wrap:wrap;min-height:calc(100vh - 84px)}
+.sec{max-width:1100px;margin:0 auto;padding:64px 48px 8px}.sec h2{font-size:28px;margin:0 0 8px}.sec>p{margin:0 0 24px;color:var(--mute)}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.step{display:flex;gap:14px;align-items:flex-start}.num{width:30px;height:30px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-weight:700;flex:none}
+.foot{max-width:1100px;margin:56px auto 0;padding:28px 48px 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .heroL{flex:1;min-width:300px;max-width:580px}.heroL h1{font-size:60px;line-height:1.1}
 .heroL p{font-size:18px;line-height:1.7;color:#aab1c2}
 .eyebrow{font-size:14px;font-weight:700;color:#8f98ff;margin-bottom:14px}
@@ -106,7 +113,7 @@ function avatar(name, url, size = 44, round = false) {
   return mk("div", { textContent: (name || "?").slice(0, 1).toUpperCase(), style: style + `;background:hsl(${h} 40% 35%);display:grid;place-items:center;font-weight:700` });
 }
 const guildIcon = g => g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128` : null;
-const brand = () => mk("a", { className: "brand", href: "#/" }, mk("span", { className: "logo" }), "Server.cat");
+const brand = () => mk("a", { className: "brand", href: "#/" }, mk("img", { className: "logo", src: "/static/logo.png", alt: "" }), "Server.cat");
 
 function fmtUp(s) {
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
@@ -127,7 +134,21 @@ function topbar() {
 }
 
 function landing() {
-  const features = [["票務系統", "分類開單、匯出對話紀錄"], ["語音包廂", "加入即建立專屬房，房主自行管理"], ["歡迎與身分組", "自訂歡迎訊息，自動與按鈕式領取身分組"], ["陷阱防護", "誤觸陷阱頻道自動封鎖並通告"], ["音樂與朗讀", "貼網址播放，文字轉語音"]];
+  const steps = [["用 Discord 登入", "只讀取帳號名稱與伺服器列表"], ["選擇伺服器", "列出你能管理或能邀請機器人的伺服器"], ["開始設定", "頻道、票務、歡迎訊息、身分組一次搞定"]];
+  const features = [
+    ["票務系統", "分類開單、管理人員處理，關閉後可匯出對話紀錄。"],
+    ["語音包廂", "加入觸發頻道就自動建立專屬語音房，房主自行管理名稱、人數與權限。"],
+    ["歡迎與身分組", "自訂歡迎訊息、自動分發身分組，也能用按鈕或選單讓成員領取身分組。"],
+    ["陷阱防護", "誤觸陷阱頻道的成員會被自動封鎖，並通告給管理員。"],
+    ["音樂與朗讀", "貼網址播放音樂，或把文字轉成語音朗讀。"],
+    ["網頁後台", "在瀏覽器裡管理所有設定，不必記指令。"],
+  ];
+  const faq = [
+    ["登入會讀取什麼？", "只有你的 Discord 帳號名稱、頭像與伺服器列表，看不到你的訊息或私訊。"],
+    ["誰能管理伺服器？", "開發者、該伺服器的擁有者，以及被授權的成員。"],
+    ["邀請機器人需要什麼？", "你必須擁有該伺服器的「管理伺服器」權限。機器人只要求必要的權限，不需要管理員。"],
+  ];
+  const invite = info.invite ? mk("a", { className: "btn ghost big", href: info.invite, textContent: "邀請到我的伺服器" }) : "";
   const notice = info.configured ? "" : mk("p", { className: "small", style: "color:var(--bad)", textContent: "尚未設定 DISCORD_CLIENT_SECRET，請先到 Render 的環境變數設定。" });
   root.replaceChildren(mk("div", { className: "land" },
     mk("div", { className: "top" }, brand(), info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: "邀請機器人" }) : ""),
@@ -136,10 +157,16 @@ function landing() {
         mk("div", { className: "eyebrow", textContent: "DISCORD 機器人控制台" }),
         mk("h1", { textContent: "Server.cat" }),
         mk("p", { textContent: "票務、語音包廂、歡迎訊息與安全防護，一個機器人搞定。登入後就能在網頁上管理你的伺服器。" }),
-        mk("div", { className: "row" }, mk("a", { className: "btn big", href: "/login", textContent: "用 Discord 登入" }), info.invite ? mk("a", { className: "btn ghost big", href: info.invite, textContent: "邀請到我的伺服器" }) : ""),
+        mk("div", { className: "row" }, mk("a", { className: "btn big", href: "/login", textContent: "用 Discord 登入" }), invite),
         mk("p", { className: "mute small", textContent: "登入只會讀取你的帳號名稱與伺服器列表，看不到你的訊息或私訊。" }),
         notice),
-      mk("div", { className: "card feat" }, ...features.map(([t, d]) => mk("div", {}, mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d })))))));
+      mk("div", { className: "card feat" }, mk("div", { className: "bold", textContent: "三個步驟開始使用" }),
+        ...steps.map(([t, d], n) => mk("div", { className: "step" }, mk("span", { className: "num", textContent: n + 1 }), mk("div", {}, mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d })))))),
+    mk("section", { className: "sec", id: "features" }, mk("h2", { textContent: "功能" }), mk("p", { textContent: "你的伺服器需要的，大多都在這裡。" }),
+      mk("div", { className: "g3" }, ...features.map(([t, d]) => mk("div", { className: "card" }, mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute", style: "margin-top:6px", textContent: d }))))),
+    mk("section", { className: "sec" }, mk("h2", { textContent: "常見問題" }),
+      mk("div", { className: "g3", style: "margin-top:20px" }, ...faq.map(([q, a]) => mk("div", { className: "card" }, mk("div", { className: "bold", textContent: q }), mk("div", { className: "mute", style: "margin-top:6px", textContent: a }))))),
+    mk("footer", { className: "foot" }, brand(), mk("div", { className: "row" }, mk("a", { className: "btn sm", href: "/login", textContent: "用 Discord 登入" }), info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: "邀請機器人" }) : "")))); 
 }
 
 async function serversPage() {
