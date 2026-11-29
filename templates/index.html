@@ -61,6 +61,21 @@ button:hover,.btn:hover{filter:brightness(1.1)}
 #logs{margin:0;background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12px;height:320px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 #toast.show{opacity:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+#root>*{animation:fadeUp .35s ease both}
+.fade,.pop{animation:fadeUp .3s ease both}
+.heroL{animation:fadeUp .6s ease both}.feat{animation:fadeUp .6s .15s ease both}
+.card,.btn,button,.nav{transition:transform .15s,border-color .15s,background .15s,filter .15s}
+.sv:hover,.fgrid .card:hover,.g3 .card:hover{transform:translateY(-2px);border-color:#3a3f4c}
+button:active,.btn:active{transform:scale(.97)}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}.reveal.in{opacity:1;transform:none}
+.sk{height:76px;border-radius:12px;background:linear-gradient(90deg,var(--card) 25%,#20242d 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+.content{position:relative}
+.content.busy::after{content:"";position:absolute;left:36px;top:96px;width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+#toast{transform:translate(-50%,12px)}#toast.show{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:800px){.top,.hero{padding-left:20px;padding-right:20px}.wrap{padding:8px 20px 40px}.shell{flex-direction:column}.side{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}.gh{padding:4px 8px}.content{padding:20px}.two{grid-template-columns:1fr}.heroL h1{font-size:44px}}
 </style>
 </head>
@@ -167,14 +182,16 @@ function landing() {
     mk("section", { className: "sec" }, mk("h2", { textContent: "常見問題" }),
       mk("div", { className: "g3", style: "margin-top:20px" }, ...faq.map(([q, a]) => mk("div", { className: "card" }, mk("div", { className: "bold", textContent: q }), mk("div", { className: "mute", style: "margin-top:6px", textContent: a }))))),
     mk("footer", { className: "foot" }, brand(), mk("div", { className: "row" }, mk("a", { className: "btn sm", href: "/login", textContent: "用 Discord 登入" }), info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: "邀請機器人" }) : "")))); 
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
+  root.querySelectorAll(".sec .card").forEach((c, i) => { c.classList.add("reveal"); c.style.transitionDelay = `${(i % 3) * 80}ms`; io.observe(c); });
 }
 
 async function serversPage() {
-  root.replaceChildren(topbar(), mk("div", { className: "wrap mute", textContent: "載入中..." }));
+  root.replaceChildren(topbar(), mk("div", { className: "wrap" }, mk("div", { className: "cards", style: "margin-top:90px" }, ...Array.from({ length: 6 }, () => mk("div", { className: "sk" })))));
   let d;
   try { d = await api("/api/guilds"); } catch (e) { return toast(e.message); }
   cache = d;
-  const state = { q: "", filter: "all", limit: 8 };
+  const state = { q: "", filter: "all", limit: 8, anim: true };
   const grid = mk("div", { className: "cards" });
   const more = mk("div", { className: "center" });
   const filters = mk("div", { className: "row" });
@@ -187,7 +204,7 @@ async function serversPage() {
   const draw = () => {
     const all = [...d.manage.map(g => ({ ...g, kind: "manage" })), ...d.invite.map(g => ({ ...g, kind: "invite" }))];
     const items = all.filter(g => (state.filter === "all" || state.filter === g.kind) && g.name.toLowerCase().includes(state.q));
-    grid.replaceChildren(...items.slice(0, state.limit).map(card));
+    grid.replaceChildren(...items.slice(0, state.limit).map((g, i) => { const c = card(g); if (state.anim) { c.classList.add("pop"); c.style.animationDelay = `${i * 40}ms`; } return c; }));
     more.replaceChildren(items.length > state.limit ? btn(`顯示更多（還有 ${items.length - state.limit} 個）`, "ghost", () => { state.limit += 8; draw(); }) : "");
     filters.replaceChildren(...[["all", `全部 ${all.length}`], ["manage", `已加入 ${d.manage.length}`], ["invite", `可邀請 ${d.invite.length}`]].map(([k, t]) =>
       btn(t, "sm" + (state.filter === k ? "" : " ghost"), () => { state.filter = k; state.limit = 8; draw(); })));
@@ -201,6 +218,7 @@ async function serversPage() {
     mk("p", { className: "mute small", textContent: "只列出你有「管理伺服器」權限的伺服器可邀請；可管理的伺服器限開發者、擁有者或被授權成員。" }),
     d.invite_available ? "" : mk("p", { className: "small" }, "尚未載入可邀請的伺服器，", mk("a", { href: "/login", style: "text-decoration:underline", textContent: "重新登入" }), "即可顯示。"),
     grid, more));
+  state.anim = false;
 }
 
 const PAGES = [["overview", "總覽"], ["settings", "設定"], ["welcome", "歡迎與身分組"], ["voice", "語音與音樂"]];
@@ -211,13 +229,24 @@ async function guildPage(id, page) {
   if (!g) { location.hash = "#/"; return; }
   const pages = PAGES.concat(info.dev ? [["system", "日誌與系統（開發者）"]] : []);
   if (!pages.some(p => p[0] === page)) page = "overview";
-  const content = mk("div", { className: "content" });
-  const side = mk("nav", { className: "side" },
-    mk("a", { className: "back", href: "#/", textContent: "← 切換伺服器" }),
-    mk("div", { className: "gh" }, avatar(g.name, guildIcon(g), 38), mk("div", { className: "bold", textContent: g.name })),
-    ...pages.map(([key, label]) => mk("a", { className: "nav" + (key === page ? " on" : ""), href: `#/g/${id}/${key}`, textContent: label })));
-  root.replaceChildren(mk("div", { className: "shell" }, side, content));
-  await { overview, settings, welcome, voice, system }[page](id, content);
+  let shell = root.firstElementChild;
+  if (!shell || !shell.classList.contains("shell") || shell.dataset.guild !== id) {
+    const side = mk("nav", { className: "side" },
+      mk("a", { className: "back", href: "#/", textContent: "← 切換伺服器" }),
+      mk("div", { className: "gh" }, avatar(g.name, guildIcon(g), 38), mk("div", { className: "bold", textContent: g.name })),
+      ...pages.map(([key, label]) => mk("a", { className: "nav", href: `#/g/${id}/${key}`, textContent: label })));
+    shell = mk("div", { className: "shell" }, side, mk("div", { className: "content" }));
+    shell.dataset.guild = id;
+    root.replaceChildren(shell);
+  }
+  for (const a of shell.querySelectorAll(".nav")) a.classList.toggle("on", a.getAttribute("href").endsWith("/" + page));
+  const content = mk("div", { className: "content fade busy" });
+  shell.querySelector(".content").replaceWith(content);
+  try {
+    await { overview, settings, welcome, voice, system }[page](id, content);
+  } finally {
+    content.classList.remove("busy");
+  }
 }
 
 async function overview(id, box) {
@@ -281,22 +310,23 @@ async function welcome(id, box) {
   const channel = pick(d.text, d.channel, "未設定（不發送歡迎訊息）");
   const title = mk("input", { value: w.title, maxLength: 256 });
   const body = mk("textarea", { value: w.body, maxLength: 4000 });
-  const thumb = mk("input", { value: w.thumbnail, placeholder: "%avatar% 或圖片網址" });
-  const image = mk("input", { value: w.image, placeholder: "大圖網址（選填）" });
+  const thumb = mk("input", { value: w.thumbnail, placeholder: "%avatar% 顯示成員頭像，或填圖片網址" });
+  const image = mk("input", { value: w.image, placeholder: "選填：%avatar% 顯示成員頭像，或填圖片網址" });
+  const color = mk("input", { type: "color", value: w.color || "#5865f2", style: "height:40px;padding:2px" });
   const memberRole = pick(d.roles, w.member_role, "不自動給身分組");
   const botRole = pick(d.roles, w.bot_role, "不自動給身分組");
   const save = btn("儲存歡迎設定", "", async () => {
     try {
-      await api(`/api/guilds/${id}/welcome`, { enabled: enabled.checked, channel: channel.value, title: title.value, body: body.value, thumbnail: thumb.value, image: image.value, member_role: memberRole.value, bot_role: botRole.value });
+      await api(`/api/guilds/${id}/welcome`, { enabled: enabled.checked, channel: channel.value, title: title.value, body: body.value, thumbnail: thumb.value, image: image.value, color: color.value, member_role: memberRole.value, bot_role: botRole.value });
       toast("歡迎設定已儲存");
     } catch (e) { toast(e.message); }
   });
   box.append(mk("div", { className: "card form" },
     mk("div", { className: "bold", textContent: "歡迎訊息" }),
     mk("label", { className: "switch" }, enabled, "啟用歡迎訊息"),
-    field("歡迎訊息頻道", channel), field("標題", title), field("內文（支援 Markdown）", body),
+    field("歡迎訊息頻道", channel), field("標題（顯示在最上方，旁邊附伺服器圖示）", title), field("內文（支援 Markdown）", body),
     mk("div", { className: "mute small", textContent: "變數：%user% 提及、%username% 名稱、%guild% 伺服器、%count% 人數、%avatar% 頭像網址" }),
-    field("縮圖", thumb), field("大圖", image),
+    field("縮圖", thumb), field("大圖", image), field("訊息顏色", color),
     mk("div", { className: "two" }, field("新成員身分組", memberRole), field("機器人身分組", botRole)),
     mk("div", {}, save)));
 
