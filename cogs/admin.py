@@ -238,7 +238,7 @@ class Admin(commands.Cog):
         app_commands.Choice(name="kick", value="kick"),
         app_commands.Choice(name="timeout", value="timeout")
     ])
-    @app_commands.describe(member="目標成員", action="懲處動作", reason="懲處原因 (選填)", time="禁言分鐘數 (僅timeout時需要, 選填)")
+    @app_commands.describe(member="目標成員", action="懲處動作", reason="懲處原因 (選填)", time="禁言分鐘數 (僅timeout時需要, 選填)", announce="是否發送通告到通告頻道 (預設發送)")
     async def punish(
         self,
         interaction: discord.Interaction,
@@ -246,6 +246,7 @@ class Admin(commands.Cog):
         action: str,
         reason: str = "因違反相關規定",
         time: app_commands.Range[int, 1, 40320] = 10,
+        announce: bool = True,
     ):
         if not self.is_allowed(interaction):
             return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
@@ -266,7 +267,7 @@ class Admin(commands.Cog):
                 return await interaction.followup.send("❌ 無效的動作", ephemeral=True)
 
             target_channel_id = self.bot.config_db.get(interaction.guild_id, {}).get("punish")
-            if target_channel_id:
+            if announce and target_channel_id:
                 ch = interaction.guild.get_channel(target_channel_id)
                 if ch:
                     try:
@@ -274,6 +275,8 @@ class Admin(commands.Cog):
                     except discord.HTTPException as e:
                         logging.warning(f"通告頻道發送失敗: {e}")
 
+            if not announce:
+                msg += "（未發送通告）"
             await interaction.followup.send(msg, ephemeral=True)
         except Exception as e:
             await interaction.followup.send(f"❌ 執行失敗: {e}", ephemeral=True)
