@@ -3,108 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>機器人控制台</title>
+<title>Server.cat 控制台</title>
 <style>
-:root{--bg:#0f1115;--card:#181b22;--line:#272b35;--text:#e6e8ee;--mute:#8b92a3;--accent:#5865f2;--ok:#3ba55d;--bad:#ed4245}
+:root{--bg:#0f1115;--card:#181b22;--line:#272b35;--text:#e6e8ee;--mute:#9aa1b2;--accent:#5865f2;--ok:#57d17f;--bad:#ff8a8d}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
-.hidden{display:none!important}
-.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
-.center{max-width:360px;margin:15vh auto 0}
-h1{font-size:20px;margin:0}h2{font-size:16px;margin:28px 0 12px}
-input,select,textarea,button{font:inherit;color:var(--text);background:#10131a;border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
-textarea{min-height:90px;resize:vertical}
-button{width:auto;background:var(--accent);border:0;cursor:pointer;font-weight:600}
-button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:default}
-button.ghost{background:transparent;border:1px solid var(--line)}
-button.danger{background:var(--bad)}
-.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--mute)}
-.chip b{color:var(--text)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.row{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;color:var(--mute)}
-.row span:last-child{color:var(--text);text-align:right;word-break:break-all}
-.gname{font-weight:700;margin-bottom:4px}
-.form{display:grid;gap:10px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.switch{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
-.switch input{width:auto}
+a{color:inherit;text-decoration:none}
+h1{font-size:26px;margin:0 0 18px}h2{font-size:18px;margin:26px 0 12px}
+input,select,textarea,button,.btn{font:inherit;color:var(--text);background:#10131a;border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
+textarea{min-height:100px;resize:vertical}
+button,.btn{width:auto;display:inline-block;background:var(--accent);border:0;cursor:pointer;font-weight:600;color:#fff;text-align:center}
+button:hover,.btn:hover{filter:brightness(1.1)}
+.ghost{background:transparent;border:1px solid #3a3f4c;color:var(--text)}
+.danger{background:#d83c3e}.sm{padding:6px 14px;font-size:14px}.big{padding:13px 26px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.mute{color:var(--mute)}.small{font-size:13px}.bold{font-weight:700}.grow{flex:1;min-width:0}.center{text-align:center;margin-top:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 48px}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:inline-block}
+.who{display:flex;align-items:center;gap:10px;font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:8px 48px 56px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.sv{display:flex;align-items:center;gap:14px;padding:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stats{display:flex;gap:28px}.stats b{display:block;font-size:26px}
+.hero{display:flex;gap:56px;align-items:center;justify-content:space-between;padding:70px 48px;flex-wrap:wrap}
+.heroL{flex:1;min-width:300px;max-width:580px}.heroL h1{font-size:60px;line-height:1.1}
+.heroL p{font-size:18px;line-height:1.7;color:#aab1c2}
+.eyebrow{font-size:14px;font-weight:700;color:#8f98ff;margin-bottom:14px}
+.feat{width:400px;max-width:100%;display:grid;gap:16px;padding:24px}
+.land{min-height:100vh;background:radial-gradient(circle at 75% 0%,#1d2140 0%,var(--bg) 55%)}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding:24px 28px;margin-bottom:22px;background:linear-gradient(120deg,#232a5c,var(--card))}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.bar input{width:300px}
+.shell{display:flex;min-height:100vh}
+.side{width:250px;flex:none;background:#13161c;border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px}
+.gh{display:flex;align-items:center;gap:10px;padding:10px 8px 16px}.back{font-size:13px;color:var(--mute);padding:4px 8px}
+.nav{padding:9px 12px;border-radius:8px;color:#aab1c2}.nav.on{background:#232838;color:#fff}
+.content{flex:1;min-width:0;padding:28px 36px 56px;max-width:1000px}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:8px}
+.statgrid .v{font-size:26px;font-weight:800}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.fc{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pill{font-size:13px;font-weight:600;border-radius:999px;padding:4px 12px;white-space:nowrap;background:#232838;color:#aab1c2}
+.pill.ok{background:#173626;color:var(--ok)}.pill.warn{background:#3a1d20;color:var(--bad)}
+.form{display:grid;gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-.roles{max-height:180px;overflow:auto;display:grid;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px}
+.switch{display:flex;align-items:center;gap:8px;font-size:15px}.switch input{width:auto}
+.roles{max-height:200px;overflow:auto;display:grid;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;color:var(--text)}
 .roles label{display:flex;align-items:center;gap:8px}.roles input{width:auto}
-#logs{margin:0;background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12px;height:260px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+#logs{margin:0;background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12px;height:320px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 #toast.show{opacity:1}
-.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+@media(max-width:800px){.top,.hero{padding-left:20px;padding-right:20px}.wrap{padding:8px 20px 40px}.shell{flex-direction:column}.side{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}.gh{padding:4px 8px}.content{padding:20px}.two{grid-template-columns:1fr}.heroL h1{font-size:44px}}
 </style>
 </head>
 <body>
-
-<div id="login" class="card center hidden">
-  <h1>🤖 機器人控制台</h1>
-  <p id="loginMsg" style="color:var(--mute);font-size:14px">請輸入控制台密碼</p>
-  <div class="form">
-    <input id="pw" type="password" placeholder="密碼" autocomplete="current-password">
-    <button id="loginBtn">登入</button>
-  </div>
-  <div id="loginErr" class="err"></div>
-</div>
-
-<div id="app" class="wrap hidden">
-  <div class="bar">
-    <h1>🤖 <span id="botName">機器人</span></h1>
-    <div style="display:flex;gap:8px">
-      <button class="danger" id="restartBtn">重新啟動</button>
-      <button class="ghost" id="logoutBtn">登出</button>
-    </div>
-  </div>
-  <div class="chips">
-    <div class="chip">延遲 <b id="cLat">-</b></div>
-    <div class="chip">運行 <b id="cUp">-</b></div>
-    <div class="chip">記憶體 <b id="cMem">-</b></div>
-    <div class="chip">伺服器 <b id="cGuilds">-</b></div>
-  </div>
-
-  <h2>伺服器</h2>
-  <div id="guilds" class="grid"></div>
-
-  <h2>伺服器設定</h2>
-  <div class="card form">
-    <select id="setGuild"></select>
-    <div id="settingsBox" class="form"></div>
-  </div>
-
-  <h2>歡迎訊息與身分組領取</h2>
-  <div id="welcomeBox" class="card form"></div>
-
-  <h2>以機器人身分發送訊息</h2>
-  <div class="card form">
-    <div class="two">
-      <select id="sendGuild"></select>
-      <select id="sendChannel"></select>
-    </div>
-    <textarea id="sendText" maxlength="2000" placeholder="輸入要發送的訊息（不會觸發 @ 提及）"></textarea>
-    <div><button id="sendBtn">發送</button></div>
-  </div>
-
-  <h2>機器人日誌</h2>
-  <pre id="logs"></pre>
-</div>
-
+<div id="root"></div>
 <div id="toast"></div>
-
 <script>
 const $ = id => document.getElementById(id);
-let guildKey = "";
+const root = $("root");
+const mk = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
+const field = (label, input) => mk("label", { className: "field" }, mk("span", { textContent: label }), input);
+const btn = (text, cls, fn) => mk("button", { textContent: text, className: cls || "", onclick: fn });
+const pick = (items, value, empty) => {
+  const s = mk("select");
+  if (empty) s.add(new Option(empty, ""));
+  for (const i of items) s.add(new Option(i.name, i.id));
+  s.value = value || "";
+  return s;
+};
+let info = { user: null };
+let cache = null;
 let timer = null;
 
 function toast(msg) {
   const el = $("toast");
   el.textContent = msg;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2500);
+  setTimeout(() => el.classList.remove("show"), 2600);
 }
 
 async function api(path, body) {
@@ -116,202 +93,163 @@ async function api(path, body) {
   }
   const res = await fetch(path, options);
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401) showLogin();
+  if (res.status === 401) { info.user = null; route(); }
   if (!res.ok) throw new Error(data.error || "請求失敗");
   return data;
 }
 
-function showLogin(configured = true) {
-  clearInterval(timer);
-  $("app").classList.add("hidden");
-  $("login").classList.remove("hidden");
-  if (!configured) {
-    $("loginMsg").textContent = "尚未設定 DASHBOARD_PASSWORD，請先到 Render 的環境變數設定密碼。";
-    $("pw").disabled = true;
-    $("loginBtn").disabled = true;
-  }
+function avatar(name, url, size = 44, round = false) {
+  const style = `width:${size}px;height:${size}px;border-radius:${round ? "50%" : "12px"};flex:none`;
+  if (url) return mk("img", { src: url, alt: "", style: style + ";object-fit:cover" });
+  let h = 0;
+  for (const c of name || "?") h = (h * 31 + c.charCodeAt(0)) % 360;
+  return mk("div", { textContent: (name || "?").slice(0, 1).toUpperCase(), style: style + `;background:hsl(${h} 40% 35%);display:grid;place-items:center;font-weight:700` });
 }
+const guildIcon = g => g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128` : null;
+const brand = () => mk("a", { className: "brand", href: "#/" }, mk("span", { className: "logo" }), "Server.cat");
 
-function showApp() {
-  $("login").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  refresh();
-  clearInterval(timer);
-  timer = setInterval(refresh, 10000);
-}
-
-function fmtUptime(s) {
+function fmtUp(s) {
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  return d ? `${d}天 ${h}時` : h ? `${h}時 ${m}分` : `${m}分`;
+  return d ? `${d} 天 ${h} 時` : h ? `${h} 時 ${m} 分` : `${m} 分`;
 }
 
-function renderGuilds(guilds) {
-  const box = $("guilds");
-  box.textContent = "";
-  for (const g of guilds) {
-    const card = document.createElement("div");
-    card.className = "card";
-    const name = document.createElement("div");
-    name.className = "gname";
-    name.textContent = g.name;
-    card.appendChild(name);
-    const rows = [["成員", g.members], ["語音房觸發", g.room], ["陷阱頻道", g.trap], ["通告頻道", g.punish], ["開票頻道", g.ticket]];
-    for (const [label, value] of rows) {
-      const row = document.createElement("div");
-      row.className = "row";
-      const a = document.createElement("span");
-      a.textContent = label;
-      const b = document.createElement("span");
-      b.textContent = value === null || value === undefined ? "未設定" : typeof value === "string" ? "#" + value : value;
-      row.append(a, b);
-      card.appendChild(row);
-    }
-    const sw = document.createElement("label");
-    sw.className = "switch";
-    const box2 = document.createElement("input");
-    box2.type = "checkbox";
-    box2.checked = g.autoban;
-    box2.onchange = async () => {
-      try {
-        await api(`/api/guilds/${g.id}/autoban`, { enabled: box2.checked });
-        toast(`自動封鎖已${box2.checked ? "開啟" : "關閉"}`);
-      } catch (e) {
-        box2.checked = !box2.checked;
-        toast(e.message);
-      }
-    };
-    sw.append(box2, document.createTextNode("陷阱頻道自動封鎖"));
-    card.appendChild(sw);
-    if (g.voice) {
-      const vrow = document.createElement("div");
-      vrow.className = "row";
-      const vtext = document.createElement("span");
-      vtext.textContent = "語音：" + g.voice + (g.playing ? " ♪ " + g.playing : "");
-      const vbtn = document.createElement("button");
-      vbtn.className = "ghost";
-      vbtn.textContent = "停止並離開";
-      vbtn.onclick = async () => {
-        try { await api(`/api/guilds/${g.id}/voice/leave`, {}); toast("已離開語音頻道"); refresh(); } catch (e) { toast(e.message); }
-      };
-      vrow.append(vtext, vbtn);
-      card.appendChild(vrow);
-    }
-    box.appendChild(card);
-  }
+async function logout() {
+  await api("/api/logout", {}).catch(() => {});
+  info.user = null;
+  cache = null;
+  route();
 }
 
-function renderGuildSelect(guilds) {
-  const key = guilds.map(g => g.id).join(",");
-  if (key === guildKey) return;
-  guildKey = key;
-  for (const id of ["sendGuild", "setGuild"]) {
-    const sel = $(id);
-    sel.textContent = "";
-    for (const g of guilds) sel.add(new Option(g.name, g.id));
-  }
-  loadChannels();
-  loadSettings();
+function topbar() {
+  const u = info.user;
+  const url = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : null;
+  return mk("div", { className: "top" }, brand(), mk("div", { className: "who" }, avatar(u.name, url, 32, true), u.name, btn("登出", "ghost sm", logout)));
 }
 
-const SETTINGS = [
-  ["room", "語音房觸發頻道", "voice"],
-  ["trap", "陷阱頻道", "text"],
-  ["punish", "通告頻道", "text"],
-  ["ticket_panel", "開票訊息頻道", "text"],
-  ["ticket_pending", "待處理分類", "categories"],
-  ["ticket_resolved", "已處理分類", "categories"],
-];
+function landing() {
+  const features = [["票務系統", "分類開單、匯出對話紀錄"], ["語音包廂", "加入即建立專屬房，房主自行管理"], ["歡迎與身分組", "自訂歡迎訊息，自動與按鈕式領取身分組"], ["陷阱防護", "誤觸陷阱頻道自動封鎖並通告"], ["音樂與朗讀", "貼網址播放，文字轉語音"]];
+  const notice = info.configured ? "" : mk("p", { className: "small", style: "color:var(--bad)", textContent: "尚未設定 DISCORD_CLIENT_SECRET，請先到 Render 的環境變數設定。" });
+  root.replaceChildren(mk("div", { className: "land" },
+    mk("div", { className: "top" }, brand(), info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: "邀請機器人" }) : ""),
+    mk("div", { className: "hero" },
+      mk("div", { className: "heroL" },
+        mk("div", { className: "eyebrow", textContent: "DISCORD 機器人控制台" }),
+        mk("h1", { textContent: "Server.cat" }),
+        mk("p", { textContent: "票務、語音包廂、歡迎訊息與安全防護，一個機器人搞定。登入後就能在網頁上管理你的伺服器。" }),
+        mk("div", { className: "row" }, mk("a", { className: "btn big", href: "/login", textContent: "用 Discord 登入" }), info.invite ? mk("a", { className: "btn ghost big", href: info.invite, textContent: "邀請到我的伺服器" }) : ""),
+        mk("p", { className: "mute small", textContent: "登入只會讀取你的帳號名稱與伺服器列表，看不到你的訊息或私訊。" }),
+        notice),
+      mk("div", { className: "card feat" }, ...features.map(([t, d]) => mk("div", {}, mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d })))))));
+}
 
-async function loadSettings() {
-  const id = $("setGuild").value;
-  const box = $("settingsBox");
-  box.textContent = "";
-  if (!id) return;
-  let data;
-  try {
-    data = await api(`/api/guilds/${id}/settings`);
-  } catch (e) {
-    return toast(e.message);
-  }
+async function serversPage() {
+  root.replaceChildren(topbar(), mk("div", { className: "wrap mute", textContent: "載入中..." }));
+  let d;
+  try { d = await api("/api/guilds"); } catch (e) { return toast(e.message); }
+  cache = d;
+  const state = { q: "", filter: "all", limit: 8 };
+  const grid = mk("div", { className: "cards" });
+  const more = mk("div", { className: "center" });
+  const filters = mk("div", { className: "row" });
+  const search = mk("input", { placeholder: "搜尋伺服器名稱", oninput: e => { state.q = e.target.value.toLowerCase(); state.limit = 8; draw(); } });
+  search.setAttribute("aria-label", "搜尋伺服器");
+  const card = g => mk("div", { className: "card sv" },
+    avatar(g.name, guildIcon(g)),
+    mk("div", { className: "grow" }, mk("div", { className: "bold", textContent: g.name }), mk("div", { className: "mute small", textContent: g.kind === "manage" ? `${g.members} 位成員` : "機器人尚未加入" })),
+    g.kind === "manage" ? mk("a", { className: "btn sm", href: `#/g/${g.id}/overview`, textContent: "管理" }) : mk("a", { className: "btn ghost sm", href: g.url, textContent: "邀請" }));
+  const draw = () => {
+    const all = [...d.manage.map(g => ({ ...g, kind: "manage" })), ...d.invite.map(g => ({ ...g, kind: "invite" }))];
+    const items = all.filter(g => (state.filter === "all" || state.filter === g.kind) && g.name.toLowerCase().includes(state.q));
+    grid.replaceChildren(...items.slice(0, state.limit).map(card));
+    more.replaceChildren(items.length > state.limit ? btn(`顯示更多（還有 ${items.length - state.limit} 個）`, "ghost", () => { state.limit += 8; draw(); }) : "");
+    filters.replaceChildren(...[["all", `全部 ${all.length}`], ["manage", `已加入 ${d.manage.length}`], ["invite", `可邀請 ${d.invite.length}`]].map(([k, t]) =>
+      btn(t, "sm" + (state.filter === k ? "" : " ghost"), () => { state.filter = k; state.limit = 8; draw(); })));
+  };
+  draw();
+  root.replaceChildren(topbar(), mk("div", { className: "wrap" },
+    mk("div", { className: "card banner" },
+      mk("div", {}, mk("h1", { style: "margin:0 0 4px", textContent: `歡迎回來，${info.user.name}` }), mk("div", { className: "mute", textContent: "選擇一個伺服器開始管理，或邀請機器人到新的伺服器。" })),
+      mk("div", { className: "stats" }, mk("div", {}, mk("b", { textContent: d.manage.length }), mk("span", { className: "mute small", textContent: "可管理" })), mk("div", {}, mk("b", { textContent: d.invite.length }), mk("span", { className: "mute small", textContent: "可邀請" })))),
+    mk("div", { className: "bar" }, search, filters),
+    mk("p", { className: "mute small", textContent: "只列出你有「管理伺服器」權限的伺服器可邀請；可管理的伺服器限開發者、擁有者或被授權成員。" }),
+    d.invite_available ? "" : mk("p", { className: "small" }, "尚未載入可邀請的伺服器，", mk("a", { href: "/login", style: "text-decoration:underline", textContent: "重新登入" }), "即可顯示。"),
+    grid, more));
+}
+
+const PAGES = [["overview", "總覽"], ["settings", "設定"], ["welcome", "歡迎與身分組"], ["voice", "語音與音樂"]];
+
+async function guildPage(id, page) {
+  if (!cache) { try { cache = await api("/api/guilds"); } catch (e) { return; } }
+  const g = cache.manage.find(x => x.id === id);
+  if (!g) { location.hash = "#/"; return; }
+  const pages = PAGES.concat(info.dev ? [["system", "日誌與系統（開發者）"]] : []);
+  if (!pages.some(p => p[0] === page)) page = "overview";
+  const content = mk("div", { className: "content" });
+  const side = mk("nav", { className: "side" },
+    mk("a", { className: "back", href: "#/", textContent: "← 切換伺服器" }),
+    mk("div", { className: "gh" }, avatar(g.name, guildIcon(g), 38), mk("div", { className: "bold", textContent: g.name })),
+    ...pages.map(([key, label]) => mk("a", { className: "nav" + (key === page ? " on" : ""), href: `#/g/${id}/${key}`, textContent: label })));
+  root.replaceChildren(mk("div", { className: "shell" }, side, content));
+  await { overview, settings, welcome, voice, system }[page](id, content);
+}
+
+async function overview(id, box) {
+  const body = mk("div");
+  box.replaceChildren(mk("h1", { textContent: "總覽" }), body);
+  const load = async () => {
+    let d;
+    try { d = await api(`/api/guilds/${id}/overview`); } catch (e) { return toast(e.message); }
+    const stats = [["延遲", d.latency === null ? "-" : d.latency + " ms"], ["運行時間", fmtUp(d.uptime)], ["記憶體", d.memory + " MB"], ["成員數", d.members.toLocaleString()]];
+    body.replaceChildren(
+      mk("div", { className: "statgrid" }, ...stats.map(([t, v]) => mk("div", { className: "card" }, mk("div", { className: "mute small", textContent: t }), mk("div", { className: "v", textContent: v })))),
+      mk("h2", { textContent: "功能狀態" }),
+      mk("div", { className: "fgrid" }, ...d.features.map(f => mk("div", { className: "card fc" },
+        mk("div", {}, mk("div", { className: "bold", textContent: f.label }), mk("div", { className: "mute small", textContent: f.detail })),
+        mk("span", { className: "pill " + f.state, textContent: f.text })))));
+  };
+  await load();
+  timer = setInterval(load, 10000);
+}
+
+const SETTINGS = [["room", "語音房觸發頻道", "voice"], ["trap", "陷阱頻道", "text"], ["punish", "通告頻道", "text"], ["welcome", "歡迎頻道", "text"], ["ticket_panel", "開票訊息頻道", "text"], ["ticket_pending", "待處理分類", "categories"], ["ticket_resolved", "已處理分類", "categories"]];
+
+async function settings(id, box) {
+  box.replaceChildren(mk("h1", { textContent: "設定" }));
+  let d;
+  try { d = await api(`/api/guilds/${id}/settings`); } catch (e) { return toast(e.message); }
+  const form = mk("div", { className: "card form" });
+  const autoban = mk("input", { type: "checkbox", checked: d.autoban });
+  autoban.onchange = async () => {
+    try { await api(`/api/guilds/${id}/autoban`, { enabled: autoban.checked }); toast("已儲存"); } catch (e) { autoban.checked = !autoban.checked; toast(e.message); }
+  };
+  form.append(mk("label", { className: "switch" }, autoban, "陷阱頻道自動封鎖"));
   for (const [key, label, kind] of SETTINGS) {
-    const wrap = document.createElement("label");
-    wrap.className = "field";
-    const title = document.createElement("span");
-    title.textContent = label;
-    const sel = document.createElement("select");
-    sel.add(new Option("未設定", ""));
-    for (const c of data[kind]) sel.add(new Option(c.name, c.id));
-    sel.value = data.config[key] || "";
+    const sel = pick(d[kind], d.config[key], "未設定");
     sel.onchange = async () => {
       try {
         const r = await api(`/api/guilds/${id}/settings`, { key, value: sel.value || null });
         toast(r.warning || "已儲存");
-        refresh();
-      } catch (e) {
-        toast(e.message);
-        loadSettings();
-      }
+      } catch (e) { toast(e.message); settings(id, box); }
     };
-    wrap.append(title, sel);
-    box.appendChild(wrap);
+    form.append(field(label, sel));
   }
-  const staffWrap = document.createElement("div");
-  staffWrap.className = "field";
-  const staffTitle = document.createElement("span");
-  staffTitle.textContent = "票務管理身分組";
-  const list = document.createElement("div");
-  list.className = "roles";
-  for (const role of data.roles) {
-    const row = document.createElement("label");
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = data.staff.includes(role.id);
+  const list = mk("div", { className: "roles" });
+  for (const role of d.roles) {
+    const cb = mk("input", { type: "checkbox", checked: d.staff.includes(role.id) });
     cb.onchange = async () => {
-      try {
-        await api(`/api/guilds/${id}/staff`, { role_id: role.id, enabled: cb.checked });
-        toast("已儲存");
-      } catch (e) {
-        cb.checked = !cb.checked;
-        toast(e.message);
-      }
+      try { await api(`/api/guilds/${id}/staff`, { role_id: role.id, enabled: cb.checked }); toast("已儲存"); } catch (e) { cb.checked = !cb.checked; toast(e.message); }
     };
-    row.append(cb, document.createTextNode(role.name));
-    list.appendChild(row);
+    list.append(mk("label", {}, cb, role.name));
   }
-  staffWrap.append(staffTitle, list);
-  box.appendChild(staffWrap);
-  loadWelcome(id);
+  form.append(field("票務管理身分組", list));
+  box.append(form);
 }
 
-function mk(tag, props = {}, ...kids) {
-  const el = Object.assign(document.createElement(tag), props);
-  el.append(...kids);
-  return el;
-}
-
-function field(label, input) {
-  return mk("label", { className: "field" }, mk("span", { textContent: label }), input);
-}
-
-function pick(items, value, empty) {
-  const s = mk("select");
-  if (empty) s.add(new Option(empty, ""));
-  for (const i of items) s.add(new Option(i.name, i.id));
-  s.value = value || "";
-  return s;
-}
-
-async function loadWelcome(id) {
-  const box = $("welcomeBox");
-  box.textContent = "";
+async function welcome(id, box) {
+  box.replaceChildren(mk("h1", { textContent: "歡迎與身分組" }));
   let d;
-  try {
-    d = await api(`/api/guilds/${id}/welcome`);
-  } catch (e) {
-    return toast(e.message);
-  }
+  try { d = await api(`/api/guilds/${id}/welcome`); } catch (e) { return toast(e.message); }
   const w = d.welcome, r = d.selfrole;
-
   const enabled = mk("input", { type: "checkbox", checked: w.enabled });
   const channel = pick(d.text, d.channel, "未設定（不發送歡迎訊息）");
   const title = mk("input", { value: w.title, maxLength: 256 });
@@ -320,166 +258,96 @@ async function loadWelcome(id) {
   const image = mk("input", { value: w.image, placeholder: "大圖網址（選填）" });
   const memberRole = pick(d.roles, w.member_role, "不自動給身分組");
   const botRole = pick(d.roles, w.bot_role, "不自動給身分組");
-  const saveBtn = mk("button", { textContent: "儲存歡迎設定" });
-  saveBtn.onclick = async () => {
+  const save = btn("儲存歡迎設定", "", async () => {
     try {
-      await api(`/api/guilds/${id}/welcome`, {
-        enabled: enabled.checked, channel: channel.value, title: title.value, body: body.value,
-        thumbnail: thumb.value, image: image.value, member_role: memberRole.value, bot_role: botRole.value,
-      });
+      await api(`/api/guilds/${id}/welcome`, { enabled: enabled.checked, channel: channel.value, title: title.value, body: body.value, thumbnail: thumb.value, image: image.value, member_role: memberRole.value, bot_role: botRole.value });
       toast("歡迎設定已儲存");
-    } catch (e) {
-      toast(e.message);
-    }
-  };
-  box.append(
-    mk("label", { className: "switch" }, enabled, document.createTextNode("啟用歡迎訊息")),
-    field("歡迎訊息頻道", channel),
-    field("標題", title),
-    field("內文（支援 Markdown）", body),
-    mk("div", { className: "field", textContent: "變數：%user% 提及、%username% 名稱、%guild% 伺服器、%count% 人數、%avatar% 頭像網址" }),
-    field("縮圖", thumb),
-    field("大圖", image),
+    } catch (e) { toast(e.message); }
+  });
+  box.append(mk("div", { className: "card form" },
+    mk("div", { className: "bold", textContent: "歡迎訊息" }),
+    mk("label", { className: "switch" }, enabled, "啟用歡迎訊息"),
+    field("歡迎訊息頻道", channel), field("標題", title), field("內文（支援 Markdown）", body),
+    mk("div", { className: "mute small", textContent: "變數：%user% 提及、%username% 名稱、%guild% 伺服器、%count% 人數、%avatar% 頭像網址" }),
+    field("縮圖", thumb), field("大圖", image),
     mk("div", { className: "two" }, field("新成員身分組", memberRole), field("機器人身分組", botRole)),
-    mk("div", {}, saveBtn),
-  );
+    mk("div", {}, save)));
 
-  box.append(mk("hr", { style: "border:0;border-top:1px solid var(--line);width:100%" }));
   const srChannel = pick(d.text, r.channel, "請選擇頻道");
   const srType = pick([{ id: "button", name: "按鈕" }, { id: "select", name: "下拉選單" }], r.type);
   const srTitle = mk("input", { value: r.title, maxLength: 256 });
   const srContent = mk("textarea", { value: r.content, maxLength: 4000 });
   const list = mk("div", { className: "roles" });
-  const boxes = [];
-  for (const role of d.roles) {
+  const boxes = d.roles.map(role => {
     const cb = mk("input", { type: "checkbox", value: role.id, checked: r.roles.includes(role.id) });
-    boxes.push(cb);
-    list.append(mk("label", {}, cb, document.createTextNode(role.name)));
-  }
-  const sendBtn = mk("button", { textContent: "發送／更新領取訊息" });
-  sendBtn.onclick = async () => {
+    list.append(mk("label", {}, cb, role.name));
+    return cb;
+  });
+  const send = btn("發送／更新領取訊息", "", async () => {
     try {
-      await api(`/api/guilds/${id}/selfrole`, {
-        channel: srChannel.value, type: srType.value, title: srTitle.value, content: srContent.value,
-        roles: boxes.filter(b => b.checked).map(b => b.value),
-      });
+      await api(`/api/guilds/${id}/selfrole`, { channel: srChannel.value, type: srType.value, title: srTitle.value, content: srContent.value, roles: boxes.filter(b => b.checked).map(b => b.value) });
       toast("領取訊息已發送");
-    } catch (e) {
-      toast(e.message);
-    }
-  };
-  box.append(
-    mk("div", { className: "gname", textContent: "身分組領取訊息（最多 15 個身分組）" }),
+    } catch (e) { toast(e.message); }
+  });
+  box.append(mk("h2", { textContent: "身分組領取訊息" }), mk("div", { className: "card form" },
+    mk("div", { className: "mute small", textContent: "最多 15 個身分組，成員按按鈕或選單即可領取或移除。" }),
     mk("div", { className: "two" }, field("發送頻道", srChannel), field("訊息類型", srType)),
-    field("標題", srTitle),
-    field("內文（支援 Markdown）", srContent),
-    field("身分組清單", list),
-    mk("div", {}, sendBtn),
-  );
+    field("標題", srTitle), field("內文（支援 Markdown）", srContent), field("身分組清單", list), mk("div", {}, send)));
 }
 
-async function loadLogs() {
-  try {
-    const data = await api("/api/logs");
-    const pre = $("logs");
-    const stick = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30;
-    pre.textContent = data.lines.join("\n");
-    if (stick) pre.scrollTop = pre.scrollHeight;
-  } catch (e) {}
+async function voice(id, box) {
+  box.replaceChildren(mk("h1", { textContent: "語音與音樂" }));
+  let o, c;
+  try { [o, c] = await Promise.all([api(`/api/guilds/${id}/overview`), api(`/api/guilds/${id}/channels`)]); } catch (e) { return toast(e.message); }
+  const status = mk("div", { className: "card fc" },
+    mk("div", {}, mk("div", { className: "bold", textContent: o.voice ? `目前在語音頻道：${o.voice}` : "機器人目前不在語音頻道" }), mk("div", { className: "mute small", textContent: o.playing ? `播放中：${o.playing}` : "目前沒有播放" })),
+    o.voice ? btn("停止並離開", "ghost", async () => {
+      try { await api(`/api/guilds/${id}/voice/leave`, {}); toast("已離開語音頻道"); voice(id, box); } catch (e) { toast(e.message); }
+    }) : "");
+  const ch = pick(c.channels, "", "");
+  const text = mk("textarea", { maxLength: 2000, placeholder: "輸入要發送的訊息（不會觸發 @ 提及）" });
+  const send = btn("發送", "", async () => {
+    if (!text.value.trim() || !ch.value) return toast("請選擇頻道並輸入訊息");
+    try { await api("/api/send", { channel_id: ch.value, content: text.value }); text.value = ""; toast("已發送"); } catch (e) { toast(e.message); }
+  });
+  box.append(status, mk("h2", { textContent: "以機器人身分發送訊息" }), mk("div", { className: "card form" }, field("頻道", ch), text, mk("div", {}, send)));
 }
 
-async function loadChannels() {
-  const sel = $("sendChannel");
-  sel.textContent = "";
-  const id = $("sendGuild").value;
-  if (!id) return;
-  try {
-    const data = await api(`/api/guilds/${id}/channels`);
-    for (const c of data.channels) sel.add(new Option("#" + c.name, c.id));
-  } catch (e) {
-    toast(e.message);
-  }
+async function system(id, box) {
+  const logs = mk("pre", { id: "logs" });
+  box.replaceChildren(mk("h1", { textContent: "日誌與系統" }),
+    mk("div", { className: "card fc" }, mk("div", {}, mk("div", { className: "bold", textContent: "重新啟動機器人" }), mk("div", { className: "mute small", textContent: "約需 30 到 90 秒，期間所有指令都無法使用。" })),
+      btn("重新啟動", "danger", async () => {
+        if (!confirm("確定要重新啟動機器人嗎？")) return;
+        try { await api("/api/restart", {}); toast("正在重新啟動，請稍候再重新整理"); } catch (e) { toast(e.message); }
+      })),
+    mk("h2", { textContent: "機器人日誌" }), logs);
+  const load = async () => {
+    try {
+      const d = await api("/api/logs");
+      const stick = logs.scrollTop + logs.clientHeight >= logs.scrollHeight - 30;
+      logs.textContent = d.lines.join("\n");
+      if (stick) logs.scrollTop = logs.scrollHeight;
+    } catch (e) {}
+  };
+  await load();
+  logs.scrollTop = logs.scrollHeight;
+  timer = setInterval(load, 10000);
 }
 
-async function refresh() {
-  try {
-    const s = await api("/api/status");
-    $("botName").textContent = s.bot;
-    $("cLat").textContent = s.latency === null ? "-" : s.latency + " ms";
-    $("cUp").textContent = fmtUptime(s.uptime);
-    $("cMem").textContent = s.memory + " MB";
-    $("cGuilds").textContent = s.guilds.length;
-    renderGuilds(s.guilds);
-    renderGuildSelect(s.guilds);
-    loadLogs();
-  } catch (e) {
-    if (!$("app").classList.contains("hidden")) toast(e.message);
-  }
+function route() {
+  clearInterval(timer);
+  if (!info.user) return landing();
+  const m = location.hash.match(/^#\/g\/(\d+)\/(\w+)/);
+  if (m) return guildPage(m[1], m[2]);
+  serversPage();
 }
 
-$("loginBtn").onclick = async () => {
-  $("loginErr").textContent = "";
-  try {
-    await api("/api/login", { password: $("pw").value });
-    $("pw").value = "";
-    showApp();
-  } catch (e) {
-    $("loginErr").textContent = e.message;
-  }
-};
-$("pw").onkeydown = e => { if (e.key === "Enter") $("loginBtn").click(); };
-
-$("logoutBtn").onclick = async () => {
-  await api("/api/logout", {}).catch(() => {});
-  showLogin();
-};
-
-$("sendGuild").onchange = loadChannels;
-$("setGuild").onchange = loadSettings;
-
-$("sendBtn").onclick = async () => {
-  const text = $("sendText").value.trim();
-  const channel = $("sendChannel").value;
-  if (!text || !channel) return toast("請選擇頻道並輸入訊息");
-  $("sendBtn").disabled = true;
-  try {
-    await api("/api/send", { channel_id: channel, content: text });
-    $("sendText").value = "";
-    toast("已發送");
-  } catch (e) {
-    toast(e.message);
-  }
-  $("sendBtn").disabled = false;
-};
-
-$("restartBtn").onclick = async () => {
-  if (!confirm("確定要重新啟動機器人嗎？期間所有指令都無法使用。")) return;
-  try {
-    await api("/api/restart", {});
-    toast("正在重新啟動，約需 30 到 90 秒...");
-    clearInterval(timer);
-    setTimeout(() => {
-      timer = setInterval(async () => {
-        try {
-          await api("/api/status");
-          toast("機器人已恢復上線");
-          showApp();
-        } catch (e) {}
-      }, 5000);
-    }, 10000);
-  } catch (e) {
-    toast(e.message);
-  }
-};
-
+window.onhashchange = route;
 (async () => {
-  try {
-    const s = await api("/api/session");
-    if (!s.configured) return showLogin(false);
-    s.authed ? showApp() : showLogin();
-  } catch (e) {
-    showLogin();
-  }
+  try { info = await (await fetch("/api/me", { credentials: "same-origin" })).json(); } catch (e) {}
+  if (location.hash.includes("error=login")) toast("Discord 登入失敗，請再試一次");
+  route();
 })();
 </script>
 </body>
