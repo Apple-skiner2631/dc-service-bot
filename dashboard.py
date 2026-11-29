@@ -1,21 +1,31 @@
 import asyncio
 import hashlib
-import hmac
 import logging
 import os
+import secrets
 import time
+from urllib.parse import urlencode
 from collections import deque
 from functools import wraps
 
 import discord
 import psutil
-from flask import jsonify, request, session
+import requests
+from flask import jsonify, redirect, request, session
 
 from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, publish_selfrole
 
 STARTED_AT = time.time()
-PASSWORD = os.environ.get("DASHBOARD_PASSWORD", "")
-failures = {}
+CLIENT_SECRET = os.environ.get("DISCORD_CLIENT_SECRET", "")
+DASHBOARD_URL = os.environ.get("DASHBOARD_URL", "").rstrip("/")
+DISCORD_API = "https://discord.com/api/v10"
+GUILD_CACHE = {}
+INVITE_PERMS = discord.Permissions(
+    view_channel=True, send_messages=True, embed_links=True, attach_files=True,
+    read_message_history=True, manage_channels=True, manage_roles=True, manage_messages=True,
+    kick_members=True, ban_members=True, moderate_members=True, move_members=True,
+    connect=True, speak=True, create_instant_invite=True,
+)
 
 SETTING_TYPES = {
     "room": discord.VoiceChannel,
@@ -43,7 +53,7 @@ LOG_BUFFER = LogBuffer()
 def register_dashboard(app, bot):
     if LOG_BUFFER not in logging.getLogger().handlers:
         logging.getLogger().addHandler(LOG_BUFFER)
-    secret = f"dash:{PASSWORD}:{os.environ.get('TOKEN', '')}"
+    secret = f"dash:{CLIENT_SECRET}:{os.environ.get('TOKEN', '')}"
     app.secret_key = hashlib.sha256(secret.encode()).hexdigest()
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True,
@@ -52,24 +62,53 @@ def register_dashboard(app, bot):
         PERMANENT_SESSION_LIFETIME=43200,
     )
 
-    def client_ip():
-        return request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
-
     def run_on_bot(coro, timeout=15):
         return asyncio.run_coroutine_threadsafe(coro, bot.loop).result(timeout=timeout)
+
+    def redirect_uri():
+        base = DASHBOARD_URL or request.url_root.rstrip("/").replace("http://", "https://")
+        return base + "/callback"
+
+    def invite_url(guild_id=None):
+        params = {"client_id": bot.user.id, "scope": "bot applications.commands", "permissions": INVITE_PERMS.value}
+        if guild_id:
+            params.update(guild_id=guild_id, disable_guild_select="true")
+        return "https://discord.com/oauth2/authorize?" + urlencode(params)
+
+    def can_manage(uid, guild):
+        return uid in bot.allowed_ids or guild.owner_id == uid or uid in bot.op_access_db.get(guild.id, [])
 
     def guarded(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
-            if not PASSWORD:
-                return jsonify(error="尚未設定 DASHBOARD_PASSWORD"), 503
-            if session.get("ok") is not True:
+            if not CLIENT_SECRET:
+                return jsonify(error="尚未設定 DISCORD_CLIENT_SECRET"), 503
+            uid = session.get("uid")
+            if not uid:
                 return jsonify(error="未登入"), 401
             if request.method == "POST" and not request.is_json:
                 return jsonify(error="請求格式錯誤"), 400
             if not bot.is_ready():
                 return jsonify(error="機器人尚未就緒"), 503
+            guild_id = kwargs.get("guild_id")
+            if guild_id is not None:
+                guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+                if not guild or not can_manage(uid, guild):
+                    return jsonify(error="沒有權限管理此伺服器"), 403
             return fn(*args, **kwargs)
+        return wrapper
+
+    def dev_only(fn):
+        inner = guarded(fn)
+
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            uid = session.get("uid")
+            if not uid:
+                return jsonify(error="未登入"), 401
+            if uid not in bot.allowed_ids:
+                return jsonify(error="僅限開發者"), 403
+            return inner(*args, **kwargs)
         return wrapper
 
     def channel_name(guild, config, key):
@@ -77,63 +116,115 @@ def register_dashboard(app, bot):
         channel = guild.get_channel(channel_id) if channel_id else None
         return channel.name if channel else None
 
-    @app.get("/api/session")
-    def session_info():
-        return jsonify(configured=bool(PASSWORD), authed=bool(PASSWORD) and session.get("ok") is True)
-
-    @app.post("/api/login")
+    @app.get("/login")
     def login():
-        if not PASSWORD:
-            return jsonify(error="尚未設定 DASHBOARD_PASSWORD"), 503
-        ip = client_ip()
-        now = time.time()
-        recent = [t for t in failures.get(ip, []) if now - t < 600]
-        if len(recent) >= 5:
-            return jsonify(error="嘗試次數過多，請 10 分鐘後再試"), 429
-        data = request.get_json(silent=True) or {}
-        if hmac.compare_digest(str(data.get("password", "")).encode(), PASSWORD.encode()):
-            session.clear()
-            session["ok"] = True
-            session.permanent = True
-            failures.pop(ip, None)
-            return jsonify(ok=True)
-        recent.append(now)
-        failures[ip] = recent
-        return jsonify(error="密碼錯誤"), 401
+        if not CLIENT_SECRET or not bot.is_ready():
+            return redirect("/")
+        state = secrets.token_urlsafe(16)
+        session["state"] = state
+        query = urlencode({
+            "client_id": bot.user.id, "response_type": "code", "redirect_uri": redirect_uri(),
+            "scope": "identify guilds", "state": state, "prompt": "none",
+        })
+        return redirect(f"https://discord.com/oauth2/authorize?{query}")
+
+    @app.get("/callback")
+    def callback():
+        code = request.args.get("code")
+        state = request.args.get("state")
+        if not code or not state or state != session.pop("state", None):
+            return redirect("/#/?error=login")
+        try:
+            token = requests.post(f"{DISCORD_API}/oauth2/token", data={
+                "client_id": bot.user.id, "client_secret": CLIENT_SECRET, "grant_type": "authorization_code",
+                "code": code, "redirect_uri": redirect_uri(),
+            }, timeout=10)
+            token.raise_for_status()
+            headers = {"Authorization": f"Bearer {token.json()['access_token']}"}
+            user = requests.get(f"{DISCORD_API}/users/@me", headers=headers, timeout=10).json()
+            guilds = requests.get(f"{DISCORD_API}/users/@me/guilds", headers=headers, timeout=10).json()
+            uid = int(user["id"])
+        except Exception:
+            logging.exception("Discord 登入失敗")
+            return redirect("/#/?error=login")
+        session.clear()
+        session["uid"] = uid
+        session["name"] = user.get("global_name") or user.get("username", "使用者")
+        session["avatar"] = user.get("avatar")
+        session.permanent = True
+        GUILD_CACHE[uid] = guilds if isinstance(guilds, list) else []
+        return redirect("/")
+
+    @app.get("/api/me")
+    def me():
+        uid = session.get("uid")
+        user = {"id": str(uid), "name": session.get("name"), "avatar": session.get("avatar")} if uid else None
+        return jsonify(
+            configured=bool(CLIENT_SECRET),
+            user=user,
+            dev=bool(uid and uid in bot.allowed_ids),
+            invite=invite_url() if bot.user else None,
+        )
 
     @app.post("/api/logout")
     def logout():
+        GUILD_CACHE.pop(session.get("uid"), None)
         session.clear()
         return jsonify(ok=True)
 
-    @app.get("/api/status")
+    @app.get("/api/guilds")
     @guarded
-    def status():
-        latency = bot.latency
-        latency_ms = round(latency * 1000) if latency == latency and latency != float("inf") else None
-        guilds = []
+    def my_guilds():
+        uid = session["uid"]
+        manage = [
+            {"id": str(g.id), "name": g.name, "icon": g.icon.key if g.icon else None, "members": g.member_count}
+            for g in bot.guilds if can_manage(uid, g)
+        ]
+        cached = GUILD_CACHE.get(uid)
+        bot_ids = {g.id for g in bot.guilds}
+        invite = []
+        for g in cached or []:
+            perms = int(g.get("permissions", 0))
+            if int(g["id"]) not in bot_ids and (g.get("owner") or perms & 0x20 or perms & 0x8):
+                invite.append({"id": g["id"], "name": g["name"], "icon": g.get("icon"), "url": invite_url(g["id"])})
+        return jsonify(manage=manage, invite=invite, invite_available=cached is not None)
+
+    @app.get("/api/guilds/<guild_id>/overview")
+    @guarded
+    def overview(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        config = bot.config_db.get(guild.id, {})
+        welcome = bot.welcome_db.get(guild.id, {})
         music = bot.get_cog("Music")
-        for guild in bot.guilds:
-            config = bot.config_db.get(guild.id, {})
-            session_view = music.sessions.get(guild.id) if music else None
-            guilds.append({
-                "id": str(guild.id),
-                "name": guild.name,
-                "members": guild.member_count,
-                "autoban": bool(bot.autoban_db.get(guild.id, False)),
-                "room": channel_name(guild, config, "room"),
-                "trap": channel_name(guild, config, "trap"),
-                "punish": channel_name(guild, config, "punish"),
-                "ticket": channel_name(guild, config, "ticket_panel"),
-                "voice": guild.voice_client.channel.name if guild.voice_client else None,
-                "playing": session_view.title if session_view else None,
-            })
+        playing = music.sessions.get(guild.id) if music else None
+        latency = bot.latency
+        trap = channel_name(guild, config, "trap")
+        room = channel_name(guild, config, "room")
+        welcome_channel = channel_name(guild, config, "welcome")
+        ticket_keys = ("ticket_panel", "ticket_pending", "ticket_resolved")
+        ticket_set = sum(1 for key in ticket_keys if config.get(key))
+        autoban = bool(bot.autoban_db.get(guild.id, False))
+        features = [
+            {"label": "陷阱頻道自動封鎖", "detail": f"#{trap}" if trap else "尚未設定陷阱頻道",
+             "state": "ok" if trap and autoban else "idle", "text": "運作中" if trap and autoban else "未啟用"},
+            {"label": "語音包廂", "detail": f"觸發頻道：{room}" if room else "尚未設定觸發頻道",
+             "state": "ok" if room else "idle", "text": "運作中" if room else "未啟用"},
+            {"label": "票務系統", "detail": "頻道與分類都已設定" if ticket_set == 3 else "需要設定開票頻道、待處理與已處理分類",
+             "state": "ok" if ticket_set == 3 else ("warn" if ticket_set else "idle"),
+             "text": "運作中" if ticket_set == 3 else ("需要設定" if ticket_set else "未啟用")},
+            {"label": "歡迎訊息", "detail": f"#{welcome_channel}" if welcome_channel else "尚未設定歡迎頻道",
+             "state": "ok" if welcome_channel and welcome.get("enabled", True) else "idle",
+             "text": "運作中" if welcome_channel and welcome.get("enabled", True) else "未啟用"},
+        ]
         return jsonify(
-            bot=str(bot.user),
-            latency=latency_ms,
+            name=guild.name,
+            members=guild.member_count,
+            latency=round(latency * 1000) if latency == latency and latency != float("inf") else None,
             uptime=int(time.time() - STARTED_AT),
             memory=psutil.Process().memory_info().rss // (1024 * 1024),
-            guilds=guilds,
+            voice=guild.voice_client.channel.name if guild.voice_client else None,
+            playing=playing.title if playing else None,
+            features=features,
         )
 
     @app.get("/api/guilds/<guild_id>/channels")
@@ -171,6 +262,8 @@ def register_dashboard(app, bot):
         channel = bot.get_channel(int(raw_id)) if raw_id.isdigit() else None
         if not isinstance(channel, discord.TextChannel):
             return jsonify(error="找不到文字頻道"), 404
+        if not can_manage(session["uid"], channel.guild):
+            return jsonify(error="沒有權限在此伺服器發送"), 403
         try:
             run_on_bot(channel.send(content, allowed_mentions=discord.AllowedMentions.none()))
         except Exception as e:
@@ -184,13 +277,13 @@ def register_dashboard(app, bot):
         os._exit(1)
 
     @app.post("/api/restart")
-    @guarded
+    @dev_only
     def restart():
         asyncio.run_coroutine_threadsafe(do_restart(), bot.loop)
         return jsonify(ok=True)
 
     @app.get("/api/logs")
-    @guarded
+    @dev_only
     def logs():
         return jsonify(lines=list(LOG_BUFFER.lines))
 
@@ -212,6 +305,7 @@ def register_dashboard(app, bot):
             roles=items(r for r in reversed(guild.roles) if not r.is_default() and not r.managed),
             config={key: (str(config[key]) if config.get(key) else None) for key in SETTING_TYPES},
             staff=[str(r) for r in config.get("ticket_staff", [])],
+            autoban=bool(bot.autoban_db.get(guild.id, False)),
         )
 
     @app.post("/api/guilds/<guild_id>/settings")
