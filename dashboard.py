@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import logging
 import os
+import re
 import secrets
 import time
 from urllib.parse import urlencode
@@ -419,7 +420,11 @@ def register_dashboard(app, bot):
             role = guild.get_role(int(raw)) if raw.isdigit() else None
             return role.id if role else None
 
+        color = str(data.get("color", ""))
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            color = "#5865f2"
         bot.welcome_db[guild.id] = {
+            "color": color,
             "enabled": bool(data.get("enabled")),
             "title": str(data.get("title", ""))[:256],
             "body": str(data.get("body", ""))[:4000],
