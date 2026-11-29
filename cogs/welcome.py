@@ -12,6 +12,7 @@ DEFAULT_WELCOME = {
     "body": "# 嗨！%user%\n\n歡迎來到 **%guild%**，你是第 **%count%** 位成員。\n請先閱讀規則，然後開始聊天吧！",
     "thumbnail": "%avatar%",
     "image": "",
+    "color": "#5865f2",
     "member_role": None,
     "bot_role": None,
 }
@@ -34,11 +35,19 @@ def get_welcome(bot, guild_id: int) -> dict:
 
 
 def build_welcome_embed(member: discord.Member, data: dict) -> discord.Embed:
+    try:
+        color = discord.Color.from_str(data.get("color") or "#5865f2")
+    except ValueError:
+        color = discord.Color.blurple()
     embed = discord.Embed(
-        title=render(data["title"], member)[:256] or None,
         description=render(data["body"], member)[:4000] or None,
-        color=discord.Color.blurple(),
+        color=color,
+        timestamp=discord.utils.utcnow(),
     )
+    name = render(data["title"], member).strip()[:256]
+    if name:
+        guild_icon = member.guild.icon.url if member.guild.icon else None
+        embed.set_author(name=name, icon_url=guild_icon)
     thumbnail = render(data["thumbnail"], member).strip()
     if thumbnail.startswith("http"):
         embed.set_thumbnail(url=thumbnail)
