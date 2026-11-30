@@ -530,8 +530,15 @@ function block(b) {
 function docsPage(hash) {
   const m = hash.match(/^#\/docs\/?([\w-]*)\/?([\w-]*)/);
   const page = ALL.find(p => p.slug === (m && m[1])) || ALL[0];
-  const side = mk("nav", { className: "side" }, ...DOCS.flatMap(([group, pages]) => [mk("div", { className: "nh", textContent: group }),
-    ...pages.map(p => mk("a", { className: "nav" + (p.slug === page.slug ? " on" : ""), href: `#/docs/${p.slug}` }, icon(p.icon), p.title))]));
+const side = mk("nav", { className: "side" }, ...DOCS.flatMap(([group, pages]) => [
+  mk("div", { className: "nh", textContent: group }),
+  ...pages.map(([slug, title, ic]) =>
+    mk("a", {
+      className: "nav" + (slug === page.slug ? " on" : ""),
+      href: `#/docs/${slug}`
+    }, icon(ic), title)
+  )
+]));
   const article = mk("article", { className: "doc" }, mk("h1", { textContent: page.title }),
     ...page.sections.flatMap((s, i) => [mk("h2", { id: "sec-s" + i, textContent: s[0] }), ...s.slice(1).map(block)]));
   const toc = mk("aside", { className: "toc" }, mk("div", { className: "nh", style: "padding:0", textContent: "本頁目錄" }),
