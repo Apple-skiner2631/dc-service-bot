@@ -23,6 +23,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from translator import BotTranslator
 from dashboard import register_dashboard
 
 print(f"BOOT 3: flask 與 discord.py {discord.__version__} 匯入完成", flush=True)
@@ -167,6 +168,8 @@ class ServiceBot(commands.Bot):
                 logging.info(f"成功載入模組: {ext}")
             except Exception:
                 logging.exception(f"載入模組 {ext} 失敗")
+
+        await self.tree.set_translator(BotTranslator())
 
         for line in describe_commands(self.tree):
             logging.info(f"本機指令定義 {line}")
