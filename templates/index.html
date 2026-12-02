@@ -526,7 +526,7 @@ const DOCS = [
       ["重啟後設定還在嗎", "在。設定會存進指定的資料頻道，重啟後自動讀回。"],
       ["為什麼進不了某個伺服器的管理頁", "只有開發者、該伺服器擁有者與被授權的成員可以管理。請擁有者用 `/set op_access` 授權你。"],
       ["音樂播放失敗", "可能是來源網站限制了機器人所在的主機，換一個來源再試，例如 Bilibili。"],
-      ["如懷有更多問題?", "可以加入隸屬於Server.Cat團隊的Discord伺服器開啟工單進行詢問=>[加入伺服器](https://discord.gg/6FZnMREM4D)"],
+      ["如還有更多問題？", "可以加入隸屬於 Server.cat 團隊的 Discord 伺服器開啟工單進行詢問 → [加入伺服器](https://discord.gg/6FZnMREM4D)"],
     ]],
   ]],
 ];
@@ -535,7 +535,25 @@ const PAGE_COLOR = { start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899",
 const PAGE_DESC = { start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽，中英對照 / Bilingual command list.", faq: "遇到問題先看這裡。" };
 const colored = p => { const i = icon(p.icon); i.style.color = PAGE_COLOR[p.slug]; return i; };
 const ALL = DOCS.flatMap(([group, pages]) => pages.map(([slug, title, ic, sections]) => ({ slug, title, icon: ic, sections })));
-const inline = s => s.split("`").map((t, i) => (i % 2 ? mk("code", { textContent: t }) : document.createTextNode(t)));
+const inline = s => {
+  const out = [];
+  const re = /`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g;
+  let last = 0, m;
+  while ((m = re.exec(s))) {
+    if (m.index > last) out.push(document.createTextNode(s.slice(last, m.index)));
+    if (m[1] != null) out.push(mk("code", { textContent: m[1] }));
+    else out.push(mk("a", {
+      href: m[3],
+      target: "_blank",
+      rel: "noopener",
+      textContent: m[2],
+      style: "color:var(--accent);text-decoration:underline"
+    }));
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push(document.createTextNode(s.slice(last)));
+  return out;
+};
 const blockText = b => {
   if (typeof b === "string") return b;
   const [t, v] = b;
