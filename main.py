@@ -18,7 +18,7 @@ import psutil
 
 print("BOOT 2: 標準函式庫匯入完成", flush=True)
 
-from flask import Flask, render_template
+from flask import Flask, send_from_directory
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -37,7 +37,7 @@ app = Flask(__name__)
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    return send_from_directory(os.path.join(app.root_path, "templates"), "index.html", max_age=0)
 
 
 def run():
