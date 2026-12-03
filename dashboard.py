@@ -160,6 +160,10 @@ def register_dashboard(app, bot):
         GUILD_CACHE[uid] = guilds if isinstance(guilds, list) else []
         return redirect("/")
 
+    @app.get("/api/public")
+    def public_stats():
+        return jsonify(guilds=len(bot.guilds), members=sum(g.member_count or 0 for g in bot.guilds))
+
     @app.get("/api/me")
     def me():
         uid = session.get("uid")
