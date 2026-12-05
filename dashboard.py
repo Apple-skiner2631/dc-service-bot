@@ -158,7 +158,7 @@ def register_dashboard(app, bot):
         session["avatar"] = user.get("avatar")
         session.permanent = True
         GUILD_CACHE[uid] = guilds if isinstance(guilds, list) else []
-        return redirect("/")
+        return redirect("/#/servers")
 
     @app.get("/api/public")
     def public_stats():
@@ -186,7 +186,8 @@ def register_dashboard(app, bot):
     def my_guilds():
         uid = session["uid"]
         manage = [
-            {"id": str(g.id), "name": g.name, "icon": g.icon.key if g.icon else None, "members": g.member_count}
+            {"id": str(g.id), "name": g.name, "icon": g.icon.key if g.icon else None, "members": g.member_count,
+             "role": "owner" if g.owner_id == uid else ("dev" if uid in bot.allowed_ids else "admin")}
             for g in bot.guilds if can_manage(uid, g)
         ]
         cached = GUILD_CACHE.get(uid)
@@ -195,7 +196,7 @@ def register_dashboard(app, bot):
         for g in cached or []:
             perms = int(g.get("permissions", 0))
             if int(g["id"]) not in bot_ids and (g.get("owner") or perms & 0x20 or perms & 0x8):
-                invite.append({"id": g["id"], "name": g["name"], "icon": g.get("icon"), "url": invite_url(g["id"])})
+                invite.append({"id": g["id"], "name": g["name"], "icon": g.get("icon"), "url": invite_url(g["id"]), "role": "owner" if g.get("owner") else "admin"})
         return jsonify(manage=manage, invite=invite, invite_available=cached is not None)
 
     @app.get("/api/guilds/<guild_id>/overview")
