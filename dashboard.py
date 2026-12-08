@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import hashlib
 import logging
 import os
@@ -14,6 +15,7 @@ import psutil
 import requests
 from flask import jsonify, redirect, request, send_from_directory, session
 
+from cogs.ticket import get_opener_id, is_ticket_channel
 from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, publish_selfrole
 
 STARTED_AT = time.time()
@@ -79,6 +81,12 @@ def register_dashboard(app, bot):
     def can_manage(uid, guild):
         return uid in bot.allowed_ids or guild.owner_id == uid or uid in bot.op_access_db.get(guild.id, [])
 
+    AUDIT = {}
+    AUDIT_LABELS = {"settings": "修改設定", "autoban": "切換陷阱自動封鎖", "staff": "調整票務管理身分組", "welcome": "儲存歡迎設定", "selfrole": "發送身分組領取訊息", "leave": "停止並離開語音頻道"}
+
+    def audit(guild, text):
+        AUDIT.setdefault(guild.id, deque(maxlen=100)).appendleft({"t": int(time.time()), "u": session.get("name", "?"), "x": text})
+
     def guarded(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
@@ -96,7 +104,13 @@ def register_dashboard(app, bot):
                 guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
                 if not guild or not can_manage(uid, guild):
                     return jsonify(error="沒有權限管理此伺服器"), 403
-            return fn(*args, **kwargs)
+            res = fn(*args, **kwargs)
+            if guild_id is not None and request.method == "POST":
+                label = AUDIT_LABELS.get(request.path.rstrip("/").split("/")[-1])
+                status = res[1] if isinstance(res, tuple) else res.status_code
+                if label and status < 400:
+                    audit(guild, label)
+            return res
         return wrapper
 
     def dev_only(fn):
@@ -278,6 +292,7 @@ def register_dashboard(app, bot):
             run_on_bot(channel.send(content, allowed_mentions=discord.AllowedMentions.none()))
         except Exception as e:
             return jsonify(error=f"發送失敗: {e}"), 500
+        audit(channel.guild, f"以機器人身分在 #{channel.name} 發送訊息")
         return jsonify(ok=True)
 
     async def do_restart():
@@ -484,3 +499,160 @@ def register_dashboard(app, bot):
         bot.roles_db[guild.id] = config
         run_on_bot(bot.save_state())
         return jsonify(ok=True)
+
+    def target_member(guild, data):
+        raw = str(data.get("member_id", ""))
+        return guild.get_member(int(raw)) if raw.isdigit() else None
+
+    @app.get("/api/guilds/<guild_id>/members")
+    @guarded
+    def members(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        q = request.args.get("q", "").strip().lower()
+        kind = request.args.get("f", "")
+        wl = set(bot.whitelist_db.get(guild.id, []))
+        op = set(bot.op_access_db.get(guild.id, []))
+        out = []
+        for m in guild.members:
+            if (kind == "wl" and m.id not in wl) or (kind == "op" and m.id not in op):
+                continue
+            if q and q not in m.name.lower() and q not in m.display_name.lower() and q != str(m.id):
+                continue
+            out.append({
+                "id": str(m.id), "name": m.name, "display": m.display_name, "avatar": m.display_avatar.url, "bot": m.bot,
+                "wl": m.id in wl, "op": m.id in op,
+                "roles": [r.name for r in reversed(m.roles) if not r.is_default()][:6],
+            })
+            if len(out) >= 30:
+                break
+        return jsonify(members=out)
+
+    @app.post("/api/guilds/<guild_id>/punish")
+    @guarded
+    def punish(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        member = target_member(guild, data)
+        action = data.get("action")
+        if not member or action not in ("ban", "kick", "timeout"):
+            return jsonify(error="參數錯誤"), 400
+        if member.id == guild.owner_id or member.id in bot.allowed_ids or member.id == bot.user.id:
+            return jsonify(error="不能處罰這個成員"), 400
+        if member.top_role >= guild.me.top_role:
+            return jsonify(error="機器人的身分組位置不夠高，無法處罰此成員"), 400
+        reason = (str(data.get("reason", "")).strip() or "因違反相關規定")[:200]
+        try:
+            minutes = max(1, min(int(data.get("minutes", 10)), 40320))
+        except (TypeError, ValueError):
+            minutes = 10
+        channel_id = bot.config_db.get(guild.id, {}).get("punish") if data.get("announce") else None
+
+        async def go():
+            if action == "ban":
+                await member.ban(reason=reason)
+            elif action == "kick":
+                await member.kick(reason=reason)
+            else:
+                await member.timeout(datetime.timedelta(minutes=minutes), reason=reason)
+            channel = guild.get_channel(channel_id) if channel_id else None
+            if channel:
+                await channel.send(f"# 🚨 通告\n> 用戶：{member.mention} ({member.name})\n> 因 {reason} 已被執行 {action}", allowed_mentions=discord.AllowedMentions.none())
+
+        try:
+            run_on_bot(go())
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        audit(guild, f"{action} {member.name}（{reason}）")
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/member_role")
+    @guarded
+    def member_role(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        member = target_member(guild, data)
+        raw = str(data.get("role_id", ""))
+        role = guild.get_role(int(raw)) if raw.isdigit() else None
+        if not member or not role or role.is_default() or role.managed:
+            return jsonify(error="參數錯誤"), 400
+        if role >= guild.me.top_role:
+            return jsonify(error="該身分組的位置高於機器人"), 400
+        add = bool(data.get("add"))
+        try:
+            run_on_bot(member.add_roles(role) if add else member.remove_roles(role))
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        audit(guild, f"{'新增' if add else '移除'} {member.name} 的身分組 {role.name}")
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/access")
+    @guarded
+    def access(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        member = target_member(guild, data)
+        kind = data.get("list")
+        if not member or kind not in ("wl", "op"):
+            return jsonify(error="參數錯誤"), 400
+        uid = session["uid"]
+        if kind == "op" and not (uid in bot.allowed_ids or guild.owner_id == uid):
+            return jsonify(error="只有伺服器擁有者或開發者可以調整授權成員"), 403
+        items = (bot.whitelist_db if kind == "wl" else bot.op_access_db).setdefault(guild.id, [])
+        enabled = bool(data.get("enabled"))
+        if enabled and member.id not in items:
+            items.append(member.id)
+        elif not enabled and member.id in items:
+            items.remove(member.id)
+        run_on_bot(bot.save_state())
+        audit(guild, f"{'加入' if enabled else '移出'}{'白名單' if kind == 'wl' else '授權成員'}：{member.name}")
+        return jsonify(ok=True)
+
+    def ticket_rows(guild):
+        config = bot.config_db.get(guild.id, {})
+        rows = []
+        for key, state in (("ticket_pending", "pending"), ("ticket_resolved", "resolved")):
+            category = guild.get_channel(config.get(key)) if config.get(key) else None
+            if isinstance(category, discord.CategoryChannel):
+                for ch in category.text_channels:
+                    if is_ticket_channel(ch):
+                        opener = guild.get_member(get_opener_id(ch) or 0)
+                        rows.append({"id": str(ch.id), "name": ch.name, "state": state,
+                                     "opener": opener.display_name if opener else None, "created": int(ch.created_at.timestamp())})
+        rows.sort(key=lambda r: r["created"], reverse=True)
+        return rows
+
+    @app.get("/api/guilds/<guild_id>/tickets")
+    @guarded
+    def tickets(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        config = bot.config_db.get(guild.id, {})
+        return jsonify(tickets=ticket_rows(guild), configured=bool(config.get("ticket_pending") and config.get("ticket_resolved")))
+
+    @app.post("/api/guilds/<guild_id>/ticket_action")
+    @guarded
+    def ticket_action(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        action = data.get("action")
+        row = next((r for r in ticket_rows(guild) if r["id"] == str(data.get("channel_id"))), None)
+        if not row or action not in ("close", "reopen", "delete"):
+            return jsonify(error="找不到這張工單"), 404
+        channel = guild.get_channel(int(row["id"]))
+        config = bot.config_db.get(guild.id, {})
+        try:
+            if action == "delete":
+                run_on_bot(channel.delete())
+            else:
+                category = guild.get_channel(config.get("ticket_resolved" if action == "close" else "ticket_pending"))
+                if not isinstance(category, discord.CategoryChannel):
+                    return jsonify(error="尚未設定工單分類"), 400
+                run_on_bot(channel.edit(category=category))
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        audit(guild, f"{ {'close': '關閉', 'reopen': '復原', 'delete': '刪除'}[action] }工單 #{row['name']}")
+        return jsonify(ok=True)
+
+    @app.get("/api/guilds/<guild_id>/audit")
+    @guarded
+    def audit_log(guild_id):
+        return jsonify(entries=list(AUDIT.get(int(guild_id), [])))
