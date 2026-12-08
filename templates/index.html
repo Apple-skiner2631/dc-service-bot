@@ -133,37 +133,6 @@ mark{background:var(--accent);color:#fff;border-radius:3px;padding:0 2px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.mod{display:grid;gap:8px;align-content:start}.mod .ico{background:color-mix(in srgb,var(--c) 25%,var(--card));color:var(--c);margin:0}
 .mtop{display:flex;justify-content:space-between;align-items:center}
 @media(max-width:800px){.fsec,.fsec.rev{flex-direction:column;padding:36px 20px}.foot4{grid-template-columns:1fr 1fr;padding:32px 20px}.trust{padding:16px 20px}}
-
-.dash{--card:#21252f;--line:#2e3340}.shell.dash,.shell.dash .content{background:#1a1d25}
-.btn.gray{background:#363b48;color:#e6e8ee}
-.tg{position:relative;width:44px;height:24px;flex:none;display:inline-block}.tg input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;width:100%;height:100%;padding:0}
-.tg i{position:absolute;inset:0;border-radius:999px;background:#3a3f4c;transition:background .2s;pointer-events:none}
-.tg i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
-.tg input:checked+i{background:var(--accent)}.tg input:checked+i::after{transform:translateX(20px)}
-.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}.ph h1{margin:0 0 4px;font-size:26px}.ph p{margin:0;color:var(--mute);font-size:14px}
-.acc{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
-.acc-h{display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer}.acc-h:hover{background:rgba(255,255,255,.02)}.acc-h .t{font-weight:700}
-.chev{color:var(--mute);transition:transform .2s;font-size:18px}.acc.open .chev{transform:rotate(180deg)}
-.acc-b{display:none;padding:16px 18px 20px;border-top:1px solid var(--line)}.acc.open .acc-b{display:block}
-.split{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px}.psticky{position:sticky;top:76px;align-self:start}
-.emb.prev{max-width:100%;margin:0}
-.sw{position:relative;margin:2px 0 10px}.swb{display:flex;align-items:center;gap:10px;width:100%;background:#1a1d25;border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:left;font-weight:700}
-.swb .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.swm{display:none;position:absolute;left:0;right:0;top:100%;z-index:5;background:#21252f;border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
-.sw:hover .swm,.sw:focus-within .swm{display:block}
-.swm a{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:14px;color:#c9ceda}.swm a:hover{background:#2b303c}
-.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;margin-top:8px}
-.sc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .15s,border-color .15s}.sc:hover{transform:translateY(-3px);border-color:#3d4352}
-.sc .ban{height:130px;position:relative;display:grid;place-items:center;background:#1c1f27 center/cover}
-.sc .ban::before{content:"";position:absolute;inset:0;backdrop-filter:blur(16px);background:rgba(20,22,28,.5)}
-.sc .mid{position:relative;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.7);overflow:hidden;display:grid;place-items:center;font-size:26px;font-weight:700;background:rgba(0,0,0,.25)}.sc .mid img{width:100%;height:100%;object-fit:cover}
-.sinfo{display:flex;align-items:center;gap:12px;padding:14px 16px 16px}
-.hero{position:relative;overflow:hidden}.herobg{position:absolute;inset:0;z-index:0}.herobg svg{width:100%;height:100%;display:block}
-.herobg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,17,21,.88) 0%,rgba(15,17,21,.35) 55%,rgba(15,17,21,0) 80%)}
-.heroL{position:relative;z-index:1}
-.fhead{max-width:900px;margin:0 auto;text-align:center;padding:72px 24px 24px}.fhead h1{font-size:44px;line-height:1.2;margin:0 0 14px}.fhead p{color:#aab1c2;font-size:18px;line-height:1.7;margin:0 0 22px}
-.sbox.big{padding:4px 14px;border-radius:12px}.dhero.help{margin-top:24px;padding:32px}
-@media(max-width:1000px){.split{grid-template-columns:1fr}.psticky{position:static}}
 @media(max-width:1100px){.toc{display:none}}
 @media(max-width:800px){ #nav{padding:0 12px;gap:10px}.nl,.sbox kbd{display:none}.side{position:static;height:auto}.top,.hero{padding-left:20px;padding-right:20px}.wrap{padding:8px 20px 40px}.shell{flex-direction:column}.side{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}.gh{padding:4px 8px}.content{padding:20px}.two{grid-template-columns:1fr}.heroL h1{font-size:44px}}
 </style>
@@ -233,16 +202,13 @@ async function logout() {
   route();
 }
 
-const HERO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12122a"/><stop offset=".55" stop-color="#2b2247"/><stop offset="1" stop-color="#74416a"/></linearGradient><radialGradient id="hg"><stop offset="0" stop-color="#ffe9e4" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9e4" stop-opacity="0"/></radialGradient><linearGradient id="hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2247" stop-opacity="0"/><stop offset="1" stop-color="#2b2247" stop-opacity=".7"/></linearGradient></defs><rect width="1600" height="700" fill="url(#hs)"/><circle cx="926" cy="286" r="2" fill="#fff" opacity="0.45"/><circle cx="1040" cy="300" r="1" fill="#fff" opacity="0.25"/><circle cx="1048" cy="243" r="1" fill="#fff" opacity="0.25"/><circle cx="914" cy="155" r="1" fill="#fff" opacity="0.25"/><circle cx="1103" cy="324" r="1" fill="#fff" opacity="0.8"/><circle cx="811" cy="231" r="1" fill="#fff" opacity="0.8"/><circle cx="30" cy="270" r="1" fill="#fff" opacity="0.25"/><circle cx="73" cy="97" r="1" fill="#fff" opacity="0.8"/><circle cx="61" cy="237" r="1.4" fill="#fff" opacity="0.45"/><circle cx="1210" cy="100" r="1" fill="#fff" opacity="0.8"/><circle cx="602" cy="255" r="1" fill="#fff" opacity="0.8"/><circle cx="174" cy="234" r="1.4" fill="#fff" opacity="0.45"/><circle cx="1128" cy="42" r="1.4" fill="#fff" opacity="0.45"/><circle cx="1552" cy="117" r="1.4" fill="#fff" opacity="0.25"/><circle cx="143" cy="288" r="1" fill="#fff" opacity="0.45"/><circle cx="220" cy="148" r="2" fill="#fff" opacity="0.25"/><circle cx="34" cy="0" r="1" fill="#fff" opacity="0.25"/><circle cx="107" cy="240" r="2" fill="#fff" opacity="0.8"/><circle cx="813" cy="214" r="1" fill="#fff" opacity="0.8"/><circle cx="1289" cy="101" r="1.4" fill="#fff" opacity="0.45"/><circle cx="178" cy="159" r="1.4" fill="#fff" opacity="0.25"/><circle cx="839" cy="60" r="1" fill="#fff" opacity="0.25"/><circle cx="1447" cy="51" r="1" fill="#fff" opacity="0.25"/><circle cx="952" cy="249" r="1" fill="#fff" opacity="0.8"/><circle cx="1145" cy="96" r="2" fill="#fff" opacity="0.8"/><circle cx="390" cy="67" r="2" fill="#fff" opacity="0.8"/><circle cx="785" cy="59" r="2" fill="#fff" opacity="0.45"/><circle cx="435" cy="0" r="1.4" fill="#fff" opacity="0.8"/><circle cx="622" cy="10" r="1" fill="#fff" opacity="0.25"/><circle cx="807" cy="308" r="1" fill="#fff" opacity="0.25"/><circle cx="299" cy="109" r="2" fill="#fff" opacity="0.45"/><circle cx="19" cy="312" r="1.4" fill="#fff" opacity="0.45"/><circle cx="790" cy="37" r="1" fill="#fff" opacity="0.25"/><circle cx="427" cy="298" r="1" fill="#fff" opacity="0.25"/><circle cx="1231" cy="188" r="1.4" fill="#fff" opacity="0.8"/><circle cx="928" cy="65" r="2" fill="#fff" opacity="0.8"/><circle cx="277" cy="197" r="1" fill="#fff" opacity="0.8"/><circle cx="315" cy="159" r="1" fill="#fff" opacity="0.8"/><circle cx="510" cy="97" r="1" fill="#fff" opacity="0.8"/><circle cx="1288" cy="283" r="1" fill="#fff" opacity="0.8"/><circle cx="795" cy="247" r="1" fill="#fff" opacity="0.45"/><circle cx="97" cy="53" r="1" fill="#fff" opacity="0.25"/><circle cx="1049" cy="130" r="1" fill="#fff" opacity="0.8"/><circle cx="1442" cy="200" r="1.4" fill="#fff" opacity="0.45"/><circle cx="1221" cy="251" r="1.4" fill="#fff" opacity="0.8"/><circle cx="359" cy="35" r="1" fill="#fff" opacity="0.25"/><circle cx="981" cy="286" r="1" fill="#fff" opacity="0.45"/><circle cx="434" cy="104" r="1" fill="#fff" opacity="0.25"/><circle cx="551" cy="210" r="2" fill="#fff" opacity="0.25"/><circle cx="123" cy="23" r="1" fill="#fff" opacity="0.45"/><circle cx="755" cy="271" r="1" fill="#fff" opacity="0.25"/><circle cx="741" cy="70" r="2" fill="#fff" opacity="0.45"/><circle cx="1345" cy="267" r="1" fill="#fff" opacity="0.8"/><circle cx="71" cy="9" r="2" fill="#fff" opacity="0.45"/><circle cx="1435" cy="159" r="1" fill="#fff" opacity="0.25"/><circle cx="1225" cy="325" r="1" fill="#fff" opacity="0.45"/><circle cx="137" cy="159" r="1.4" fill="#fff" opacity="0.25"/><circle cx="148" cy="38" r="2" fill="#fff" opacity="0.8"/><circle cx="753" cy="22" r="1" fill="#fff" opacity="0.45"/><circle cx="720" cy="43" r="2" fill="#fff" opacity="0.25"/><circle cx="854" cy="15" r="2" fill="#fff" opacity="0.8"/><circle cx="29" cy="319" r="2" fill="#fff" opacity="0.45"/><circle cx="1193" cy="6" r="1" fill="#fff" opacity="0.25"/><circle cx="185" cy="327" r="1" fill="#fff" opacity="0.45"/><circle cx="852" cy="169" r="2" fill="#fff" opacity="0.8"/><circle cx="1421" cy="297" r="2" fill="#fff" opacity="0.45"/><circle cx="947" cy="277" r="1" fill="#fff" opacity="0.8"/><circle cx="1536" cy="263" r="1" fill="#fff" opacity="0.45"/><circle cx="1231" cy="44" r="2" fill="#fff" opacity="0.25"/><circle cx="471" cy="57" r="2" fill="#fff" opacity="0.8"/><circle cx="1351" cy="248" r="1.4" fill="#fff" opacity="0.25"/><circle cx="753" cy="154" r="1" fill="#fff" opacity="0.8"/><circle cx="1252" cy="103" r="1" fill="#fff" opacity="0.45"/><circle cx="1351" cy="226" r="2" fill="#fff" opacity="0.25"/><circle cx="669" cy="207" r="1.4" fill="#fff" opacity="0.25"/><circle cx="1298" cy="220" r="1" fill="#fff" opacity="0.25"/><circle cx="787" cy="112" r="1.4" fill="#fff" opacity="0.25"/><circle cx="278" cy="68" r="2" fill="#fff" opacity="0.45"/><circle cx="83" cy="32" r="1.4" fill="#fff" opacity="0.25"/><circle cx="231" cy="230" r="2" fill="#fff" opacity="0.45"/><circle cx="438" cy="211" r="2" fill="#fff" opacity="0.8"/><circle cx="1064" cy="252" r="1.4" fill="#fff" opacity="0.8"/><circle cx="1279" cy="231" r="1.4" fill="#fff" opacity="0.25"/><circle cx="64" cy="142" r="1" fill="#fff" opacity="0.8"/><circle cx="1451" cy="143" r="1.4" fill="#fff" opacity="0.45"/><circle cx="1329" cy="288" r="1" fill="#fff" opacity="0.8"/><circle cx="278" cy="207" r="2" fill="#fff" opacity="0.25"/><circle cx="50" cy="136" r="1" fill="#fff" opacity="0.25"/><circle cx="96" cy="322" r="1" fill="#fff" opacity="0.45"/><circle cx="223" cy="322" r="1.4" fill="#fff" opacity="0.25"/><circle cx="1401" cy="101" r="1" fill="#fff" opacity="0.45"/><circle cx="524" cy="91" r="1" fill="#fff" opacity="0.45"/><circle cx="1095" cy="18" r="1" fill="#fff" opacity="0.25"/><circle cx="557" cy="177" r="1" fill="#fff" opacity="0.45"/><circle cx="1433" cy="114" r="1" fill="#fff" opacity="0.45"/><circle cx="1479" cy="198" r="1" fill="#fff" opacity="0.45"/><circle cx="928" cy="100" r="1" fill="#fff" opacity="0.45"/><circle cx="1126" cy="291" r="1.4" fill="#fff" opacity="0.45"/><circle cx="668" cy="333" r="1" fill="#fff" opacity="0.25"/><circle cx="1478" cy="328" r="1" fill="#fff" opacity="0.25"/><circle cx="496" cy="199" r="1" fill="#fff" opacity="0.45"/><circle cx="1099" cy="164" r="1.4" fill="#fff" opacity="0.8"/><circle cx="32" cy="178" r="1" fill="#fff" opacity="0.25"/><circle cx="902" cy="175" r="2" fill="#fff" opacity="0.45"/><circle cx="998" cy="14" r="1" fill="#fff" opacity="0.25"/><circle cx="878" cy="17" r="1" fill="#fff" opacity="0.8"/><circle cx="686" cy="71" r="2" fill="#fff" opacity="0.25"/><circle cx="1057" cy="265" r="2" fill="#fff" opacity="0.45"/><circle cx="1185" cy="44" r="1" fill="#fff" opacity="0.45"/><circle cx="1078" cy="286" r="1.4" fill="#fff" opacity="0.8"/><circle cx="1230" cy="360" r="250" fill="url(#hg)"/><circle cx="1230" cy="360" r="94" fill="#fdeeea"/><circle cx="1200" cy="335" r="14" fill="#f1d6d6" opacity=".7"/><circle cx="1262" cy="378" r="10" fill="#f1d6d6" opacity=".6"/><circle cx="1214" cy="395" r="7" fill="#f1d6d6" opacity=".6"/><ellipse cx="900" cy="330" rx="260" ry="14" fill="#6d4a7a" opacity=".25"/><ellipse cx="1450" cy="300" rx="200" ry="11" fill="#6d4a7a" opacity=".22"/><ellipse cx="600" cy="390" rx="300" ry="12" fill="#6d4a7a" opacity=".2"/><path fill="#2a2042" d="M0 520 C200 465 420 545 660 500 S1120 470 1600 525 V700 H0Z"/><path fill="#241b3b" d="M-11 479 L-21 508 L-17 508 L-26 534 L-19 534 L-33 565 L9 565 L-4 534 L2 534 L-6 508 L-2 508Z"/><path fill="#241b3b" d="M0 494 L-8 518 L-4 518 L-12 539 L-6 539 L-18 565 L17 565 L5 539 L11 539 L3 518 L7 518Z"/><path fill="#241b3b" d="M18 508 L11 527 L14 527 L8 544 L13 544 L4 565 L32 565 L23 544 L27 544 L21 527 L24 527Z"/><path fill="#241b3b" d="M28 517 L23 533 L25 533 L20 547 L23 547 L16 565 L40 565 L32 547 L36 547 L31 533 L33 533Z"/><path fill="#241b3b" d="M38 495 L30 519 L34 519 L26 540 L32 540 L21 565 L55 565 L44 540 L50 540 L42 519 L46 519Z"/><path fill="#241b3b" d="M52 480 L42 509 L47 509 L37 534 L44 534 L31 565 L73 565 L59 534 L66 534 L57 509 L61 509Z"/><path fill="#241b3b" d="M132 516 L127 533 L129 533 L124 547 L128 547 L120 565 L144 565 L137 547 L141 547 L135 533 L138 533Z"/><path fill="#241b3b" d="M158 486 L149 513 L153 513 L144 536 L151 536 L138 565 L177 565 L165 536 L171 536 L162 513 L166 513Z"/><path fill="#241b3b" d="M167 516 L162 533 L164 533 L159 547 L163 547 L155 565 L179 565 L171 547 L175 547 L170 533 L172 533Z"/><path fill="#241b3b" d="M179 521 L175 536 L177 536 L172 549 L176 549 L169 565 L190 565 L183 549 L187 549 L182 536 L184 536Z"/><path fill="#241b3b" d="M203 480 L194 509 L198 509 L189 534 L196 534 L182 565 L224 565 L211 534 L218 534 L208 509 L213 509Z"/><path fill="#241b3b" d="M211 520 L206 535 L208 535 L203 548 L207 548 L200 565 L222 565 L215 548 L219 548 L214 535 L216 535Z"/><path fill="#241b3b" d="M235 522 L230 536 L232 536 L227 549 L231 549 L224 565 L245 565 L238 549 L242 549 L237 536 L239 536Z"/><path fill="#241b3b" d="M249 506 L243 526 L246 526 L239 544 L244 544 L234 565 L264 565 L254 544 L259 544 L253 526 L255 526Z"/><path fill="#241b3b" d="M253 504 L246 524 L249 524 L243 543 L248 543 L238 565 L268 565 L258 543 L263 543 L257 524 L260 524Z"/><path fill="#241b3b" d="M334 478 L324 507 L329 507 L319 533 L326 533 L312 565 L356 565 L342 533 L349 533 L339 507 L344 507Z"/><path fill="#241b3b" d="M338 498 L330 521 L334 521 L326 541 L332 541 L321 565 L354 565 L344 541 L349 541 L342 521 L345 521Z"/><path fill="#241b3b" d="M380 490 L372 515 L376 515 L368 538 L374 538 L362 565 L399 565 L387 538 L393 538 L385 515 L389 515Z"/><path fill="#241b3b" d="M383 516 L378 533 L380 533 L375 547 L379 547 L371 565 L396 565 L388 547 L392 547 L386 533 L389 533Z"/><path fill="#241b3b" d="M400 494 L392 518 L396 518 L388 539 L394 539 L383 565 L418 565 L407 539 L412 539 L404 518 L408 518Z"/><path fill="#241b3b" d="M406 485 L398 512 L401 512 L393 536 L399 536 L386 565 L426 565 L413 536 L420 536 L411 512 L415 512Z"/><path fill="#241b3b" d="M427 522 L422 536 L425 536 L420 549 L423 549 L416 565 L438 565 L431 549 L434 549 L430 536 L432 536Z"/><path fill="#241b3b" d="M445 497 L438 520 L441 520 L434 540 L439 540 L428 565 L462 565 L451 540 L457 540 L449 520 L453 520Z"/><path fill="#241b3b" d="M479 508 L473 527 L475 527 L469 544 L474 544 L465 565 L493 565 L484 544 L488 544 L482 527 L485 527Z"/><path fill="#241b3b" d="M537 484 L528 511 L532 511 L523 535 L529 535 L516 565 L557 565 L544 535 L550 535 L541 511 L545 511Z"/><path fill="#241b3b" d="M598 508 L592 527 L594 527 L588 544 L593 544 L584 565 L612 565 L603 544 L607 544 L601 527 L604 527Z"/><path fill="#241b3b" d="M642 490 L634 515 L638 515 L630 538 L636 538 L624 565 L661 565 L649 538 L655 538 L647 515 L651 515Z"/><path fill="#241b3b" d="M654 493 L646 518 L649 518 L642 539 L647 539 L636 565 L671 565 L660 539 L666 539 L658 518 L661 518Z"/><path fill="#241b3b" d="M668 509 L661 528 L664 528 L658 544 L663 544 L654 565 L682 565 L673 544 L677 544 L671 528 L674 528Z"/><path fill="#241b3b" d="M732 475 L722 505 L727 505 L717 532 L724 532 L710 565 L755 565 L740 532 L747 532 L738 505 L742 505Z"/><path fill="#241b3b" d="M788 483 L779 511 L783 511 L774 535 L781 535 L768 565 L808 565 L795 535 L802 535 L793 511 L797 511Z"/><path fill="#241b3b" d="M796 485 L787 512 L791 512 L782 536 L788 536 L776 565 L816 565 L803 536 L809 536 L800 512 L804 512Z"/><path fill="#241b3b" d="M798 501 L791 523 L794 523 L787 542 L792 542 L782 565 L813 565 L803 542 L808 542 L801 523 L805 523Z"/><path fill="#241b3b" d="M799 525 L795 539 L797 539 L792 550 L795 550 L789 565 L809 565 L803 550 L806 550 L801 539 L803 539Z"/><path fill="#241b3b" d="M823 487 L814 513 L818 513 L810 537 L816 537 L803 565 L842 565 L830 537 L836 537 L827 513 L831 513Z"/><path fill="#241b3b" d="M840 495 L833 518 L836 518 L829 539 L834 539 L823 565 L858 565 L847 539 L852 539 L845 518 L848 518Z"/><path fill="#241b3b" d="M855 479 L846 508 L850 508 L841 534 L848 534 L834 565 L877 565 L863 534 L870 534 L860 508 L865 508Z"/><path fill="#241b3b" d="M862 501 L855 523 L858 523 L851 542 L856 542 L846 565 L878 565 L868 542 L873 542 L866 523 L869 523Z"/><path fill="#241b3b" d="M862 517 L857 533 L859 533 L854 547 L858 547 L850 565 L874 565 L867 547 L870 547 L865 533 L868 533Z"/><path fill="#241b3b" d="M870 521 L865 535 L867 535 L862 549 L866 549 L859 565 L881 565 L874 549 L877 549 L873 535 L875 535Z"/><path fill="#241b3b" d="M872 518 L866 534 L869 534 L864 548 L867 548 L860 565 L883 565 L876 548 L880 548 L874 534 L877 534Z"/><path fill="#241b3b" d="M873 518 L868 534 L870 534 L865 548 L869 548 L861 565 L884 565 L877 548 L881 548 L876 534 L878 534Z"/><path fill="#241b3b" d="M900 512 L895 530 L897 530 L891 546 L896 546 L887 565 L914 565 L905 546 L909 546 L904 530 L906 530Z"/><path fill="#241b3b" d="M934 492 L926 516 L930 516 L922 538 L928 538 L916 565 L953 565 L941 538 L947 538 L939 516 L942 516Z"/><path fill="#241b3b" d="M942 496 L934 520 L938 520 L930 540 L935 540 L925 565 L959 565 L948 540 L953 540 L946 520 L949 520Z"/><path fill="#241b3b" d="M979 520 L974 535 L976 535 L971 548 L975 548 L968 565 L990 565 L983 548 L987 548 L982 535 L984 535Z"/><path fill="#241b3b" d="M989 491 L981 516 L985 516 L977 538 L983 538 L971 565 L1008 565 L996 538 L1002 538 L994 516 L997 516Z"/><path fill="#241b3b" d="M1002 522 L997 537 L1000 537 L995 549 L998 549 L992 565 L1013 565 L1006 549 L1009 549 L1005 537 L1007 537Z"/><path fill="#241b3b" d="M1018 521 L1013 536 L1015 536 L1010 549 L1014 549 L1007 565 L1028 565 L1022 549 L1025 549 L1020 536 L1022 536Z"/><path fill="#241b3b" d="M1080 506 L1074 526 L1077 526 L1071 544 L1075 544 L1066 565 L1095 565 L1086 544 L1090 544 L1084 526 L1087 526Z"/><path fill="#241b3b" d="M1130 504 L1123 525 L1126 525 L1120 543 L1124 543 L1115 565 L1145 565 L1135 543 L1140 543 L1133 525 L1136 525Z"/><path fill="#241b3b" d="M1131 508 L1125 527 L1128 527 L1121 544 L1126 544 L1117 565 L1145 565 L1136 544 L1141 544 L1134 527 L1137 527Z"/><path fill="#241b3b" d="M1157 516 L1151 532 L1154 532 L1148 547 L1152 547 L1144 565 L1169 565 L1161 547 L1165 547 L1159 532 L1162 532Z"/><path fill="#241b3b" d="M1166 507 L1160 527 L1163 527 L1156 544 L1161 544 L1152 565 L1181 565 L1171 544 L1176 544 L1170 527 L1173 527Z"/><path fill="#241b3b" d="M1292 494 L1284 518 L1288 518 L1280 539 L1286 539 L1274 565 L1310 565 L1299 539 L1304 539 L1296 518 L1300 518Z"/><path fill="#241b3b" d="M1333 524 L1328 538 L1330 538 L1326 550 L1329 550 L1323 565 L1343 565 L1336 550 L1340 550 L1335 538 L1337 538Z"/><path fill="#241b3b" d="M1377 516 L1371 533 L1374 533 L1368 547 L1372 547 L1365 565 L1389 565 L1381 547 L1385 547 L1380 533 L1382 533Z"/><path fill="#241b3b" d="M1396 505 L1390 525 L1393 525 L1386 543 L1391 543 L1381 565 L1411 565 L1402 543 L1406 543 L1400 525 L1403 525Z"/><path fill="#241b3b" d="M1406 508 L1400 527 L1403 527 L1397 544 L1401 544 L1392 565 L1421 565 L1412 544 L1416 544 L1410 527 L1413 527Z"/><path fill="#241b3b" d="M1421 507 L1414 527 L1417 527 L1411 544 L1415 544 L1406 565 L1435 565 L1426 544 L1430 544 L1424 527 L1427 527Z"/><path fill="#241b3b" d="M1457 479 L1448 508 L1452 508 L1442 534 L1449 534 L1435 565 L1478 565 L1465 534 L1472 534 L1462 508 L1466 508Z"/><path fill="#241b3b" d="M1467 495 L1460 519 L1463 519 L1456 539 L1461 539 L1450 565 L1485 565 L1474 539 L1479 539 L1471 519 L1475 519Z"/><path fill="#241b3b" d="M1484 522 L1479 536 L1481 536 L1477 549 L1480 549 L1473 565 L1495 565 L1488 549 L1491 549 L1487 536 L1489 536Z"/><path fill="#241b3b" d="M1488 485 L1480 512 L1484 512 L1475 536 L1481 536 L1469 565 L1508 565 L1495 536 L1502 536 L1493 512 L1497 512Z"/><path fill="#241b3b" d="M1490 510 L1484 528 L1486 528 L1480 545 L1485 545 L1476 565 L1503 565 L1495 545 L1499 545 L1493 528 L1496 528Z"/><path fill="#241b3b" d="M1506 522 L1501 537 L1504 537 L1499 549 L1502 549 L1495 565 L1517 565 L1510 549 L1513 549 L1509 537 L1511 537Z"/><path fill="#241b3b" d="M1514 483 L1505 511 L1509 511 L1500 535 L1507 535 L1494 565 L1534 565 L1521 535 L1528 535 L1519 511 L1523 511Z"/><path fill="#241b3b" d="M1545 481 L1536 509 L1540 509 L1531 534 L1538 534 L1524 565 L1566 565 L1553 534 L1560 534 L1550 509 L1555 509Z"/><path fill="#241b3b" d="M1582 479 L1573 508 L1577 508 L1568 534 L1575 534 L1561 565 L1604 565 L1590 534 L1597 534 L1587 508 L1592 508Z"/><path fill="#241b3b" d="M1602 478 L1593 507 L1597 507 L1587 533 L1594 533 L1580 565 L1624 565 L1610 533 L1617 533 L1607 507 L1612 507Z"/><path fill="#201836" d="M0 585 C300 550 600 600 900 570 S1400 560 1600 590 V700 H0Z"/><path fill="#1a1430" d="M-2 491 L-15 533 L-9 533 L-23 570 L-13 570 L-33 615 L28 615 L8 570 L18 570 L5 533 L11 533Z"/><path fill="#1a1430" d="M61 499 L48 538 L54 538 L41 573 L50 573 L32 615 L90 615 L71 573 L80 573 L68 538 L74 538Z"/><path fill="#1a1430" d="M106 519 L95 552 L100 552 L89 580 L97 580 L82 615 L129 615 L114 580 L122 580 L111 552 L116 552Z"/><path fill="#1a1430" d="M143 516 L132 549 L137 549 L126 579 L134 579 L118 615 L168 615 L152 579 L160 579 L149 549 L154 549Z"/><path fill="#1a1430" d="M145 527 L135 556 L140 556 L130 583 L137 583 L123 615 L167 615 L153 583 L160 583 L150 556 L155 556Z"/><path fill="#1a1430" d="M157 522 L147 554 L151 554 L141 581 L148 581 L134 615 L180 615 L165 581 L172 581 L162 554 L167 554Z"/><path fill="#1a1430" d="M168 536 L159 563 L163 563 L154 586 L161 586 L148 615 L187 615 L175 586 L181 586 L172 563 L176 563Z"/><path fill="#1a1430" d="M170 529 L161 558 L165 558 L156 584 L162 584 L149 615 L192 615 L178 584 L185 584 L175 558 L180 558Z"/><path fill="#1a1430" d="M176 534 L167 561 L171 561 L162 586 L168 586 L156 615 L196 615 L183 586 L189 586 L180 561 L184 561Z"/><path fill="#1a1430" d="M198 520 L188 552 L192 552 L182 580 L189 580 L174 615 L222 615 L206 580 L214 580 L204 552 L208 552Z"/><path fill="#1a1430" d="M242 523 L232 554 L236 554 L226 582 L234 582 L219 615 L265 615 L250 582 L258 582 L247 554 L252 554Z"/><path fill="#1a1430" d="M277 537 L269 563 L273 563 L264 587 L270 587 L258 615 L297 615 L284 587 L290 587 L282 563 L286 563Z"/><path fill="#1a1430" d="M278 494 L265 535 L271 535 L257 571 L267 571 L248 615 L308 615 L289 571 L298 571 L285 535 L291 535Z"/><path fill="#1a1430" d="M283 511 L271 546 L276 546 L265 577 L273 577 L257 615 L308 615 L292 577 L300 577 L289 546 L294 546Z"/><path fill="#1a1430" d="M293 506 L281 543 L286 543 L274 575 L283 575 L266 615 L320 615 L302 575 L311 575 L299 543 L305 543Z"/><path fill="#1a1430" d="M319 553 L312 574 L315 574 L308 592 L313 592 L303 615 L334 615 L324 592 L329 592 L322 574 L325 574Z"/><path fill="#1a1430" d="M329 504 L317 542 L323 542 L310 575 L319 575 L302 615 L357 615 L339 575 L348 575 L336 542 L341 542Z"/><path fill="#1a1430" d="M334 516 L323 550 L328 550 L317 579 L325 579 L309 615 L358 615 L343 579 L350 579 L340 550 L345 550Z"/><path fill="#1a1430" d="M368 513 L357 548 L362 548 L351 578 L359 578 L343 615 L394 615 L377 578 L385 578 L374 548 L379 548Z"/><path fill="#1a1430" d="M404 528 L394 557 L398 557 L389 583 L396 583 L382 615 L425 615 L411 583 L418 583 L409 557 L413 557Z"/><path fill="#1a1430" d="M427 510 L416 546 L421 546 L409 577 L418 577 L401 615 L453 615 L437 577 L445 577 L433 546 L439 546Z"/><path fill="#1a1430" d="M432 551 L425 573 L428 573 L421 592 L426 592 L416 615 L447 615 L437 592 L442 592 L435 573 L439 573Z"/><path fill="#1a1430" d="M438 534 L429 561 L433 561 L424 586 L431 586 L418 615 L458 615 L445 586 L452 586 L443 561 L447 561Z"/><path fill="#1a1430" d="M470 529 L460 558 L464 558 L455 584 L462 584 L448 615 L491 615 L477 584 L484 584 L475 558 L479 558Z"/><path fill="#1a1430" d="M474 517 L464 550 L468 550 L458 579 L465 579 L450 615 L499 615 L483 579 L491 579 L480 550 L485 550Z"/><path fill="#1a1430" d="M521 508 L509 544 L514 544 L502 576 L511 576 L494 615 L547 615 L530 576 L539 576 L527 544 L532 544Z"/><path fill="#1a1430" d="M538 534 L530 561 L534 561 L525 585 L531 585 L518 615 L559 615 L546 585 L552 585 L543 561 L547 561Z"/><path fill="#1a1430" d="M539 503 L526 541 L532 541 L520 574 L529 574 L511 615 L567 615 L549 574 L558 574 L545 541 L551 541Z"/><path fill="#1a1430" d="M586 540 L578 565 L582 565 L573 588 L579 588 L567 615 L605 615 L593 588 L599 588 L591 565 L594 565Z"/><path fill="#1a1430" d="M612 508 L601 544 L606 544 L594 576 L603 576 L586 615 L639 615 L622 576 L631 576 L619 544 L624 544Z"/><path fill="#1a1430" d="M613 538 L605 564 L609 564 L600 587 L606 587 L594 615 L632 615 L620 587 L626 587 L618 564 L622 564Z"/><path fill="#1a1430" d="M628 505 L616 542 L621 542 L609 575 L618 575 L601 615 L655 615 L638 575 L646 575 L634 542 L640 542Z"/><path fill="#1a1430" d="M646 552 L639 573 L642 573 L635 592 L640 592 L630 615 L661 615 L651 592 L656 592 L649 573 L652 573Z"/><path fill="#1a1430" d="M661 548 L654 571 L657 571 L650 591 L655 591 L645 615 L678 615 L667 591 L673 591 L665 571 L669 571Z"/><path fill="#1a1430" d="M687 502 L675 540 L681 540 L668 574 L677 574 L659 615 L716 615 L698 574 L707 574 L694 540 L700 540Z"/><path fill="#1a1430" d="M707 495 L694 536 L700 536 L687 572 L696 572 L677 615 L737 615 L718 572 L727 572 L714 536 L720 536Z"/><path fill="#1a1430" d="M708 545 L701 569 L704 569 L696 590 L702 590 L691 615 L726 615 L714 590 L720 590 L712 569 L716 569Z"/><path fill="#1a1430" d="M796 492 L782 534 L788 534 L775 570 L785 570 L765 615 L826 615 L807 570 L816 570 L803 534 L809 534Z"/><path fill="#1a1430" d="M807 539 L799 564 L803 564 L794 587 L800 587 L788 615 L826 615 L814 587 L820 587 L812 564 L816 564Z"/><path fill="#1a1430" d="M824 509 L812 545 L817 545 L806 576 L814 576 L797 615 L850 615 L833 576 L842 576 L830 545 L835 545Z"/><path fill="#1a1430" d="M833 551 L826 573 L830 573 L823 592 L828 592 L818 615 L849 615 L839 592 L844 592 L837 573 L840 573Z"/><path fill="#1a1430" d="M863 527 L854 557 L858 557 L848 583 L855 583 L841 615 L885 615 L871 583 L878 583 L868 557 L873 557Z"/><path fill="#1a1430" d="M866 547 L858 570 L862 570 L854 590 L860 590 L849 615 L883 615 L872 590 L877 590 L870 570 L873 570Z"/><path fill="#1a1430" d="M881 499 L868 538 L874 538 L861 573 L870 573 L852 615 L910 615 L891 573 L900 573 L887 538 L893 538Z"/><path fill="#1a1430" d="M914 531 L905 560 L909 560 L900 585 L906 585 L893 615 L935 615 L921 585 L928 585 L919 560 L923 560Z"/><path fill="#1a1430" d="M922 544 L915 568 L918 568 L910 589 L916 589 L905 615 L940 615 L929 589 L934 589 L927 568 L930 568Z"/><path fill="#1a1430" d="M938 531 L929 559 L933 559 L924 584 L931 584 L917 615 L959 615 L946 584 L952 584 L943 559 L947 559Z"/><path fill="#1a1430" d="M1037 545 L1029 569 L1033 569 L1025 590 L1031 590 L1019 615 L1054 615 L1043 590 L1048 590 L1041 569 L1044 569Z"/><path fill="#1a1430" d="M1042 527 L1033 557 L1037 557 L1027 583 L1034 583 L1020 615 L1064 615 L1050 583 L1057 583 L1047 557 L1052 557Z"/><path fill="#1a1430" d="M1076 515 L1065 549 L1070 549 L1059 579 L1067 579 L1051 615 L1100 615 L1085 579 L1093 579 L1082 549 L1087 549Z"/><path fill="#1a1430" d="M1198 513 L1187 547 L1192 547 L1181 578 L1189 578 L1173 615 L1223 615 L1207 578 L1215 578 L1204 547 L1209 547Z"/><path fill="#1a1430" d="M1228 510 L1217 546 L1222 546 L1210 577 L1219 577 L1202 615 L1254 615 L1237 577 L1246 577 L1234 546 L1240 546Z"/><path fill="#1a1430" d="M1230 531 L1221 559 L1225 559 L1216 584 L1222 584 L1209 615 L1251 615 L1237 584 L1244 584 L1235 559 L1239 559Z"/><path fill="#1a1430" d="M1287 506 L1275 543 L1281 543 L1269 575 L1277 575 L1260 615 L1314 615 L1297 575 L1306 575 L1294 543 L1299 543Z"/><path fill="#1a1430" d="M1368 502 L1355 540 L1361 540 L1348 574 L1357 574 L1339 615 L1396 615 L1378 574 L1387 574 L1374 540 L1380 540Z"/><path fill="#1a1430" d="M1436 546 L1428 569 L1432 569 L1424 590 L1430 590 L1419 615 L1453 615 L1442 590 L1448 590 L1440 569 L1443 569Z"/><path fill="#1a1430" d="M1460 536 L1451 562 L1455 562 L1447 586 L1453 586 L1440 615 L1480 615 L1467 586 L1473 586 L1465 562 L1469 562Z"/><path fill="#1a1430" d="M1511 546 L1503 569 L1507 569 L1499 590 L1505 590 L1494 615 L1528 615 L1517 590 L1523 590 L1515 569 L1518 569Z"/><path fill="#1a1430" d="M1519 523 L1509 554 L1513 554 L1503 582 L1511 582 L1496 615 L1542 615 L1527 582 L1534 582 L1524 554 L1529 554Z"/><path fill="#1a1430" d="M1546 522 L1536 553 L1541 553 L1531 581 L1538 581 L1523 615 L1569 615 L1555 581 L1562 581 L1552 553 L1556 553Z"/><path fill="#1a1430" d="M1556 534 L1547 562 L1551 562 L1543 586 L1549 586 L1536 615 L1576 615 L1563 586 L1570 586 L1561 562 L1565 562Z"/><path fill="#1a1430" d="M1604 522 L1594 553 L1598 553 L1588 581 L1596 581 L1581 615 L1627 615 L1612 581 L1620 581 L1610 553 L1614 553Z"/><path fill="#0f0e1a" d="M1010 700 L1050 548 Q1110 478 1190 468 L1340 464 Q1430 462 1480 505 L1600 525 V700Z"/><image href="data:image/png;base64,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" x="1182" y="341" width="124" height="123"/><path fill="#0c0b16" d="M-4 486 L-27 558 L-17 558 L-40 623 L-23 623 L-57 700 L48 700 L14 623 L31 623 L8 558 L19 558Z"/><path fill="#0c0b16" d="M24 493 L1 563 L11 563 L-11 625 L5 625 L-27 700 L75 700 L42 625 L59 625 L36 563 L46 563Z"/><path fill="#0c0b16" d="M42 525 L23 584 L31 584 L12 637 L26 637 L-1 700 L86 700 L58 637 L72 637 L52 584 L61 584Z"/><path fill="#0c0b16" d="M198 495 L176 564 L186 564 L163 626 L180 626 L147 700 L249 700 L217 626 L233 626 L210 564 L221 564Z"/><path fill="#0c0b16" d="M243 530 L225 588 L233 588 L215 639 L228 639 L201 700 L286 700 L259 639 L272 639 L253 588 L262 588Z"/><path fill="#0c0b16" d="M291 554 L275 604 L282 604 L266 647 L278 647 L255 700 L327 700 L304 647 L316 647 L300 604 L307 604Z"/><path fill="#0c0b16" d="M301 554 L285 604 L292 604 L276 647 L288 647 L265 700 L337 700 L314 647 L326 647 L310 604 L317 604Z"/><path fill="#0c0b16" d="M345 486 L321 559 L332 559 L308 623 L325 623 L291 700 L398 700 L364 623 L381 623 L357 559 L368 559Z"/><path fill="#0c0b16" d="M364 510 L344 574 L353 574 L332 631 L347 631 L317 700 L412 700 L382 631 L397 631 L376 574 L385 574Z"/><path fill="#0c0b16" d="M372 540 L355 595 L363 595 L345 642 L358 642 L332 700 L412 700 L386 642 L399 642 L382 595 L390 595Z"/><path fill="#0c0b16" d="M405 494 L382 564 L393 564 L370 625 L387 625 L354 700 L457 700 L424 625 L440 625 L417 564 L428 564Z"/><path fill="#0c0b16" d="M430 487 L407 559 L417 559 L394 623 L411 623 L377 700 L483 700 L449 623 L466 623 L443 559 L453 559Z"/><path fill="#0c0b16" d="M436 551 L420 602 L427 602 L411 646 L423 646 L399 700 L473 700 L449 646 L461 646 L445 602 L452 602Z"/><path fill="#0c0b16" d="M436 504 L415 571 L425 571 L403 629 L419 629 L388 700 L485 700 L454 629 L470 629 L448 571 L458 571Z"/><path fill="#0c0b16" d="M534 511 L514 575 L523 575 L502 632 L517 632 L487 700 L581 700 L551 632 L566 632 L546 575 L555 575Z"/><path fill="#0c0b16" d="M560 523 L541 583 L550 583 L530 636 L544 636 L516 700 L604 700 L576 636 L590 636 L571 583 L580 583Z"/><path fill="#0c0b16" d="M713 537 L695 592 L703 592 L685 641 L698 641 L672 700 L754 700 L728 641 L741 641 L723 592 L731 592Z"/><path fill="#0c0b16" d="M773 515 L753 578 L762 578 L742 633 L757 633 L727 700 L819 700 L790 633 L805 633 L784 578 L794 578Z"/><path fill="#0c0b16" d="M790 526 L771 585 L780 585 L761 637 L775 637 L747 700 L834 700 L806 637 L820 637 L801 585 L809 585Z"/><path fill="#0c0b16" d="M803 513 L782 576 L792 576 L771 632 L786 632 L756 700 L850 700 L820 632 L835 632 L814 576 L824 576Z"/><path fill="#0c0b16" d="M980 488 L956 560 L967 560 L944 623 L961 623 L927 700 L1032 700 L999 623 L1016 623 L992 560 L1003 560Z"/><path fill="#0c0b16" d="M1010 523 L991 583 L1000 583 L980 636 L994 636 L966 700 L1054 700 L1026 636 L1040 636 L1021 583 L1029 583Z"/><path fill="#0c0b16" d="M1050 487 L1027 559 L1038 559 L1014 623 L1031 623 L997 700 L1103 700 L1069 623 L1086 623 L1063 559 L1074 559Z"/><path fill="#0c0b16" d="M1100 569 L1085 613 L1092 613 L1078 652 L1088 652 L1067 700 L1133 700 L1112 652 L1122 652 L1108 613 L1114 613Z"/><path fill="#0c0b16" d="M1126 538 L1108 593 L1116 593 L1099 642 L1111 642 L1086 700 L1166 700 L1140 642 L1153 642 L1136 593 L1144 593Z"/><path fill="#0c0b16" d="M1169 478 L1144 554 L1155 554 L1131 620 L1149 620 L1113 700 L1224 700 L1189 620 L1206 620 L1182 554 L1193 554Z"/><path fill="#0c0b16" d="M1219 509 L1198 574 L1208 574 L1187 631 L1202 631 L1171 700 L1267 700 L1236 631 L1251 631 L1230 574 L1240 574Z"/><path fill="#0c0b16" d="M1295 500 L1273 568 L1283 568 L1261 628 L1277 628 L1245 700 L1345 700 L1313 628 L1329 628 L1307 568 L1317 568Z"/><path fill="#0c0b16" d="M1328 520 L1308 581 L1317 581 L1297 635 L1311 635 L1283 700 L1373 700 L1344 635 L1358 635 L1338 581 L1347 581Z"/><path fill="#0c0b16" d="M1368 493 L1345 563 L1355 563 L1333 625 L1349 625 L1316 700 L1419 700 L1386 625 L1403 625 L1380 563 L1391 563Z"/><path fill="#0c0b16" d="M1406 537 L1388 592 L1396 592 L1378 641 L1391 641 L1365 700 L1446 700 L1420 641 L1433 641 L1415 592 L1424 592Z"/><path fill="#0c0b16" d="M1477 481 L1453 556 L1464 556 L1440 621 L1457 621 L1422 700 L1531 700 L1496 621 L1514 621 L1490 556 L1501 556Z"/><path fill="#0c0b16" d="M1541 548 L1524 599 L1531 599 L1515 645 L1527 645 L1503 700 L1579 700 L1554 645 L1566 645 L1550 599 L1557 599Z"/><path fill="#0c0b16" d="M1589 504 L1568 570 L1577 570 L1556 629 L1572 629 L1540 700 L1638 700 L1607 629 L1622 629 L1601 570 L1611 570Z"/><rect y="480" width="1600" height="220" fill="url(#hf)"/></svg>';
-function heroBg() { const el = mk("div", { className: "herobg" }); el.innerHTML = HERO_SVG; return el; }
-
 function landing() {
   const link = ([l, href]) => mk("a", { className: "fl", href, textContent: l, target: href.startsWith("http") ? "_blank" : "_self", rel: "noopener" });
   const slugs = ["welcome", "selfroles", "voice", "tickets", "security", "music"];
   const cols = [
     ["功能", slugs.map(s => [ALL.find(p => p.slug === s).title, `#/docs/${s}`])],
     ["資源", [["快速入門", "#/docs/start"], ["使用後台", "#/docs/dashboard"], ["指令一覽", "#/docs/commands"], ["常見問題", "#/docs/faq"]]],
-    ["客服", [["幫助中心", "#/help"], ["客服伺服器", SUPPORT_URL], ["開啟客服工單", SUPPORT_URL]]],
+    ["客服", [["客服中心", "#/support"], ["客服伺服器", SUPPORT_URL], ["開啟客服工單", SUPPORT_URL]]],
     ["開始", [["用 Discord 登入", "/login"], ...(info.invite ? [["邀請機器人", info.invite]] : [])]],
   ];
   const tuts = [["start", "快速入門", "從邀請機器人到第一次設定，五分鐘上手。"], ["welcome", "設定歡迎訊息", "自訂標題、內文，並自動分發身分組。"], ["tickets", "建立票務系統", "設定開票頻道與分類，開始接收工單。"]];
@@ -251,22 +217,25 @@ function landing() {
   const trust = mk("div", { className: "trust" });
   fetch("/api/public").then(r => r.json()).then(d => { trust.replaceChildren("Server.cat 目前服務", mk("b", { textContent: d.guilds }), "個伺服器、", mk("b", { textContent: d.members.toLocaleString() }), "位成員"); }).catch(() => {});
   root.replaceChildren(mk("div", { className: "land" },
-    mk("div", { className: "hero" }, heroBg(),
+    mk("div", { className: "hero" },
       mk("div", { className: "heroL" },
         mk("div", { className: "eyebrow", textContent: "DISCORD 機器人控制台" }),
         mk("h1", { textContent: "Server.cat" }),
         mk("p", { textContent: "票務、語音包廂、歡迎訊息與安全防護，一個機器人搞定。登入後就能在網頁上管理你的伺服器。" }),
-        mk("div", { className: "row" }, info.user ? mk("a", { className: "btn big", href: "#/servers", textContent: "我的伺服器" }) : mk("a", { className: "btn big", href: "/login", textContent: "用 Discord 登入" }), invite),
+        mk("div", { className: "row" }, mk("a", { className: "btn big", href: "/login", textContent: "用 Discord 登入" }), invite),
         mk("p", { className: "mute small", textContent: "登入只會讀取你的帳號名稱與伺服器列表，看不到你的訊息或私訊。" }),
         notice),
-    ),
+      mk("div", { className: "collage" }, embedMock(), panelMock(), block(["chips", [["#22c55e", "✓ 歡迎訊息"], ["#5865f2", "✓ 自動身分組"], ["#f59e0b", "✓ 票務系統"]]]))),
     trust,
-    ...fsections(),
+    ...FSECTIONS.map(([slug, title, desc, vis], i) => mk("section", { className: "fsec" + (i % 2 ? " rev" : ""), style: `--pc:${PAGE_COLOR[slug]}` },
+      mk("div", { className: "ftext" }, mk("span", { className: "ftag", textContent: ALL.find(p => p.slug === slug).title }), mk("h2", { textContent: title }), mk("p", { textContent: desc }),
+        mk("div", { className: "row" }, info.invite ? mk("a", { className: "btn", href: info.invite, textContent: "邀請機器人" }) : "", mk("a", { className: "btn ghost", href: `#/docs/${slug}`, textContent: "了解更多" }))),
+      mk("div", { className: "fvis" }, block(vis)))),
     mk("section", { className: "sec" }, mk("h2", { className: "c", textContent: "探索教學、文件與指南" }), mk("p", { className: "c", textContent: "不論你是 Discord 新手還是老手，都能從這裡開始。" }),
       mk("div", { className: "g3" }, ...tuts.map(([slug, t, d]) => mk("a", { className: "card dc", href: `#/docs/${slug}`, style: `--c:${PAGE_COLOR[slug]}` },
         mk("div", { className: "ico" }, icon(ALL.find(p => p.slug === slug).icon)), mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d }), mk("div", { className: "small", style: "margin-top:10px;color:var(--accent)", textContent: "繼續閱讀 →" })))),
       mk("div", { className: "center" }, mk("a", { className: "btn ghost", href: "#/docs/start", textContent: "了解更多" }))),
-    mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? "我的伺服器" : "用 Discord 登入" })),
+    mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/" : "/login", textContent: info.user ? "我的伺服器" : "用 Discord 登入" })),
     mk("footer", { className: "foot4" }, mk("div", {}, brand(), mk("p", { className: "mute small", textContent: "Server.cat 是一隻 Discord 管理機器人，附網頁後台。" })),
       ...cols.map(([t, links]) => mk("div", {}, mk("div", { className: "bold", textContent: t }), ...links.map(link))))));
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
@@ -274,24 +243,20 @@ function landing() {
 }
 
 async function serversPage() {
-  root.replaceChildren(mk("div", { className: "wrap" }, mk("h1", { className: "c", style: "margin:36px 0 24px", textContent: "選擇伺服器" }), mk("div", { className: "scards" }, ...Array.from({ length: 4 }, () => mk("div", { className: "sk", style: "height:230px" })))));
+  root.replaceChildren(mk("div", { className: "wrap" }, mk("div", { className: "cards", style: "margin-top:90px" }, ...Array.from({ length: 6 }, () => mk("div", { className: "sk" })))));
   let d;
   try { d = await api("/api/guilds"); } catch (e) { return toast(e.message); }
   cache = d;
   const state = { q: "", filter: "all", limit: 8, anim: true };
-  const grid = mk("div", { className: "scards" });
+  const grid = mk("div", { className: "cards" });
   const more = mk("div", { className: "center" });
   const filters = mk("div", { className: "row" });
   const search = mk("input", { placeholder: "搜尋伺服器名稱", oninput: e => { state.q = e.target.value.toLowerCase(); state.limit = 8; draw(); } });
   search.setAttribute("aria-label", "搜尋伺服器");
-  const ROLE = { owner: "擁有者", dev: "開發者", admin: "機器人管理員" };
-  const card = g => {
-    const url = guildIcon(g);
-    return mk("div", { className: "sc" },
-      mk("div", { className: "ban", style: url ? `background-image:url(${url})` : "" }, mk("div", { className: "mid" }, url ? mk("img", { src: url, alt: "" }) : mk("span", { textContent: g.name.slice(0, 1).toUpperCase() }))),
-      mk("div", { className: "sinfo" }, mk("div", { className: "grow" }, mk("div", { className: "bold", style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap", textContent: g.name }), mk("div", { className: "mute small", textContent: g.kind === "manage" ? (ROLE[g.role] || "管理員") : "尚未加入機器人" })),
-        g.kind === "manage" ? mk("a", { className: "btn", href: `#/g/${g.id}/overview`, textContent: "前往" }) : mk("a", { className: "btn gray", href: g.url, textContent: "邀請" })));
-  };
+  const card = g => mk("div", { className: "card sv" },
+    avatar(g.name, guildIcon(g)),
+    mk("div", { className: "grow" }, mk("div", { className: "bold", textContent: g.name }), mk("div", { className: "mute small", textContent: g.kind === "manage" ? `${g.members} 位成員` : "機器人尚未加入" })),
+    g.kind === "manage" ? mk("a", { className: "btn sm", href: `#/g/${g.id}/overview`, textContent: "管理" }) : mk("a", { className: "btn ghost sm", href: g.url, textContent: "邀請" }));
   const draw = () => {
     const all = [...d.manage.map(g => ({ ...g, kind: "manage" })), ...d.invite.map(g => ({ ...g, kind: "invite" }))];
     const items = all.filter(g => (state.filter === "all" || state.filter === g.kind) && g.name.toLowerCase().includes(state.q));
@@ -302,10 +267,12 @@ async function serversPage() {
   };
   draw();
   root.replaceChildren(mk("div", { className: "wrap" },
-    mk("h1", { className: "c", style: "margin:36px 0 8px", textContent: "選擇伺服器" }),
-    mk("p", { className: "c mute", textContent: `歡迎回來，${info.user.name}。選一個伺服器開始管理，或邀請機器人到新的伺服器。` }),
-    mk("div", { className: "bar", style: "justify-content:center" }, search, filters),
-    d.invite_available ? "" : mk("p", { className: "small c" }, "尚未載入可邀請的伺服器，", mk("a", { href: "/login", style: "text-decoration:underline", textContent: "重新登入" }), "即可顯示。"),
+    mk("div", { className: "card banner" },
+      mk("div", {}, mk("h1", { style: "margin:0 0 4px", textContent: `歡迎回來，${info.user.name}` }), mk("div", { className: "mute", textContent: "選擇一個伺服器開始管理，或邀請機器人到新的伺服器。" })),
+      mk("div", { className: "stats" }, mk("div", {}, mk("b", { textContent: d.manage.length }), mk("span", { className: "mute small", textContent: "可管理" })), mk("div", {}, mk("b", { textContent: d.invite.length }), mk("span", { className: "mute small", textContent: "可邀請" })))),
+    mk("div", { className: "bar" }, search, filters),
+    mk("p", { className: "mute small", textContent: "只列出你有「管理伺服器」權限的伺服器可邀請；可管理的伺服器限開發者、擁有者或被授權成員。" }),
+    d.invite_available ? "" : mk("p", { className: "small" }, "尚未載入可邀請的伺服器，", mk("a", { href: "/login", style: "text-decoration:underline", textContent: "重新登入" }), "即可顯示。"),
     grid, more));
   state.anim = false;
 }
@@ -315,16 +282,16 @@ const PAGES = [["一般", [["overview", "總覽", "home"], ["modules", "功能�
 async function guildPage(id, page) {
   if (!cache) { try { cache = await api("/api/guilds"); } catch (e) { return; } }
   const g = cache.manage.find(x => x.id === id);
-  if (!g) { location.hash = "#/servers"; return; }
+  if (!g) { location.hash = "#/"; return; }
   const groups = PAGES.concat(info.dev ? [["開發者", [["system", "日誌與系統", "terminal"]]]] : []);
   if (!groups.some(gr => gr[1].some(p => p[0] === page))) page = "overview";
   let shell = root.firstElementChild;
   if (!shell || !shell.classList.contains("shell") || shell.dataset.guild !== id) {
     const side = mk("nav", { className: "side" },
-      mk("div", { className: "sw" }, mk("button", { className: "swb" }, avatar(g.name, guildIcon(g), 28), mk("span", { className: "grow", textContent: g.name }), "⌄"),
-        mk("div", { className: "swm" }, ...cache.manage.filter(x => x.id !== id).map(x => mk("a", { href: `#/g/${x.id}/overview` }, avatar(x.name, guildIcon(x), 22), x.name)), mk("a", { href: "#/servers", textContent: "全部伺服器" }))),
+      mk("a", { className: "back", href: "#/", textContent: "← 切換伺服器" }),
+      mk("div", { className: "gh" }, avatar(g.name, guildIcon(g), 38), mk("div", { className: "bold", textContent: g.name })),
       ...groups.flatMap(([title, items]) => [mk("div", { className: "nh", textContent: title }), ...items.map(([key, label, ic]) => mk("a", { className: "nav", href: `#/g/${id}/${key}` }, icon(ic), label))]));
-    shell = mk("div", { className: "shell dash" }, side, mk("div", { className: "content" }));
+    shell = mk("div", { className: "shell" }, side, mk("div", { className: "content" }));
     shell.dataset.guild = id;
     root.replaceChildren(shell);
   }
@@ -338,24 +305,9 @@ async function guildPage(id, page) {
   }
 }
 
-const tgl = (checked, onchange) => {
-  const input = mk("input", { type: "checkbox", checked });
-  input.onchange = () => onchange(input.checked, input);
-  return mk("label", { className: "tg" }, input, mk("i"));
-};
-const phead = (title, desc, right) => mk("div", { className: "ph" }, mk("div", {}, mk("h1", { textContent: title }), mk("p", { textContent: desc })), right || "");
-function acc(title, desc, body, opts = {}) {
-  const el = mk("div", { className: "acc" + (opts.open ? " open" : "") });
-  const head = mk("div", { className: "acc-h", onclick: e => { if (!e.target.closest(".tg")) el.classList.toggle("open"); } },
-    mk("div", { className: "grow" }, mk("div", { className: "t", textContent: title }), desc ? mk("div", { className: "mute small", textContent: desc }) : ""),
-    opts.toggle || "", mk("span", { className: "chev", textContent: "⌄" }));
-  el.append(head, mk("div", { className: "acc-b" }, ...[].concat(body)));
-  return el;
-}
-
 async function overview(id, box) {
   const body = mk("div");
-  box.replaceChildren(phead("總覽", "機器人的運作狀態與各功能目前是否啟用。"), body);
+  box.replaceChildren(mk("h1", { textContent: "總覽" }), body);
   const load = async () => {
     let d;
     try { d = await api(`/api/guilds/${id}/overview`); } catch (e) { return toast(e.message); }
@@ -371,93 +323,68 @@ async function overview(id, box) {
   timer = setInterval(load, 10000);
 }
 
-const SETTINGS = [["room", "語音房觸發頻道", "voice"], ["trap", "陷阱頻道", "text"], ["punish", "通告頻道", "text"], ["ticket_panel", "開票訊息頻道", "text"], ["ticket_pending", "待處理分類", "categories"], ["ticket_resolved", "已處理分類", "categories"]];
+const SETTINGS = [["room", "語音房觸發頻道", "voice"], ["trap", "陷阱頻道", "text"], ["punish", "通告頻道", "text"], ["welcome", "歡迎頻道", "text"], ["ticket_panel", "開票訊息頻道", "text"], ["ticket_pending", "待處理分類", "categories"], ["ticket_resolved", "已處理分類", "categories"]];
 
 async function settings(id, box) {
-  box.replaceChildren(phead("設定", "頻道、分類與票務權限，選擇後會立即儲存。"));
+  box.replaceChildren(mk("h1", { textContent: "設定" }));
   let d;
   try { d = await api(`/api/guilds/${id}/settings`); } catch (e) { return toast(e.message); }
-  const sel = key => {
-    const [, label, kind] = SETTINGS.find(s => s[0] === key);
-    const s = pick(d[kind], d.config[key], "未設定");
-    s.onchange = async () => {
-      try { const r = await api(`/api/guilds/${id}/settings`, { key, value: s.value || null }); toast(r.warning || "已儲存"); } catch (e) { toast(e.message); settings(id, box); }
-    };
-    return field(label, s);
+  const form = mk("div", { className: "card form" });
+  const autoban = mk("input", { type: "checkbox", checked: d.autoban });
+  autoban.onchange = async () => {
+    try { await api(`/api/guilds/${id}/autoban`, { enabled: autoban.checked }); toast("已儲存"); } catch (e) { autoban.checked = !autoban.checked; toast(e.message); }
   };
-  const autoban = tgl(d.autoban, async (on, input) => {
-    try { await api(`/api/guilds/${id}/autoban`, { enabled: on }); toast("已儲存"); } catch (e) { input.checked = !on; toast(e.message); }
-  });
-  const roles = mk("div", { className: "roles" });
+  form.append(mk("label", { className: "switch" }, autoban, "陷阱頻道自動封鎖"));
+  for (const [key, label, kind] of SETTINGS) {
+    const sel = pick(d[kind], d.config[key], "未設定");
+    sel.onchange = async () => {
+      try {
+        const r = await api(`/api/guilds/${id}/settings`, { key, value: sel.value || null });
+        toast(r.warning || "已儲存");
+      } catch (e) { toast(e.message); settings(id, box); }
+    };
+    form.append(field(label, sel));
+  }
+  const list = mk("div", { className: "roles" });
   for (const role of d.roles) {
     const cb = mk("input", { type: "checkbox", checked: d.staff.includes(role.id) });
     cb.onchange = async () => {
       try { await api(`/api/guilds/${id}/staff`, { role_id: role.id, enabled: cb.checked }); toast("已儲存"); } catch (e) { cb.checked = !cb.checked; toast(e.message); }
     };
-    roles.append(mk("label", {}, cb, role.name));
+    list.append(mk("label", {}, cb, role.name));
   }
-  box.append(
-    acc("陷阱頻道自動封鎖", "誤觸陷阱頻道的成員會被刪訊息、封鎖並通告。", mk("div", { className: "two" }, sel("trap"), sel("punish")), { toggle: autoban, open: true }),
-    acc("語音包廂", "成員加入觸發頻道就會自動建立專屬語音房。", sel("room"), { open: true }),
-    acc("票務系統", "開票訊息頻道、待處理與已處理分類，以及管理身分組。", [
-      mk("div", { className: "two" }, sel("ticket_panel"), mk("div")),
-      mk("div", { className: "two", style: "margin-top:12px" }, sel("ticket_pending"), sel("ticket_resolved")),
-      mk("div", { style: "margin-top:12px" }, field("票務管理身分組", roles))], { open: true }));
-}
-
-function md(text, g) {
-  const sample = s => s.replace(/%username%/g, "新成員").replace(/%guild%/g, g).replace(/%count%/g, "128");
-  const pill = (t, c) => mk("span", { className: "pill2", style: `--c:${c}`, textContent: t });
-  const inl = s => s.split(/(\*\*[^*]+\*\*|<#\d+>|<@!?\d+>|%user%)/).filter(Boolean).map(t =>
-    t === "%user%" || /^<@/.test(t) ? pill("@新成員", "#5865f2") : /^<#/.test(t) ? pill("# 頻道", "#f59e0b") : /^\*\*/.test(t) ? mk("b", {}, ...inl(t.slice(2, -2))) : document.createTextNode(t));
-  return sample(text).split("\n").map(line => line.startsWith("# ") ? mk("div", { className: "etitle" }, ...inl(line.slice(2))) : line.trim() ? mk("div", { className: "eline" }, ...inl(line)) : mk("div", { style: "height:6px" }));
-}
-
-function welcomePreview(gname, vals) {
-  const bar = mk("div", { className: "bar" });
-  const authTxt = mk("span");
-  const content = mk("div");
-  const av = mk("div", { className: "eav" });
-  const el = mk("div", { className: "emb prev" }, bar, mk("div", { className: "ebody" },
-    mk("div", { className: "grow" }, mk("div", { className: "eauth" }, mk("img", { src: LOGO, alt: "" }), authTxt), content, mk("div", { className: "efoot", textContent: "今天 18:04" })), av));
-  const update = () => {
-    const v = vals();
-    bar.style.background = v.color;
-    authTxt.textContent = v.title.replace(/%username%/g, "新成員").replace(/%guild%/g, gname).replace(/%count%/g, "128").replace(/%user%/g, "@新成員");
-    content.replaceChildren(...md(v.body, gname));
-    const thumb = v.thumb.trim();
-    av.style.display = thumb ? "" : "none";
-    av.style.background = /^https?:\/\/[^\s")]+$/.test(thumb) ? `center/cover url(${thumb})` : "linear-gradient(135deg,#5865f2,#ec4899)";
-  };
-  update();
-  return { el, update };
+  form.append(field("票務管理身分組", list));
+  box.append(form);
 }
 
 async function welcome(id, box) {
-  const gname = ((cache && cache.manage.find(x => x.id === id)) || {}).name || "伺服器";
-  box.replaceChildren(phead("歡迎與身分組", "歡迎新成員、自動分發身分組，並讓成員自己領取身分組。"));
+  box.replaceChildren(mk("h1", { textContent: "歡迎與身分組" }));
   let d;
   try { d = await api(`/api/guilds/${id}/welcome`); } catch (e) { return toast(e.message); }
   const w = d.welcome, r = d.selfrole;
+  const enabled = mk("input", { type: "checkbox", checked: w.enabled });
   const channel = pick(d.text, d.channel, "未設定（不發送歡迎訊息）");
   const title = mk("input", { value: w.title, maxLength: 256 });
   const body = mk("textarea", { value: w.body, maxLength: 4000 });
   const thumb = mk("input", { value: w.thumbnail, placeholder: "%avatar% 顯示成員頭像，或填圖片網址" });
-  const image = mk("input", { value: w.image, placeholder: "選填：%avatar% 或圖片網址" });
+  const image = mk("input", { value: w.image, placeholder: "選填：%avatar% 顯示成員頭像，或填圖片網址" });
   const color = mk("input", { type: "color", value: w.color || "#5865f2", style: "height:40px;padding:2px" });
   const memberRole = pick(d.roles, w.member_role, "不自動給身分組");
   const botRole = pick(d.roles, w.bot_role, "不自動給身分組");
-  let enabledOn = w.enabled;
-  const save = async () => {
+  const save = btn("儲存歡迎設定", "", async () => {
     try {
-      await api(`/api/guilds/${id}/welcome`, { enabled: enabledOn, channel: channel.value, title: title.value, body: body.value, thumbnail: thumb.value, image: image.value, color: color.value, member_role: memberRole.value, bot_role: botRole.value });
-      toast("已儲存");
-      return true;
-    } catch (e) { toast(e.message); return false; }
-  };
-  const master = tgl(w.enabled, async (on, input) => { enabledOn = on; if (!(await save())) { enabledOn = !on; input.checked = !on; } });
-  const prev = welcomePreview(gname, () => ({ color: color.value, title: title.value, body: body.value, thumb: thumb.value }));
-  [title, body, thumb, color].forEach(el => el.addEventListener("input", prev.update));
+      await api(`/api/guilds/${id}/welcome`, { enabled: enabled.checked, channel: channel.value, title: title.value, body: body.value, thumbnail: thumb.value, image: image.value, color: color.value, member_role: memberRole.value, bot_role: botRole.value });
+      toast("歡迎設定已儲存");
+    } catch (e) { toast(e.message); }
+  });
+  box.append(mk("div", { className: "card form" },
+    mk("div", { className: "bold", textContent: "歡迎訊息" }),
+    mk("label", { className: "switch" }, enabled, "啟用歡迎訊息"),
+    field("歡迎訊息頻道", channel), field("標題（顯示在最上方，旁邊附伺服器圖示）", title), field("內文（支援 Markdown）", body),
+    mk("div", { className: "mute small", textContent: "變數：%user% 提及、%username% 名稱、%guild% 伺服器、%count% 人數、%avatar% 頭像網址" }),
+    field("縮圖", thumb), field("大圖", image), field("訊息顏色", color),
+    mk("div", { className: "two" }, field("新成員身分組", memberRole), field("機器人身分組", botRole)),
+    mk("div", {}, save)));
 
   const srChannel = pick(d.text, r.channel, "請選擇頻道");
   const srType = pick([{ id: "button", name: "按鈕" }, { id: "select", name: "下拉選單" }], r.type);
@@ -475,41 +402,33 @@ async function welcome(id, box) {
       toast("領取訊息已發送");
     } catch (e) { toast(e.message); }
   });
-  box.replaceChildren(
-    phead("歡迎與身分組", "歡迎新成員、自動分發身分組，並讓成員自己領取身分組。", mk("label", { className: "switch" }, "啟用歡迎訊息", master)),
-    acc("歡迎訊息內容", "新成員加入時，在頻道發出這則訊息；右邊是即時預覽。", mk("div", { className: "split" },
-      mk("div", { className: "form" }, field("歡迎訊息頻道", channel), field("標題（顯示在最上方，旁邊附伺服器圖示）", title), field("內文（支援 Markdown）", body),
-        mk("div", { className: "mute small", textContent: "變數：%user% 提及、%username% 名稱、%guild% 伺服器、%count% 人數、%avatar% 頭像網址" }),
-        mk("div", { className: "two" }, field("縮圖", thumb), field("大圖", image)), field("訊息顏色", color), mk("div", {}, btn("儲存", "", save))),
-      mk("div", { className: "psticky" }, mk("div", { className: "mute small", style: "margin-bottom:8px", textContent: "即時預覽" }), prev.el)), { open: true }),
-    acc("自動分發身分組", "新成員與機器人加入時，自動給予的身分組。", mk("div", { className: "form" },
-      mk("div", { className: "two" }, field("新成員身分組", memberRole), field("機器人身分組", botRole)), mk("div", {}, btn("儲存", "", save)))),
-    acc("身分組領取訊息", "發出一則按鈕或下拉選單，讓成員自己領取身分組（最多 15 個）。", mk("div", { className: "form" },
-      mk("div", { className: "two" }, field("發送頻道", srChannel), field("訊息類型", srType)), field("標題", srTitle), field("內文（支援 Markdown）", srContent), field("身分組清單", list), mk("div", {}, send))));
+  box.append(mk("h2", { textContent: "身分組領取訊息" }), mk("div", { className: "card form" },
+    mk("div", { className: "mute small", textContent: "最多 15 個身分組，成員按按鈕或選單即可領取或移除。" }),
+    mk("div", { className: "two" }, field("發送頻道", srChannel), field("訊息類型", srType)),
+    field("標題", srTitle), field("內文（支援 Markdown）", srContent), field("身分組清單", list), mk("div", {}, send)));
 }
 
 async function voice(id, box) {
-  box.replaceChildren(phead("語音與音樂", "機器人的語音狀態，以及以機器人身分發送訊息。"));
+  box.replaceChildren(mk("h1", { textContent: "語音與音樂" }));
   let o, c;
   try { [o, c] = await Promise.all([api(`/api/guilds/${id}/overview`), api(`/api/guilds/${id}/channels`)]); } catch (e) { return toast(e.message); }
+  const status = mk("div", { className: "card fc" },
+    mk("div", {}, mk("div", { className: "bold", textContent: o.voice ? `目前在語音頻道：${o.voice}` : "機器人目前不在語音頻道" }), mk("div", { className: "mute small", textContent: o.playing ? `播放中：${o.playing}` : "目前沒有播放" })),
+    o.voice ? btn("停止並離開", "ghost", async () => {
+      try { await api(`/api/guilds/${id}/voice/leave`, {}); toast("已離開語音頻道"); voice(id, box); } catch (e) { toast(e.message); }
+    }) : "");
   const ch = pick(c.channels, "", "");
   const text = mk("textarea", { maxLength: 2000, placeholder: "輸入要發送的訊息（不會觸發 @ 提及）" });
   const send = btn("發送", "", async () => {
     if (!text.value.trim() || !ch.value) return toast("請選擇頻道並輸入訊息");
     try { await api("/api/send", { channel_id: ch.value, content: text.value }); text.value = ""; toast("已發送"); } catch (e) { toast(e.message); }
   });
-  box.append(
-    acc("目前狀態", o.voice ? `機器人在語音頻道：${o.voice}` : "機器人目前不在語音頻道", mk("div", { className: "fc" },
-      mk("div", { className: "mute", textContent: o.playing ? `播放中：${o.playing}` : "目前沒有播放" }),
-      o.voice ? btn("停止並離開", "ghost", async () => {
-        try { await api(`/api/guilds/${id}/voice/leave`, {}); toast("已離開語音頻道"); voice(id, box); } catch (e) { toast(e.message); }
-      }) : ""), { open: true }),
-    acc("以機器人身分發送訊息", "訊息不會觸發 @ 提及。", mk("div", { className: "form" }, field("頻道", ch), text, mk("div", {}, send))), { open: true });
+  box.append(status, mk("h2", { textContent: "以機器人身分發送訊息" }), mk("div", { className: "card form" }, field("頻道", ch), text, mk("div", {}, send)));
 }
 
 async function system(id, box) {
   const logs = mk("pre", { id: "logs" });
-  box.replaceChildren(phead("日誌與系統", "重新啟動機器人，並查看最近的日誌。"),
+  box.replaceChildren(mk("h1", { textContent: "日誌與系統" }),
     mk("div", { className: "card fc" }, mk("div", {}, mk("div", { className: "bold", textContent: "重新啟動機器人" }), mk("div", { className: "mute small", textContent: "約需 30 到 90 秒，期間所有指令都無法使用。" })),
       btn("重新啟動", "danger", async () => {
         if (!confirm("確定要重新啟動機器人嗎？")) return;
@@ -760,13 +679,14 @@ function renderNav() {
     else if (e.key === "Escape") input.blur();
   };
   const url = u && u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : null;
-  const right = u ? [mk("a", { className: "btn sm", href: "#/servers", textContent: "我的伺服器" }), avatar(u.name, url, 30, true), u.name, btn("登出", "ghost sm", logout)]
+  const right = u ? [mk("a", { className: "btn sm", href: "#/", textContent: "我的伺服器" }), avatar(u.name, url, 30, true), u.name, btn("登出", "ghost sm", logout)]
     : [info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: "邀請機器人" }) : "", mk("a", { className: "btn sm", href: "/login", textContent: "登入" })];
   const dd = (label, items) => mk("div", { className: "dd" }, mk("button", { className: "ddb", textContent: label + " ▾" }),
     mk("div", { className: "dm" }, ...items.map(([t, href]) => mk("a", { href, textContent: t, target: href.startsWith("http") ? "_blank" : "_self", rel: "noopener" }))));
-  const feats = [["全部功能", "#/features"], ...["welcome", "selfroles", "voice", "tickets", "security", "music"].map(s => [ALL.find(p => p.slug === s).title, `#/docs/${s}`])];
+  const feats = ["welcome", "selfroles", "voice", "tickets", "security", "music"].map(s => [ALL.find(p => p.slug === s).title, `#/docs/${s}`]);
   $("nav").replaceChildren(brand(), dd("功能", feats),
-    dd("幫助", [["幫助中心", "#/help"], ["快速入門", "#/docs/start"], ["使用後台", "#/docs/dashboard"], ["指令一覽", "#/docs/commands"], ["常見問題", "#/docs/faq"], ["客服伺服器", SUPPORT_URL]]),
+    dd("資源", [["快速入門", "#/docs/start"], ["使用後台", "#/docs/dashboard"], ["指令一覽", "#/docs/commands"], ["常見問題", "#/docs/faq"]]),
+    mk("a", { className: "nl", href: "#/support", textContent: "客服" }),
     mk("div", { className: "grow" }), mk("div", { className: "sbox" }, icon("search", 16), input, mk("kbd", { textContent: "Ctrl K" })), mk("div", { className: "who" }, ...right));
 }
 document.addEventListener("keydown", e => {
@@ -782,52 +702,13 @@ const FSECTIONS = [
   ["security", "陷阱頻道自動防護", "誤觸陷阱頻道的帳號會被自動封鎖並通告管理員，搭配處罰指令，管理更省力。", ["flow", [["#f59e0b", "誤觸陷阱頻道", ""], ["#ef4444", "刪除訊息", ""], ["#a855f7", "封鎖成員", ""], ["#3b82f6", "通告", "管理頻道"]]]],
 ];
 
-function fsections() {
-  return FSECTIONS.map(([slug, title, desc, vis], i) => mk("section", { className: "fsec" + (i % 2 ? " rev" : ""), style: `--pc:${PAGE_COLOR[slug]}` },
-      mk("div", { className: "ftext" }, mk("span", { className: "ftag", textContent: ALL.find(p => p.slug === slug).title }), mk("h2", { textContent: title }), mk("p", { textContent: desc }),
-        mk("div", { className: "row" }, info.invite ? mk("a", { className: "btn", href: info.invite, textContent: "邀請機器人" }) : "", mk("a", { className: "btn ghost", href: `#/docs/${slug}`, textContent: "了解更多" }))),
-      mk("div", { className: "fvis" }, block(vis))));
-}
-
-function ctaBand() {
-  return mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? "我的伺服器" : "用 Discord 登入" }));
-}
-
-function revealAll() {
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
-  root.querySelectorAll(".sec .card,.fsec").forEach((c, i) => { c.classList.add("reveal"); c.style.transitionDelay = `${(i % 3) * 80}ms`; io.observe(c); });
-}
-
-function featuresPage() {
-  const more = [["music", "音樂與朗讀", "貼網址播放音樂，或把文字轉成語音朗讀。"], ["dashboard", "網頁後台", "用 Discord 登入，在瀏覽器裡管理所有設定。"], ["commands", "管理指令", "處罰、身分組、清理訊息、備份等管理指令。"]];
-  root.replaceChildren(mk("div", { className: "land" },
-    mk("div", { className: "fhead" }, mk("div", { className: "eyebrow", textContent: "功能" }), mk("h1", { textContent: "你的伺服器需要的，都在這裡" }),
-      mk("p", { textContent: "歡迎訊息、身分組領取、語音包廂、票務與陷阱防護，加上好用的網頁後台。" }),
-      mk("div", { className: "row", style: "justify-content:center" }, info.invite ? mk("a", { className: "btn big", href: info.invite, textContent: "邀請機器人" }) : "", mk("a", { className: "btn ghost big", href: "#/help", textContent: "怎麼使用" }))),
-    ...fsections(),
-    mk("section", { className: "sec" }, mk("h2", { className: "c", textContent: "還有更多" }),
-      mk("div", { className: "g3", style: "margin-top:20px" }, ...more.map(([slug, t, d]) => mk("a", { className: "card dc", href: `#/docs/${slug}`, style: `--c:${PAGE_COLOR[slug]}` },
-        mk("div", { className: "ico" }, icon(ALL.find(p => p.slug === slug).icon)), mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d }))))),
-    ctaBand()));
-  revealAll();
-}
-
-function helpPage() {
-  const input = mk("input", { placeholder: "搜尋教學、指令與常見問題", onkeydown: e => { if (e.key === "Enter" && e.target.value.trim()) location.hash = "#/search/" + encodeURIComponent(e.target.value.trim()); } });
-  input.setAttribute("aria-label", "搜尋說明");
-  const pop = [["start", "快速入門", "從邀請到第一次設定。"], ["welcome", "設定歡迎訊息", "標題、內文、顏色與自動身分組。"], ["selfroles", "身分組領取", "按鈕或選單讓成員自己領取。"], ["voice", "語音包廂", "加入就建立專屬語音房。"], ["tickets", "票務系統", "分類開單與管理。"], ["faq", "常見問題", "登入、指令與身分組的常見狀況。"]];
-  const help = [["terminal", "指令一覽", "所有指令與用法，中英對照。", "#/docs/commands", "#8b5cf6"], ["layout", "使用後台", "各個頁面在做什麼。", "#/docs/dashboard", "#3b82f6"], ["ticket", "客服伺服器", "加入伺服器開啟工單，由團隊協助你。", SUPPORT_URL, "#f59e0b"]];
+function supportPage() {
+  const items = [["help", "常見問題", "登入、指令與身分組的常見狀況。", "#/docs/faq", "#14b8a6"], ["rocket", "快速入門", "從邀請機器人到第一次設定。", "#/docs/start", "#5865f2"], ["terminal", "指令一覽", "所有指令與用法，中英對照。", "#/docs/commands", "#8b5cf6"], ["ticket", "客服伺服器", "加入伺服器開啟工單，由團隊協助你。", SUPPORT_URL, "#f59e0b"]];
   root.replaceChildren(mk("div", { className: "wrap" },
-    mk("div", { className: "dhero help", style: "--pc:#5865f2" }, mk("div", { className: "grow" }, mk("h1", { textContent: "幫助中心" }), mk("div", { className: "mute", textContent: "從這裡學會怎麼使用 Server.cat。" }),
-      mk("div", { className: "sbox big", style: "margin-top:16px;width:100%;max-width:520px" }, icon("search", 18), input))),
-    mk("h2", { textContent: "四步驟快速上手" }),
-    block(["flow", [["#5865f2", "邀請機器人", "選伺服器並授權"], ["#3b82f6", "登入後台", "用 Discord 登入"], ["#22c55e", "選擇伺服器", "按「前往」"], ["#ec4899", "開始設定", "歡迎、票務、語音房"]]]),
-    mk("h2", { textContent: "熱門文章" }),
-    mk("div", { className: "g3" }, ...pop.map(([slug, t, d]) => mk("a", { className: "card dc", href: `#/docs/${slug}`, style: `--c:${PAGE_COLOR[slug]}` },
-      mk("div", { className: "ico" }, icon(ALL.find(p => p.slug === slug).icon)), mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d })))),
-    mk("h2", { textContent: "還需要協助？" }),
-    mk("div", { className: "g3" }, ...help.map(([ic, t, d, href, c]) => mk("a", { className: "card dc", href, target: href.startsWith("http") ? "_blank" : "_self", rel: "noopener", style: `--c:${c}` },
-      mk("div", { className: "ico" }, icon(ic)), mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d }))))));
+    mk("div", { className: "dhero", style: "--pc:#14b8a6;margin-top:24px" }, mk("div", { className: "ico big" }, icon("help", 26)), mk("div", {}, mk("h1", { textContent: "客服中心" }), mk("div", { className: "mute", textContent: "遇到問題？先看教學，找不到答案就來客服伺服器問我們。" }))),
+    mk("div", { className: "g3", style: "margin-top:20px" }, ...items.map(([ic, t, d, href, c]) => mk("a", { className: "card dc", href, target: href.startsWith("http") ? "_blank" : "_self", rel: "noopener", style: `--c:${c}` },
+      mk("div", { className: "ico" }, icon(ic)), mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d })))),
+    mk("div", { className: "center" }, mk("a", { className: "btn big", href: SUPPORT_URL, target: "_blank", rel: "noopener", textContent: "加入客服伺服器" }))));
   window.scrollTo(0, 0);
 }
 
@@ -841,7 +722,7 @@ const MODULES = [
 ];
 
 async function modules(id, box) {
-  box.replaceChildren(phead("功能模組", "挑選要使用的功能，點「設定」前往對應頁面。"));
+  box.replaceChildren(mk("h1", { textContent: "功能模組" }));
   let d;
   try { d = await api(`/api/guilds/${id}/overview`); } catch (e) { return toast(e.message); }
   const tabs = ["全部", "必備功能", "伺服器管理", "語音與音樂"];
@@ -865,17 +746,14 @@ async function modules(id, box) {
 function route() {
   clearInterval(timer);
   renderNav();
-  const hash = location.hash;
-  if (hash.startsWith("#/docs")) return docsPage(hash);
-  if (hash.startsWith("#/search")) return searchPage(hash);
-  if (hash.startsWith("#/help") || hash.startsWith("#/support")) return helpPage();
-  if (hash.startsWith("#/features")) return featuresPage();
+  if (location.hash.startsWith("#/docs")) return docsPage(location.hash);
+  if (location.hash.startsWith("#/search")) return searchPage(location.hash);
+  if (location.hash.startsWith("#/support")) return supportPage();
   window.scrollTo(0, 0);
   if (!info.user) return landing();
-  const m = hash.match(/^#\/g\/(\d+)\/(\w+)/);
+  const m = location.hash.match(/^#\/g\/(\d+)\/(\w+)/);
   if (m) return guildPage(m[1], m[2]);
-  if (hash.startsWith("#/servers")) return serversPage();
-  landing();
+  serversPage();
 }
 
 window.onhashchange = route;
