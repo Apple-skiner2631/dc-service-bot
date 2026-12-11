@@ -56,6 +56,7 @@ EXTENSIONS = [
     "cogs.ticket",
     "cogs.voice",
     "cogs.welcome",
+    "cogs.engage",
 ]
 
 ALLOWED_IDS = [1008278721007992863, 1359813653544566815]
@@ -69,7 +70,7 @@ def read_channel_id(name: str) -> int:
 
 
 STORE_CHANNEL_ID = read_channel_id("STORE_CHANNEL_ID")
-STATE_KEYS = ("config_db", "whitelist_db", "op_access_db", "autoban_db", "welcome_db", "roles_db")
+STATE_KEYS = ("config_db", "whitelist_db", "op_access_db", "autoban_db", "welcome_db", "roles_db", "polls_db", "giveaways_db")
 STATE_FILENAME = "bot_state.json"
 
 
@@ -88,8 +89,21 @@ class ServiceBot(commands.Bot):
         self.guild_cleanup_done = False
         self.state_message = None
         self.state_lock = asyncio.Lock()
+        self.save_pending = False
         for key in STATE_KEYS:
             setattr(self, key, {})
+
+    def request_save(self):
+        if self.save_pending:
+            return
+        self.save_pending = True
+
+        async def flush():
+            await asyncio.sleep(5)
+            self.save_pending = False
+            await self.save_state()
+
+        asyncio.get_running_loop().create_task(flush())
 
     def build_state_file(self) -> discord.File:
         payload = {key: {str(k): v for k, v in getattr(self, key).items()} for key in STATE_KEYS}
