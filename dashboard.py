@@ -15,6 +15,7 @@ import psutil
 import requests
 from flask import jsonify, redirect, request, send_from_directory, session
 
+from cogs.engage import poll_counts
 from cogs.ticket import get_opener_id, is_ticket_channel
 from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, publish_selfrole
 
@@ -239,6 +240,12 @@ def register_dashboard(app, bot):
             {"label": "歡迎訊息", "detail": f"#{welcome_channel}" if welcome_channel else "尚未設定歡迎頻道",
              "state": "ok" if welcome_channel and welcome.get("enabled", True) else "idle",
              "text": "運作中" if welcome_channel and welcome.get("enabled", True) else "未啟用"},
+        ]
+        active_gw = sum(1 for g in bot.giveaways_db.get(guild.id, []) if not g["ended"])
+        active_poll = sum(1 for p in bot.polls_db.get(guild.id, []) if not p["ended"])
+        features += [
+            {"label": "抽獎", "detail": f"進行中 {active_gw} 個", "state": "ok" if active_gw else "idle", "text": "進行中" if active_gw else "沒有進行中"},
+            {"label": "投票", "detail": f"進行中 {active_poll} 個", "state": "ok" if active_poll else "idle", "text": "進行中" if active_poll else "沒有進行中"},
         ]
         return jsonify(
             name=guild.name,
@@ -656,3 +663,222 @@ def register_dashboard(app, bot):
     @guarded
     def audit_log(guild_id):
         return jsonify(entries=list(AUDIT.get(int(guild_id), [])))
+
+    def text_channel(guild, raw):
+        channel = guild.get_channel(int(raw)) if str(raw).isdigit() else None
+        return channel if isinstance(channel, discord.TextChannel) else None
+
+    def item_url(guild, item):
+        return f"https://discord.com/channels/{guild.id}/{item['channel']}/{item['id']}"
+
+    def to_int(value, low, high, default):
+        try:
+            return max(low, min(int(value), high))
+        except (TypeError, ValueError):
+            return default
+
+    @app.get("/api/guilds/<guild_id>/polls")
+    @guarded
+    def polls(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        return jsonify(polls=[
+            {"id": str(p["id"]), "question": p["question"], "options": p["options"], "counts": poll_counts(p), "voters": len(p["votes"]),
+             "multiple": p["multiple"], "ends_at": p["ends_at"], "ended": p["ended"], "url": item_url(guild, p)}
+            for p in reversed(bot.polls_db.get(guild.id, []))])
+
+    @app.post("/api/guilds/<guild_id>/poll_create")
+    @guarded
+    def poll_create(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        cog = bot.get_cog("Engage")
+        channel = text_channel(guild, data.get("channel_id"))
+        question = str(data.get("question", "")).strip()
+        options = [str(o).strip() for o in data.get("options", []) if str(o).strip()]
+        if not cog or not channel or not question or not 2 <= len(options) <= 10:
+            return jsonify(error="請選擇頻道，輸入題目與 2 到 10 個選項"), 400
+        try:
+            run_on_bot(cog.create_poll(guild, channel, question, options, to_int(data.get("minutes"), 0, 43200, 60), bool(data.get("multiple"))))
+        except Exception as e:
+            return jsonify(error=f"建立失敗: {e}"), 500
+        audit(guild, f"建立投票：{question}")
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/poll_action")
+    @guarded
+    def poll_action(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        cog = bot.get_cog("Engage")
+        p = next((x for x in bot.polls_db.get(guild.id, []) if str(x["id"]) == str(data.get("id"))), None)
+        action = data.get("action")
+        if not cog or not p or action not in ("end", "delete"):
+            return jsonify(error="找不到這個投票"), 404
+
+        async def go():
+            if action == "end":
+                await cog.end_poll(guild, p)
+            else:
+                message = await cog.fetch_message(guild, p)
+                if message:
+                    await message.delete()
+                bot.polls_db[guild.id].remove(p)
+                await bot.save_state()
+
+        try:
+            run_on_bot(go())
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        audit(guild, f"{'結束' if action == 'end' else '刪除'}投票：{p['question']}")
+        return jsonify(ok=True)
+
+    @app.get("/api/guilds/<guild_id>/giveaways")
+    @guarded
+    def giveaways(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        out = []
+        for g in reversed(bot.giveaways_db.get(guild.id, [])):
+            names = [m.display_name for m in (guild.get_member(u) for u in g["winner_ids"]) if m]
+            out.append({"id": str(g["id"]), "prize": g["prize"], "winners": g["winners"], "entries": len(g["entries"]), "ends_at": g["ends_at"],
+                        "ended": g["ended"], "winner_names": names, "url": item_url(guild, g)})
+        return jsonify(giveaways=out)
+
+    @app.post("/api/guilds/<guild_id>/giveaway_create")
+    @guarded
+    def giveaway_create(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        cog = bot.get_cog("Engage")
+        channel = text_channel(guild, data.get("channel_id"))
+        prize = str(data.get("prize", "")).strip()
+        if not cog or not channel or not prize:
+            return jsonify(error="請選擇頻道並輸入獎品"), 400
+        role = guild.get_role(int(data["role_id"])) if str(data.get("role_id", "")).isdigit() else None
+        try:
+            run_on_bot(cog.create_giveaway(guild, channel, prize, to_int(data.get("winners"), 1, 20, 1), to_int(data.get("minutes"), 1, 43200, 60), session["uid"], role.id if role else 0))
+        except Exception as e:
+            return jsonify(error=f"建立失敗: {e}"), 500
+        audit(guild, f"建立抽獎：{prize}")
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/giveaway_action")
+    @guarded
+    def giveaway_action(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        cog = bot.get_cog("Engage")
+        g = next((x for x in bot.giveaways_db.get(guild.id, []) if str(x["id"]) == str(data.get("id"))), None)
+        action = data.get("action")
+        if not cog or not g or action not in ("end", "reroll", "delete"):
+            return jsonify(error="找不到這個抽獎"), 404
+        if (action == "end" and g["ended"]) or (action == "reroll" and not g["ended"]):
+            return jsonify(error="目前的狀態不能執行這個動作"), 400
+
+        async def go():
+            if action == "delete":
+                message = await cog.fetch_message(guild, g)
+                if message:
+                    await message.delete()
+                bot.giveaways_db[guild.id].remove(g)
+                await bot.save_state()
+            else:
+                await cog.end_giveaway(guild, g, reroll=action == "reroll")
+
+        try:
+            run_on_bot(go())
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        audit(guild, f"{ {'end': '結束', 'reroll': '重抽', 'delete': '刪除'}[action] }抽獎：{g['prize']}")
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/purge")
+    @guarded
+    def purge(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        channel = text_channel(guild, data.get("channel_id"))
+        if not channel:
+            return jsonify(error="請選擇文字頻道"), 400
+        value = to_int(data.get("value"), 1, 500, 10)
+        minutes = to_int(data.get("minutes"), 0, 20160, 0)
+        keyword = str(data.get("keyword", "")).strip().lower()
+
+        async def go():
+            after = discord.utils.utcnow() - datetime.timedelta(days=14, minutes=-5)
+            if minutes:
+                after = max(after, discord.utils.utcnow() - datetime.timedelta(minutes=minutes))
+            targets = []
+            async for m in channel.history(limit=1000, after=after, oldest_first=False):
+                if m.pinned or (keyword and keyword not in m.content.lower()):
+                    continue
+                targets.append(m)
+                if len(targets) >= value:
+                    break
+            for i in range(0, len(targets), 100):
+                chunk = targets[i:i + 100]
+                await (chunk[0].delete() if len(chunk) == 1 else channel.delete_messages(chunk))
+            return len(targets)
+
+        try:
+            count = run_on_bot(go(), timeout=60)
+        except Exception as e:
+            return jsonify(error=f"清理失敗: {e}"), 500
+        audit(guild, f"在 #{channel.name} 清理 {count} 則訊息")
+        return jsonify(ok=True, count=count)
+
+    @app.post("/api/guilds/<guild_id>/lock")
+    @guarded
+    def lock(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        status = (request.get_json(silent=True) or {}).get("status")
+        if status not in ("lock", "unlock"):
+            return jsonify(error="參數錯誤"), 400
+        value = False if status == "lock" else None
+
+        async def go():
+            for ch in guild.text_channels:
+                try:
+                    await ch.set_permissions(guild.default_role, send_messages=value)
+                except discord.HTTPException:
+                    pass
+            for ch in guild.voice_channels:
+                try:
+                    await ch.set_permissions(guild.default_role, speak=value)
+                except discord.HTTPException:
+                    pass
+
+        try:
+            run_on_bot(go(), timeout=120)
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        audit(guild, "全服發言鎖定" if status == "lock" else "解除全服發言鎖定")
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/move_all")
+    @guarded
+    def move_all(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        raw = str((request.get_json(silent=True) or {}).get("channel_id", ""))
+        target = guild.get_channel(int(raw)) if raw.isdigit() else None
+        if not isinstance(target, discord.VoiceChannel):
+            return jsonify(error="請選擇語音頻道"), 400
+
+        async def go():
+            moved = 0
+            for vc in guild.voice_channels:
+                if vc.id == target.id:
+                    continue
+                for member in list(vc.members):
+                    try:
+                        await member.move_to(target)
+                        moved += 1
+                    except discord.HTTPException:
+                        pass
+            return moved
+
+        try:
+            count = run_on_bot(go(), timeout=60)
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        audit(guild, f"把 {count} 位成員移到語音頻道 {target.name}")
+        return jsonify(ok=True, count=count)
