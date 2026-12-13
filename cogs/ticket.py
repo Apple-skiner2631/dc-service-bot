@@ -140,7 +140,11 @@ class BaseTicketModal(ui.Modal):
             f"**{self.field3.label}:** {self.field3.value if self.field3.value else '無'}"
         )
 
-        await ticket_channel.send(embed=embed, view=TicketControlView())
+        msg = await ticket_channel.send(embed=embed, view=TicketControlView())
+        try:
+            await msg.pin(reason="工單起始訊息")
+        except discord.HTTPException:
+            pass
         await interaction.followup.send(f"**工單已成功建立：{ticket_channel.mention}**", ephemeral=True)
 
 
@@ -280,6 +284,8 @@ class TicketPostCloseView(ui.View):
 
 
 class TicketCog(commands.Cog):
+    ticket_group = app_commands.Group(name="ticket", description="工單管理", guild_only=True)
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
         self.panel_checked = False
@@ -365,32 +371,64 @@ class TicketCog(commands.Cog):
             description=f"📄 歡迎使用工單系統。\n管理團隊將迅速為您服務! \n> **👥使用者:** {ctx.author.mention}",
             color=discord.Color.blue()
         )
-        await ticket_channel.send(embed=embed, view=TicketControlView())
+        msg = await ticket_channel.send(embed=embed, view=TicketControlView())
+        try:
+            await msg.pin(reason="工單起始訊息")
+        except discord.HTTPException:
+            pass
         await ctx.send(f"**已為您開啟工單頻道：{ticket_channel.mention}**")
 
-    @commands.command(name="user")
-    @commands.guild_only()
-    async def cmd_user(self, ctx: commands.Context, member: discord.Member):
-        if not is_staff(ctx.author, self.bot):
-            return await ctx.send("**❌ 只有管理人員可以使用此指令。**", delete_after=5)
-        if not is_ticket_channel(ctx.channel):
-            return await ctx.send("**⚠ 此指令只能在工單頻道內使用!**", delete_after=5)
+    # 舊 !user / !close 已移除，改用 /ticket add|remove|close
 
-        await ctx.channel.set_permissions(member, read_messages=True, send_messages=True)
-        await ctx.send(f"**✅ 已成功將 {member.mention} 邀請至本工單頻道。**")
+    def _is_op(self, interaction: discord.Interaction) -> bool:
+        uid = interaction.user.id
+        return (
+            uid in self.bot.allowed_ids
+            or uid == interaction.guild.owner_id
+            or uid in self.bot.op_access_db.get(interaction.guild_id, [])
+            or is_staff(interaction.user, self.bot)
+        )
 
-    @commands.command(name="close")
-    @commands.guild_only()
-    async def cmd_close(self, ctx: commands.Context):
-        if not is_ticket_channel(ctx.channel):
-            return await ctx.send("⚠ 此指令只能在工單頻道內使用。", delete_after=5)
+    @ticket_group.command(name="add", description="將成員加入目前工單頻道")
+    @app_commands.describe(member="要加入的成員")
+    async def ticket_add(self, interaction: discord.Interaction, member: discord.Member):
+        if not self._is_op(interaction):
+            return await interaction.response.send_message("❌ 只有授權人員可以使用此指令。", ephemeral=True)
+        if not is_ticket_channel(interaction.channel):
+            return await interaction.response.send_message("⚠ 此指令只能在工單頻道內使用。", ephemeral=True)
+        await interaction.channel.set_permissions(member, read_messages=True, send_messages=True)
+        await interaction.response.send_message(f"✅ 已將 {member.mention} 加入本工單頻道。")
 
-        allowed = is_staff(ctx.author, self.bot) or get_opener_id(ctx.channel) == ctx.author.id
+    @ticket_group.command(name="remove", description="將成員移出目前工單頻道")
+    @app_commands.describe(member="要移出的成員")
+    async def ticket_remove(self, interaction: discord.Interaction, member: discord.Member):
+        if not self._is_op(interaction):
+            return await interaction.response.send_message("❌ 只有授權人員可以使用此指令。", ephemeral=True)
+        if not is_ticket_channel(interaction.channel):
+            return await interaction.response.send_message("⚠ 此指令只能在工單頻道內使用。", ephemeral=True)
+        await interaction.channel.set_permissions(member, overwrite=None)
+        await interaction.response.send_message(f"✅ 已將 {member.mention} 移出本工單頻道。")
+
+    @ticket_group.command(name="close", description="關閉工單（與按鈕相同效果）")
+    async def ticket_close(self, interaction: discord.Interaction):
+        if not is_ticket_channel(interaction.channel):
+            return await interaction.response.send_message("⚠ 此指令只能在工單頻道內使用。", ephemeral=True)
+        allowed = self._is_op(interaction) or get_opener_id(interaction.channel) == interaction.user.id
         if not allowed:
-            return await ctx.send("❌ 只有開單者或管理人員才能關閉工單。", delete_after=5)
+            return await interaction.response.send_message("❌ 只有開單者或授權人員才能關閉工單。", ephemeral=True)
+
+        resolved = get_category(self.bot, interaction.guild, "ticket_resolved")
+        if not resolved:
+            return await interaction.response.send_message(NOT_CONFIGURED_TEXT, ephemeral=True)
+
+        await interaction.response.defer()
+        try:
+            await interaction.channel.edit(category=resolved)
+        except discord.HTTPException as e:
+            return await interaction.followup.send(f"❌ 移動工單失敗: {e}", ephemeral=True)
 
         embed = discord.Embed(title="**📨 工單管理選項**", description="**請選擇後續處理方式：**", color=discord.Color.orange())
-        await ctx.send(embed=embed, view=TicketPostCloseView())
+        await interaction.followup.send(embed=embed, view=TicketPostCloseView())
 
 
 async def setup(bot: commands.Bot):
