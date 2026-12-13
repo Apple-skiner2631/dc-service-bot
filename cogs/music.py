@@ -11,8 +11,6 @@ from discord.ext import commands
 import edge_tts
 import requests
 import yt_dlp
-import math
-import struct
 import time
 
 BILIBILI_COOKIE = os.getenv("BILI_COOKIE", "").replace("\r", "").replace("\n", "").replace('"', "")
@@ -267,7 +265,11 @@ class Music(commands.Cog):
 
     def _after_play(self, error, guild: discord.Guild, view: PlayerControlView, ffmpeg_opts: dict):
         if error:
-            logging.error(f"FFmpeg 播放錯誤: {error}")
+            err_str = str(error)
+            if "403" in err_str or "Forbidden" in err_str:
+                logging.warning(f"播放來源被拒絕 (403 Forbidden)，停止重試: {view.title}")
+            else:
+                logging.error(f"FFmpeg 播放錯誤: {error}")
         if view.manual_stop or self.sessions.get(guild.id) is not view:
             return
 
@@ -275,7 +277,9 @@ class Music(commands.Cog):
             if view.manual_stop or self.sessions.get(guild.id) is not view:
                 return
             vc = guild.voice_client
-            if view.is_looping and not error and vc and vc.is_connected() and not vc.is_playing():
+            # 403 / Forbidden 不重試，也不循環
+            blocked = error and ("403" in str(error) or "Forbidden" in str(error))
+            if view.is_looping and not error and not blocked and vc and vc.is_connected() and not vc.is_playing():
                 try:
                     view.start_time = time.time()
                     view.paused_at = None
@@ -286,7 +290,8 @@ class Music(commands.Cog):
                     logging.exception("循環播放失敗")
             self.sessions.pop(guild.id, None)
             if view.message:
-                self.bot.loop.create_task(self._safe_edit(view.message, view))
+                status = "來源被雲端主機拒絕，請換連結" if blocked else "播放結束"
+                self.bot.loop.create_task(self.refresh_panel(view, status))
 
         self.bot.loop.call_soon_threadsafe(next_step)
 
@@ -517,37 +522,5 @@ class Music(commands.Cog):
             await interaction.followup.send(f"❌ TTS 播放失敗: `{str(e)[:100]}`", ephemeral=True)
 
 
-    @app_commands.command(name="voicetest", description="播放 3 秒測試音（不經過 ffmpeg）")
-    async def voicetest(self, interaction: discord.Interaction):
-        if not self.is_allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
-
-        await interaction.response.defer(ephemeral=True)
-
-        user_vc = interaction.user.voice.channel if interaction.user.voice else None
-        if not user_vc:
-            return await interaction.followup.send("❌ 你必須先加入一個語音頻道！", ephemeral=True)
-
-        try:
-            vc = await self._ensure_connected(interaction.guild, user_vc)
-        except Exception as e:
-            return await interaction.followup.send(f"❌ 無法進入頻道: `{e}`", ephemeral=True)
-
-        await self._stop_playback(interaction.guild)
-        await asyncio.sleep(0.3)
-
-        rate = 48000
-        seconds = 3
-        frames = bytearray()
-        for i in range(rate * seconds):
-            value = int(3.0 * 32767 * math.sin(2 * math.pi * 440 * i / rate))
-            frames += struct.pack("<hh", value, value)
-
-        vc.play(
-            discord.PCMAudio(io.BytesIO(bytes(frames))),
-            after=lambda err: logging.info(f"測試音播放結束 錯誤={err}"),
-        )
-        await interaction.followup.send("🔔 正在播放 3 秒測試音（440Hz）", ephemeral=True)
-        
 async def setup(bot):
     await bot.add_cog(Music(bot))
