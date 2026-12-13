@@ -530,10 +530,14 @@ def register_dashboard(app, bot):
                 continue
             if q and q not in m.name.lower() and q not in m.display_name.lower() and q != str(m.id):
                 continue
+            timed = None
+            if m.timed_out_until:
+                timed = int(m.timed_out_until.timestamp())
             out.append({
                 "id": str(m.id), "name": m.name, "display": m.display_name, "avatar": m.display_avatar.url, "bot": m.bot,
                 "wl": m.id in wl, "op": m.id in op,
                 "roles": [r.name for r in reversed(m.roles) if not r.is_default()][:6],
+                "timeout_until": timed,
             })
             if len(out) >= 30:
                 break
@@ -647,18 +651,39 @@ def register_dashboard(app, bot):
         data = request.get_json(silent=True) or {}
         action = data.get("action")
         row = next((r for r in ticket_rows(guild) if r["id"] == str(data.get("channel_id"))), None)
-        if not row or action not in ("close", "reopen", "delete"):
-            return jsonify(error="找不到這張工單"), 404
+        if not row or action not in ("close", "reopen", "delete", "add", "remove"):
+            return jsonify(error="找不到這張工單或動作無效"), 404
         channel = guild.get_channel(int(row["id"]))
+        if not channel:
+            return jsonify(error="頻道不存在"), 404
         config = bot.config_db.get(guild.id, {})
         try:
             if action == "delete":
                 run_on_bot(channel.delete())
+            elif action in ("add", "remove"):
+                mid = data.get("member_id")
+                member = guild.get_member(int(mid)) if mid else None
+                if not member:
+                    return jsonify(error="找不到成員"), 404
+                async def go():
+                    if action == "add":
+                        await channel.set_permissions(member, read_messages=True, send_messages=True)
+                    else:
+                        await channel.set_permissions(member, overwrite=None)
+                run_on_bot(go())
+                audit(guild, f"{'加入' if action == 'add' else '移出'} {member} 工單 #{row['name']}")
+                return jsonify(ok=True)
             else:
                 category = guild.get_channel(config.get("ticket_resolved" if action == "close" else "ticket_pending"))
                 if not isinstance(category, discord.CategoryChannel):
                     return jsonify(error="尚未設定工單分類"), 400
-                run_on_bot(channel.edit(category=category))
+                async def go_close():
+                    await channel.edit(category=category)
+                    if action == "close":
+                        from cogs.ticket import TicketPostCloseView
+                        embed = discord.Embed(title="**📨 工單管理選項**", description="**請選擇後續處理方式：**", color=discord.Color.orange())
+                        await channel.send(embed=embed, view=TicketPostCloseView())
+                run_on_bot(go_close())
         except Exception as e:
             return jsonify(error=f"執行失敗: {e}"), 500
         audit(guild, f"{ {'close': '關閉', 'reopen': '復原', 'delete': '刪除'}[action] }工單 #{row['name']}")
@@ -1010,3 +1035,177 @@ def register_dashboard(app, bot):
             return jsonify(error=f"執行失敗: {e}"), 500
         audit(guild, f"把 {count} 位成員移到語音頻道 {target.name}")
         return jsonify(ok=True, count=count)
+
+    # ---------- 公開頁面（抽獎 / 投票，不需登入） ----------
+    def _public_html(title, body_html):
+        return f"""<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} · Server.cat</title>
+<style>
+:root{{--bg:#0f1117;--card:#1a1d27;--text:#e8eaed;--mute:#9aa0a6;--accent:#5865f2;--ok:#57f287}}
+*{{box-sizing:border-box}}body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}}
+.wrap{{max-width:640px;margin:0 auto;padding:24px 16px}}
+.card{{background:var(--card);border-radius:12px;padding:20px;margin-bottom:16px}}
+h1{{font-size:1.4rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}}
+.row{{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}}
+.stat{{flex:1;min-width:100px;background:#12141c;border-radius:8px;padding:12px;text-align:center}}
+.stat b{{display:block;font-size:1.3rem}}
+.winner{{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2a2d3a}}
+.winner:last-child{{border:0}} .winner img{{width:40px;height:40px;border-radius:50%}}
+.bar{{height:8px;background:#2a2d3a;border-radius:4px;overflow:hidden;margin-top:4px}}
+.bar i{{display:block;height:100%;background:var(--accent)}}
+.btn{{display:inline-block;padding:8px 14px;background:var(--accent);color:#fff;border-radius:8px;text-decoration:none;font-size:.9rem}}
+.foot{{text-align:center;margin-top:24px;color:var(--mute);font-size:.85rem}}
+</style></head><body><div class="wrap">{body_html}<div class="foot">Server.cat</div></div></body></html>"""
+
+    @app.get("/public/giveaway/<int:guild_id>/<int:message_id>")
+    def public_giveaway(guild_id, message_id):
+        g = next((x for x in bot.giveaways_db.get(guild_id, []) if x["id"] == message_id), None)
+        if not g:
+            return _public_html("找不到抽獎", "<div class='card'><h1>找不到這個抽獎</h1><p class='mute'>可能已刪除或連結錯誤。</p></div>"), 404
+        guild = bot.get_guild(guild_id)
+        host = guild.get_member(g["host"]) if guild else None
+        host_name = host.display_name if host else f"ID {g['host']}"
+        host_avatar = str(host.display_avatar.url) if host else ""
+        winners_html = ""
+        for uid in g.get("winner_ids") or []:
+            m = guild.get_member(uid) if guild else None
+            name = m.display_name if m else f"使用者 {uid}"
+            av = str(m.display_avatar.url) if m else ""
+            winners_html += f"<div class='winner'><img src='{av}' alt='' onerror=\"this.style.display='none'\"><div><b>{name}</b><div class='mute'>ID: {uid}</div></div></div>"
+        if not winners_html and g.get("ended"):
+            winners_html = "<p class='mute'>沒有中獎者</p>"
+        ends = g.get("ends_at") or 0
+        status = "已結束" if g.get("ended") else "進行中"
+        countdown = f"<script>const e={ends}*1000;function t(){{const d=e-Date.now();if(d<=0){{document.getElementById('cd').textContent='已結束';return}}const s=Math.floor(d/1000)%60,m=Math.floor(d/60000)%60,h=Math.floor(d/3600000)%24,dy=Math.floor(d/86400000);document.getElementById('cd').textContent=(dy?dy+'天 ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}}t();setInterval(t,1000)</script>" if ends and not g.get("ended") else ""
+        body = f"""
+<div class="card">
+  <h1>🎉 {g.get('prize','抽獎')}</h1>
+  <p class="mute">狀態：{status}</p>
+  <div class="row">
+    <div class="stat"><span class="mute">主辦</span><b>{host_name}</b></div>
+    <div class="stat"><span class="mute">參加人數</span><b>{len(g.get('entries') or [])}</b></div>
+    <div class="stat"><span class="mute">中獎名額</span><b>{g.get('winners',1)}</b></div>
+  </div>
+  {"<p class='mute'>倒數 <span id='cd'>—</span></p>"+countdown if not g.get("ended") else ""}
+</div>
+{"<div class='card'><h1>中獎者</h1>"+winners_html+"</div>" if g.get("ended") else "<div class='card'><p class='mute'>中獎者將在結束後顯示。請到 Discord 按「參加」按鈕。</p></div>"}
+<div class="card"><p class="mute">分享連結</p><input id="share" value="{DASHBOARD_URL}/public/giveaway/{guild_id}/{message_id}" readonly style="width:100%;padding:8px;border-radius:6px;border:1px solid #2a2d3a;background:#12141c;color:#fff"><br><br>
+<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value)">複製連結</button></div>
+"""
+        return _public_html(g.get("prize", "抽獎"), body)
+
+    @app.get("/public/poll/<int:guild_id>/<int:message_id>")
+    def public_poll(guild_id, message_id):
+        p = next((x for x in bot.polls_db.get(guild_id, []) if x["id"] == message_id), None)
+        if not p:
+            return _public_html("找不到投票", "<div class='card'><h1>找不到這個投票</h1></div>"), 404
+        from cogs.engage import poll_counts
+        counts = poll_counts(p)
+        total = sum(counts) or 1
+        bars = ""
+        for opt, c in zip(p.get("options") or [], counts):
+            pct = round(100 * c / total)
+            bars += f"<div style='margin:10px 0'><div><b>{opt}</b> <span class='mute'>{c} 票（{pct}%）</span></div><div class='bar'><i style='width:{pct}%'></i></div></div>"
+        ends = p.get("ends_at") or 0
+        status = "已結束" if p.get("ended") else "進行中"
+        body = f"""
+<div class="card">
+  <h1>📊 {p.get('question','投票')}</h1>
+  <p class="mute">狀態：{status} ｜ 投票人數：{len(p.get('votes') or {})} ｜ {'可複選' if p.get('multiple') else '單選'}</p>
+  {bars}
+</div>
+<div class="card"><p class="mute">請到 Discord 訊息按按鈕投票。此頁僅供查看統計。</p>
+<input id="share" value="{DASHBOARD_URL}/public/poll/{guild_id}/{message_id}" readonly style="width:100%;padding:8px;border-radius:6px;border:1px solid #2a2d3a;background:#12141c;color:#fff"><br><br>
+<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value)">複製連結</button></div>
+"""
+        return _public_html(p.get("question", "投票"), body)
+
+    @app.post("/api/guilds/<guild_id>/tts")
+    @guarded
+    def web_tts(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        text = str(data.get("text") or "").strip()[:500]
+        lang = str(data.get("lang") or "zh-TW").strip() or "zh-TW"
+        channel_id = data.get("channel_id")
+        if not text:
+            return jsonify(error="請輸入要朗讀的文字"), 400
+        cog = bot.get_cog("Music")
+        if not cog:
+            return jsonify(error="音樂模組未載入"), 503
+
+        async def go():
+            channel = None
+            if channel_id:
+                channel = guild.get_channel(int(channel_id))
+            if not channel or not isinstance(channel, discord.VoiceChannel):
+                # 使用目前機器人在的語音頻道
+                vc = guild.voice_client
+                if not vc or not vc.channel:
+                    raise ValueError("請選擇語音頻道，或先讓機器人加入語音")
+                channel = vc.channel
+            # 模擬 interaction 物件的最小介面
+            class FakeInteraction:
+                def __init__(self):
+                    self.guild = guild
+                    self.user = guild.me
+                    self.channel = channel
+                    self.response = type("R", (), {"defer": lambda *a, **k: None, "send_message": lambda *a, **k: None})()
+                    self.followup = type("F", (), {"send": lambda *a, **k: None})()
+            # 直接呼叫內部邏輯較困難，改用 ensure + edge_tts
+            from cogs.music import get_ffmpeg_path
+            import edge_tts, io
+            vc = guild.voice_client
+            if not vc or vc.channel.id != channel.id:
+                if vc:
+                    await vc.disconnect(force=True)
+                vc = await channel.connect()
+            communicate = edge_tts.Communicate(text, lang)
+            audio_data = b""
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    audio_data += chunk["data"]
+            if not audio_data:
+                raise ValueError("TTS 生成失敗")
+            source = discord.FFmpegPCMAudio(
+                io.BytesIO(audio_data), pipe=True, executable=get_ffmpeg_path(),
+                before_options="-f mp3 -loglevel warning",
+                options="-vn -ac 2 -ar 48000 -b:a 128k",
+            )
+            if vc.is_playing():
+                vc.stop()
+            vc.play(discord.PCMVolumeTransformer(source, volume=1.0))
+            return True
+
+        try:
+            run_on_bot(go(), timeout=60)
+        except Exception as e:
+            return jsonify(error=str(e)[:200]), 500
+        audit(guild, f"網頁 TTS：{text[:40]}")
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/untimeout")
+    @guarded
+    def untimeout(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        mid = data.get("member_id")
+        if not mid:
+            return jsonify(error="缺少成員"), 400
+        member = guild.get_member(int(mid))
+        if not member:
+            return jsonify(error="找不到成員"), 404
+        if not member.timed_out_until:
+            return jsonify(error="此成員目前沒有禁言"), 400
+
+        async def go():
+            await member.timeout(None, reason=f"由後台 {session.get('name','?')} 解除禁言")
+
+        try:
+            run_on_bot(go())
+        except Exception as e:
+            return jsonify(error=str(e)[:200]), 500
+        audit(guild, f"解除 {member} 的禁言")
+        return jsonify(ok=True)
