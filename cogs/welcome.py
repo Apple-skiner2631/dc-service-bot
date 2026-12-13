@@ -13,6 +13,9 @@ DEFAULT_WELCOME = {
     "thumbnail": "%avatar%",
     "image": "",
     "color": "#5865f2",
+    "cycle_colors": False,
+    "colors": ["#5865F2", "#57F287", "#FEE75C", "#EB459E", "#ED4245", "#F26522", "#1ABC9C", "#9B59B6"],
+    "color_index": 0,
     "member_role": None,
     "bot_role": None,
 }
@@ -34,11 +37,31 @@ def get_welcome(bot, guild_id: int) -> dict:
     return data
 
 
-def build_welcome_embed(member: discord.Member, data: dict) -> discord.Embed:
+def pick_welcome_color(bot, guild_id: int, data: dict) -> discord.Color:
+    if data.get("cycle_colors") and data.get("colors"):
+        colors = [c for c in data["colors"] if isinstance(c, str) and c.startswith("#")]
+        if colors:
+            idx = int(data.get("color_index") or 0) % len(colors)
+            hex_color = colors[idx]
+            data["color_index"] = (idx + 1) % len(colors)
+            bot.welcome_db.setdefault(guild_id, {})["color_index"] = data["color_index"]
+            bot.request_save()
+            try:
+                return discord.Color.from_str(hex_color)
+            except ValueError:
+                pass
     try:
-        color = discord.Color.from_str(data.get("color") or "#5865f2")
+        return discord.Color.from_str(data.get("color") or "#5865f2")
     except ValueError:
-        color = discord.Color.blurple()
+        return discord.Color.blurple()
+
+
+def build_welcome_embed(member: discord.Member, data: dict, color: discord.Color = None) -> discord.Embed:
+    if color is None:
+        try:
+            color = discord.Color.from_str(data.get("color") or "#5865f2")
+        except ValueError:
+            color = discord.Color.blurple()
     embed = discord.Embed(
         description=render(data["body"], member)[:4000] or None,
         color=color,
@@ -172,8 +195,9 @@ class Welcome(commands.Cog):
         channel = member.guild.get_channel(channel_id)
         if isinstance(channel, discord.TextChannel):
             try:
+                color = pick_welcome_color(self.bot, member.guild.id, data)
                 await channel.send(
-                    embed=build_welcome_embed(member, data),
+                    embed=build_welcome_embed(member, data, color),
                     allowed_mentions=discord.AllowedMentions(users=[member]),
                 )
             except discord.HTTPException as e:
