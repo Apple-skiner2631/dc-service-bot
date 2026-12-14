@@ -585,23 +585,77 @@ def register_dashboard(app, bot):
         wl = set(bot.whitelist_db.get(guild.id, []))
         op = set(bot.op_access_db.get(guild.id, []))
         out = []
+        now_ts = discord.utils.utcnow().timestamp()
         for m in guild.members:
-            if (kind == "wl" and m.id not in wl) or (kind == "op" and m.id not in op):
-                continue
-            if q and q not in m.name.lower() and q not in m.display_name.lower() and q != str(m.id):
-                continue
             timed = None
             if m.timed_out_until:
                 timed = int(m.timed_out_until.timestamp())
+            if kind == "wl" and m.id not in wl:
+                continue
+            if kind == "op" and m.id not in op:
+                continue
+            if kind == "timeout" and (not timed or timed <= now_ts):
+                continue
+            if q and q not in m.name.lower() and q not in m.display_name.lower() and q != str(m.id):
+                continue
             out.append({
                 "id": str(m.id), "name": m.name, "display": m.display_name, "avatar": m.display_avatar.url, "bot": m.bot,
                 "wl": m.id in wl, "op": m.id in op,
                 "roles": [r.name for r in reversed(m.roles) if not r.is_default()][:6],
                 "timeout_until": timed,
             })
-            if len(out) >= 30:
+            if len(out) >= 40:
                 break
         return jsonify(members=out)
+
+    @app.get("/api/guilds/<guild_id>/bans")
+    @guarded
+    def bans_list(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        q = request.args.get("q", "").strip().lower()
+
+        async def go():
+            rows = []
+            async for entry in guild.bans(limit=100):
+                u = entry.user
+                if q and q not in (u.name or "").lower() and q != str(u.id) and q not in (getattr(u, "global_name", None) or "").lower():
+                    continue
+                rows.append({
+                    "id": str(u.id),
+                    "name": u.name,
+                    "display": getattr(u, "global_name", None) or u.name,
+                    "avatar": u.display_avatar.url,
+                    "reason": entry.reason or "",
+                })
+            return rows
+
+        try:
+            rows = run_on_bot(go(), timeout=30)
+        except Exception as e:
+            return jsonify(error=f"讀取封鎖名單失敗: {e}"), 500
+        return jsonify(bans=rows)
+
+    @app.post("/api/guilds/<guild_id>/unban")
+    @guarded
+    def unban(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        raw = str(data.get("user_id") or "")
+        if not guild or not raw.isdigit():
+            return jsonify(error="參數錯誤"), 400
+
+        async def go():
+            user = discord.Object(id=int(raw))
+            await guild.unban(user, reason=f"由後台 {session.get('name','?')} 解除封鎖")
+
+        try:
+            run_on_bot(go())
+        except Exception as e:
+            return jsonify(error=f"解除封鎖失敗: {e}"), 500
+        audit(guild, f"解除封鎖 {raw}")
+        return jsonify(ok=True)
 
     @app.post("/api/guilds/<guild_id>/punish")
     @guarded
@@ -756,7 +810,10 @@ def register_dashboard(app, bot):
 
     def text_channel(guild, raw):
         channel = guild.get_channel(int(raw)) if str(raw).isdigit() else None
-        return channel if isinstance(channel, discord.TextChannel) else None
+        # 文字頻道或語音頻道（語音內文字聊天）都可發送訊息
+        if isinstance(channel, (discord.TextChannel, discord.VoiceChannel)):
+            return channel
+        return None
 
     def item_url(guild, item):
         return f"https://discord.com/channels/{guild.id}/{item['channel']}/{item['id']}"
@@ -900,9 +957,13 @@ def register_dashboard(app, bot):
             for c in guild.voice_channels if c.permissions_for(guild.me).connect
         ]
         texts = [
-            {"id": str(c.id), "name": c.name}
+            {"id": str(c.id), "name": f"# {c.name}"}
             for c in guild.text_channels if c.permissions_for(guild.me).send_messages
         ]
+        # 語音頻道也可發播放面板（語音內文字聊天）
+        for c in guild.voice_channels:
+            if c.permissions_for(guild.me).send_messages or c.permissions_for(guild.me).connect:
+                texts.append({"id": str(c.id), "name": f"🔊 {c.name}"})
         return jsonify(voice=vc.channel.name if vc else None, voice_id=str(vc.channel.id) if vc else None, playing=playing, voices=voices, texts=texts, available=music is not None)
 
     @app.post("/api/guilds/<guild_id>/music_play")
@@ -1097,27 +1158,42 @@ def register_dashboard(app, bot):
         return jsonify(ok=True, count=count)
 
     # ---------- 公開頁面（抽獎 / 投票，不需登入） ----------
-    def _public_html(title, body_html):
+    def _public_html(title, body_html, theme="giveaway"):
+        if theme == "poll":
+            bg = "linear-gradient(160deg,#0c1220 0%,#121a2e 45%,#0f1a18 100%)"
+            accent = "#22c55e"
+            card = "#141c2a"
+        else:
+            bg = "linear-gradient(160deg,#120f1a 0%,#1a1428 50%,#0f1117 100%)"
+            accent = "#5865f2"
+            card = "#1a1d27"
         return f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="15">
 <title>{title} · Server.cat</title>
 <style>
-:root{{--bg:#0f1117;--card:#1a1d27;--text:#e8eaed;--mute:#9aa0a6;--accent:#5865f2;--ok:#57f287}}
-*{{box-sizing:border-box}}body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}}
-.wrap{{max-width:640px;margin:0 auto;padding:24px 16px}}
-.card{{background:var(--card);border-radius:12px;padding:20px;margin-bottom:16px}}
-h1{{font-size:1.4rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}}
-.row{{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}}
-.stat{{flex:1;min-width:100px;background:#12141c;border-radius:8px;padding:12px;text-align:center}}
-.stat b{{display:block;font-size:1.3rem}}
-.winner{{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2a2d3a}}
-.winner:last-child{{border:0}} .winner img{{width:40px;height:40px;border-radius:50%}}
-.bar{{height:8px;background:#2a2d3a;border-radius:4px;overflow:hidden;margin-top:4px}}
-.bar i{{display:block;height:100%;background:var(--accent)}}
-.btn{{display:inline-block;padding:8px 14px;background:var(--accent);color:#fff;border-radius:8px;text-decoration:none;font-size:.9rem}}
-.foot{{text-align:center;margin-top:24px;color:var(--mute);font-size:.85rem}}
-</style></head><body><div class="wrap">{body_html}<div class="foot">Server.cat</div></div></body></html>"""
+:root{{--bg:#0f1117;--card:{card};--text:#e8eaed;--mute:#9aa0a6;--accent:{accent};--ok:#57f287}}
+*{{box-sizing:border-box}}body{{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:{bg};color:var(--text);line-height:1.5;min-height:100vh}}
+.wrap{{max-width:680px;margin:0 auto;padding:28px 16px 48px}}
+.card{{background:var(--card);border-radius:14px;padding:22px;margin-bottom:16px;border:1px solid rgba(255,255,255,.06)}}
+h1{{font-size:1.45rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}}
+.row{{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}}
+.stat{{flex:1;min-width:100px;background:rgba(0,0,0,.28);border-radius:10px;padding:14px;text-align:center}}
+.stat b{{display:block;font-size:1.35rem;margin-top:4px}}
+.winner,.entry{{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}}
+.winner:last-child,.entry:last-child{{border:0}} .winner img,.entry img{{width:40px;height:40px;border-radius:50%;background:#222}}
+.bar{{height:10px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;margin-top:6px}}
+.bar i{{display:block;height:100%;background:var(--accent);border-radius:6px}}
+.btn{{display:inline-block;padding:10px 16px;background:var(--accent);color:#fff;border:0;border-radius:10px;text-decoration:none;font-size:.95rem;font-weight:600;cursor:pointer}}
+.promo{{display:flex;gap:14px;align-items:center;flex-wrap:wrap}}
+.promo .logo{{width:48px;height:48px;border-radius:12px;background:#5865f2;display:grid;place-items:center;font-size:22px}}
+.foot{{text-align:center;margin-top:28px;color:var(--mute);font-size:.85rem}}
+.pill{{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(88,101,242,.2);color:#aab4ff;font-size:12px;font-weight:600}}
+</style></head><body><div class="wrap">{body_html}
+<div class="card promo"><div class="logo">🐱</div><div><b>Server.cat</b><div class="mute">票務、語音包廂、歡迎訊息、抽獎與投票 — 一個機器人搞定</div></div>
+<a class="btn" href="{DASHBOARD_URL}" style="margin-left:auto">了解更多</a></div>
+<div class="foot">Server.cat · 每 15 秒自動更新</div></div></body></html>"""
 
     @app.get("/public/giveaway/<int:guild_id>/<int:message_id>")
     def public_giveaway(guild_id, message_id):
@@ -1138,23 +1214,39 @@ h1{{font-size:1.4rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}}
             winners_html = "<p class='mute'>沒有中獎者</p>"
         ends = g.get("ends_at") or 0
         status = "已結束" if g.get("ended") else "進行中"
-        countdown = f"<script>const e={ends}*1000;function t(){{const d=e-Date.now();if(d<=0){{document.getElementById('cd').textContent='已結束';return}}const s=Math.floor(d/1000)%60,m=Math.floor(d/60000)%60,h=Math.floor(d/3600000)%24,dy=Math.floor(d/86400000);document.getElementById('cd').textContent=(dy?dy+'天 ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}}t();setInterval(t,1000)</script>" if ends and not g.get("ended") else ""
+        entries = list(g.get("entries") or [])
+        entries_html = ""
+        for uid in entries[:80]:
+            m = guild.get_member(uid) if guild else None
+            name = m.display_name if m else f"使用者 {uid}"
+            uname = m.name if m else str(uid)
+            av = str(m.display_avatar.url) if m else ""
+            entries_html += f"<div class='entry'><img src='{av}' alt='' onerror=\"this.style.display='none'\"><div><b>{name}</b><div class='mute'>@{uname} · ID {uid}</div></div></div>"
+        if not entries_html:
+            entries_html = "<p class='mute'>還沒有人參加</p>"
+        elif len(entries) > 80:
+            entries_html += f"<p class='mute'>…還有 {len(entries) - 80} 人</p>"
+        countdown = f"<script>const e={ends}*1000;function t(){{const d=e-Date.now();const el=document.getElementById('cd');if(!el)return;if(d<=0){{el.textContent='已結束';return}}const s=Math.floor(d/1000)%60,m=Math.floor(d/60000)%60,h=Math.floor(d/3600000)%24,dy=Math.floor(d/86400000);el.textContent=(dy?dy+'天 ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}}t();setInterval(t,1000)</script>" if ends and not g.get("ended") else ""
+        host_block = f"<div style='display:flex;align-items:center;gap:10px;margin:8px 0 4px'><img src='{host_avatar}' width='36' height='36' style='border-radius:50%' onerror=\"this.style.display='none'\"><div><b>{host_name}</b><div class='mute'>主辦 · ID {g.get('host','')}</div></div></div>" if host_avatar else f"<div class='mute'>主辦：{host_name}</div>"
         body = f"""
 <div class="card">
-  <h1>🎉 {g.get('prize','抽獎')}</h1>
-  <p class="mute">狀態：{status}</p>
+  <span class="pill">{status}</span>
+  <h1 style="margin-top:10px">🎉 {g.get('prize','抽獎')}</h1>
+  {host_block}
   <div class="row">
-    <div class="stat"><span class="mute">主辦</span><b>{host_name}</b></div>
-    <div class="stat"><span class="mute">參加人數</span><b>{len(g.get('entries') or [])}</b></div>
+    <div class="stat"><span class="mute">參加人數</span><b id="cnt">{len(entries)}</b></div>
     <div class="stat"><span class="mute">中獎名額</span><b>{g.get('winners',1)}</b></div>
+    <div class="stat"><span class="mute">倒數</span><b id="cd">{'—' if not g.get('ended') else '已結束'}</b></div>
   </div>
-  {"<p class='mute'>倒數 <span id='cd'>—</span></p>"+countdown if not g.get("ended") else ""}
+  {countdown}
 </div>
-{"<div class='card'><h1>中獎者</h1>"+winners_html+"</div>" if g.get("ended") else "<div class='card'><p class='mute'>中獎者將在結束後顯示。請到 Discord 按「參加」按鈕。</p></div>"}
-<div class="card"><p class="mute">分享連結</p><input id="share" value="{DASHBOARD_URL}/public/giveaway/{guild_id}/{message_id}" readonly style="width:100%;padding:8px;border-radius:6px;border:1px solid #2a2d3a;background:#12141c;color:#fff"><br><br>
-<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value)">複製連結</button></div>
+{"<div class='card'><h1>🏆 中獎者</h1>"+winners_html+"</div>" if g.get("ended") else ""}
+<div class="card"><h1>參加者（{len(entries)}）</h1>{entries_html}</div>
+<div class="card"><p class="mute">分享連結</p><input id="share" value="{DASHBOARD_URL}/public/giveaway/{guild_id}/{message_id}" readonly style="width:100%;padding:10px;border-radius:8px;border:1px solid #2a2d3a;background:#12141c;color:#fff;margin:8px 0 12px"><br>
+<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value);this.textContent='已複製'">複製連結</button>
+<p class="mute" style="margin-top:12px">請到 Discord 訊息按「參加」按鈕加入抽獎。此頁每 15 秒自動更新人數與狀態。</p></div>
 """
-        return _public_html(g.get("prize", "抽獎"), body)
+        return _public_html(g.get("prize", "抽獎"), body, theme="giveaway")
 
     @app.get("/public/poll/<int:guild_id>/<int:message_id>")
     def public_poll(guild_id, message_id):
@@ -1172,15 +1264,16 @@ h1{{font-size:1.4rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}}
         status = "已結束" if p.get("ended") else "進行中"
         body = f"""
 <div class="card">
-  <h1>📊 {p.get('question','投票')}</h1>
-  <p class="mute">狀態：{status} ｜ 投票人數：{len(p.get('votes') or {})} ｜ {'可複選' if p.get('multiple') else '單選'}</p>
+  <span class="pill">{status} · {'可複選' if p.get('multiple') else '單選'} · 匿名</span>
+  <h1 style="margin-top:10px">📊 {p.get('question','投票')}</h1>
+  <p class="mute">投票人數：{len(p.get('votes') or {})}（不公開個別投票者）</p>
   {bars}
 </div>
-<div class="card"><p class="mute">請到 Discord 訊息按按鈕投票。此頁僅供查看統計。</p>
-<input id="share" value="{DASHBOARD_URL}/public/poll/{guild_id}/{message_id}" readonly style="width:100%;padding:8px;border-radius:6px;border:1px solid #2a2d3a;background:#12141c;color:#fff"><br><br>
-<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value)">複製連結</button></div>
+<div class="card"><p class="mute">請到 Discord 訊息按按鈕投票。此頁僅顯示統計，每 15 秒自動更新。</p>
+<input id="share" value="{DASHBOARD_URL}/public/poll/{guild_id}/{message_id}" readonly style="width:100%;padding:10px;border-radius:8px;border:1px solid #2a2d3a;background:#12141c;color:#fff;margin:8px 0 12px"><br>
+<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value);this.textContent='已複製'">複製連結</button></div>
 """
-        return _public_html(p.get("question", "投票"), body)
+        return _public_html(p.get("question", "投票"), body, theme="poll")
 
     @app.post("/api/guilds/<guild_id>/tts")
     @guarded
@@ -1188,7 +1281,16 @@ h1{{font-size:1.4rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}}
         guild = bot.get_guild(int(guild_id))
         data = request.get_json(silent=True) or {}
         text = str(data.get("text") or "").strip()[:500]
-        lang = str(data.get("lang") or "zh-TW").strip() or "zh-TW"
+        lang_raw = str(data.get("lang") or "zh-TW").strip() or "zh-TW"
+        # edge-tts 需要完整 Neural 語音名稱
+        VOICE_MAP = {
+            "zh-TW": "zh-TW-HsiaoChenNeural",
+            "zh-CN": "zh-CN-XiaoxiaoNeural",
+            "en-US": "en-US-JennyNeural",
+            "ja-JP": "ja-JP-NanamiNeural",
+            "ko-KR": "ko-KR-SunHiNeural",
+        }
+        lang = VOICE_MAP.get(lang_raw, lang_raw if "Neural" in lang_raw else "zh-TW-HsiaoChenNeural")
         channel_id = data.get("channel_id")
         if not text:
             return jsonify(error="請輸入要朗讀的文字"), 400
@@ -1201,20 +1303,10 @@ h1{{font-size:1.4rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}}
             if channel_id:
                 channel = guild.get_channel(int(channel_id))
             if not channel or not isinstance(channel, discord.VoiceChannel):
-                # 使用目前機器人在的語音頻道
                 vc = guild.voice_client
                 if not vc or not vc.channel:
                     raise ValueError("請選擇語音頻道，或先讓機器人加入語音")
                 channel = vc.channel
-            # 模擬 interaction 物件的最小介面
-            class FakeInteraction:
-                def __init__(self):
-                    self.guild = guild
-                    self.user = guild.me
-                    self.channel = channel
-                    self.response = type("R", (), {"defer": lambda *a, **k: None, "send_message": lambda *a, **k: None})()
-                    self.followup = type("F", (), {"send": lambda *a, **k: None})()
-            # 直接呼叫內部邏輯較困難，改用 ensure + edge_tts
             from cogs.music import get_ffmpeg_path
             import edge_tts, io
             vc = guild.voice_client
