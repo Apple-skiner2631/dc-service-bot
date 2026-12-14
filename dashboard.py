@@ -455,8 +455,21 @@ def register_dashboard(app, bot):
         color = str(data.get("color", ""))
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
             color = "#5865f2"
+        raw_colors = data.get("colors")
+        colors = []
+        if isinstance(raw_colors, list):
+            for c in raw_colors[:16]:
+                s = str(c)
+                if re.fullmatch(r"#[0-9a-fA-F]{6}", s):
+                    colors.append(s)
+        if not colors:
+            colors = list(DEFAULT_WELCOME.get("colors") or ["#5865F2", "#57F287", "#FEE75C", "#EB459E", "#ED4245", "#F26522", "#1ABC9C", "#9B59B6"])
+        prev = bot.welcome_db.get(guild.id, {})
         bot.welcome_db[guild.id] = {
             "color": color,
+            "cycle_colors": bool(data.get("cycle_colors")),
+            "colors": colors,
+            "color_index": int(prev.get("color_index") or 0),
             "enabled": bool(data.get("enabled")),
             "title": str(data.get("title", ""))[:256],
             "body": str(data.get("body", ""))[:4000],
@@ -475,6 +488,36 @@ def register_dashboard(app, bot):
         else:
             config.pop("welcome", None)
         run_on_bot(bot.save_state())
+        audit(guild, "儲存歡迎設定")
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/welcome_test")
+    @guarded
+    def welcome_test(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        from cogs.welcome import get_welcome, pick_welcome_color, build_welcome_embed
+        data = get_welcome(bot, guild.id)
+        channel_id = bot.config_db.get(guild.id, {}).get("welcome")
+        channel = guild.get_channel(channel_id) if channel_id else None
+        if not isinstance(channel, discord.TextChannel):
+            return jsonify(error="請先設定歡迎訊息頻道"), 400
+        member = guild.me
+
+        async def go():
+            color = pick_welcome_color(bot, guild.id, data)
+            await channel.send(
+                content="（測試發送）",
+                embed=build_welcome_embed(member, data, color),
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+
+        try:
+            run_on_bot(go())
+        except Exception as e:
+            return jsonify(error=str(e)[:200]), 500
+        audit(guild, "測試發送歡迎訊息")
         return jsonify(ok=True)
 
     @app.post("/api/guilds/<guild_id>/selfrole")
@@ -495,22 +538,39 @@ def register_dashboard(app, bot):
                 roles.append({"id": role.id, "label": role.name[:80]})
         if not roles:
             return jsonify(error="請至少選擇一個身分組"), 400
-        old = bot.roles_db.get(guild.id, {})
+
+        store = bot.roles_db.setdefault(guild.id, {})
+        # 相容舊結構：單一 config → panels 列表
+        panels = store.get("panels")
+        if panels is None:
+            panels = []
+            if store.get("message_id"):
+                panels.append({k: store[k] for k in ("channel", "type", "title", "content", "roles", "message_id", "panel_id") if k in store})
+            store["panels"] = panels
+
+        from cogs.welcome import MAX_SELFROLE_PANELS
+        if len(panels) >= MAX_SELFROLE_PANELS:
+            return jsonify(error=f"此伺服器已有 {MAX_SELFROLE_PANELS} 則領取訊息，請先刪除一則再發送"), 400
+
         config = {
             "channel": channel.id,
             "type": "select" if data.get("type") == "select" else "button",
             "title": str(data.get("title", ""))[:256],
             "content": str(data.get("content", ""))[:4000],
             "roles": roles,
-            "message_id": old.get("message_id") if old.get("channel") == channel.id else None,
         }
         try:
-            run_on_bot(publish_selfrole(bot, guild, config))
+            run_on_bot(publish_selfrole(bot, guild, config, force_new=True))
         except Exception as e:
             return jsonify(error=f"發送失敗: {e}"), 500
-        bot.roles_db[guild.id] = config
+        panels.append(config)
+        # 同步舊欄位（最後一則），方便其他地方讀取
+        store.update({k: config.get(k) for k in ("channel", "type", "title", "content", "roles", "message_id", "panel_id")})
+        store["panels"] = panels
+        bot.roles_db[guild.id] = store
         run_on_bot(bot.save_state())
-        return jsonify(ok=True)
+        audit(guild, "發送身分組領取訊息")
+        return jsonify(ok=True, panels=len(panels))
 
     def target_member(guild, data):
         raw = str(data.get("member_id", ""))
