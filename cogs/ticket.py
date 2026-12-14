@@ -4,7 +4,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 import discord
-from discord import ui
+from discord import app_commands, ui
 from discord.ext import commands
 
 
