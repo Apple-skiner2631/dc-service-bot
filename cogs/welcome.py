@@ -1,10 +1,12 @@
 import logging
+import time
 
 import discord
 from discord import ui
 from discord.ext import commands
 
 MAX_ROLES = 15
+MAX_SELFROLE_PANELS = 10
 
 DEFAULT_WELCOME = {
     "enabled": True,
@@ -81,8 +83,8 @@ def build_welcome_embed(member: discord.Member, data: dict, color: discord.Color
 
 
 class RoleButton(ui.Button):
-    def __init__(self, guild_id: int, role: dict):
-        super().__init__(label=role["label"], style=discord.ButtonStyle.secondary, custom_id=f"selfrole:{guild_id}:{role['id']}")
+    def __init__(self, guild_id: int, role: dict, panel_id: str = "0"):
+        super().__init__(label=role["label"], style=discord.ButtonStyle.secondary, custom_id=f"selfrole:{guild_id}:{panel_id}:{role['id']}")
         self.role_id = role["id"]
 
     async def callback(self, interaction: discord.Interaction):
@@ -102,14 +104,14 @@ class RoleButton(ui.Button):
 
 
 class RoleSelect(ui.Select):
-    def __init__(self, guild_id: int, roles: list):
+    def __init__(self, guild_id: int, roles: list, panel_id: str = "0"):
         options = [discord.SelectOption(label=r["label"][:100], value=str(r["id"])) for r in roles]
         super().__init__(
             placeholder="選擇你要的身分組...",
             min_values=0,
             max_values=len(options),
             options=options,
-            custom_id=f"selfrole_select:{guild_id}",
+            custom_id=f"selfrole_select:{guild_id}:{panel_id}",
         )
         self.role_ids = [r["id"] for r in roles]
 
@@ -129,18 +131,20 @@ class RoleSelect(ui.Select):
         await interaction.response.send_message(message, ephemeral=True)
 
 
-def build_selfrole_view(guild_id: int, config: dict) -> ui.View:
+def build_selfrole_view(guild_id: int, config: dict, panel_id: str = None) -> ui.View:
     view = ui.View(timeout=None)
     roles = config.get("roles", [])[:MAX_ROLES]
+    pid = panel_id or config.get("panel_id") or "0"
     if config.get("type") == "select":
-        view.add_item(RoleSelect(guild_id, roles))
+        view.add_item(RoleSelect(guild_id, roles, pid))
     else:
         for role in roles:
-            view.add_item(RoleButton(guild_id, role))
+            view.add_item(RoleButton(guild_id, role, pid))
     return view
 
 
-async def publish_selfrole(bot, guild: discord.Guild, config: dict) -> discord.Message:
+async def publish_selfrole(bot, guild: discord.Guild, config: dict, force_new: bool = True) -> discord.Message:
+    """預設每次發送新訊息，不再編輯舊的。"""
     channel = guild.get_channel(config["channel"])
     if not isinstance(channel, discord.TextChannel):
         raise ValueError("找不到文字頻道")
@@ -149,18 +153,19 @@ async def publish_selfrole(bot, guild: discord.Guild, config: dict) -> discord.M
         description=config.get("content") or "點選下方來領取身分組",
         color=discord.Color.blurple(),
     )
-    view = build_selfrole_view(guild.id, config)
+    panel_id = config.get("panel_id") or str(int(time.time() * 1000) % 10_000_000)
+    config["panel_id"] = panel_id
+    view = build_selfrole_view(guild.id, config, panel_id)
     bot.add_view(view)
 
-    message = None
-    if config.get("message_id"):
+    if not force_new and config.get("message_id"):
         try:
             message = await channel.fetch_message(config["message_id"])
             await message.edit(embed=embed, view=view)
+            return message
         except discord.NotFound:
-            message = None
-    if message is None:
-        message = await channel.send(embed=embed, view=view)
+            pass
+    message = await channel.send(embed=embed, view=view)
     config["message_id"] = message.id
     return message
 
