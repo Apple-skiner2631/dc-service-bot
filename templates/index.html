@@ -55,7 +55,11 @@ button:hover,.btn:hover{filter:brightness(1.1)}
 .form{display:grid;gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .switch{display:flex;align-items:center;gap:8px;font-size:15px}.switch input{width:auto}
-.roles{max-height:200px;overflow:auto;display:grid;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;color:var(--text)}
+.roles{max-height:280px;overflow:auto;display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:8px;font-size:14px;color:var(--text)}
+.roles label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent;transition:background .12s,border-color .12s;user-select:none;min-height:44px}
+.roles label:hover{background:#1a1d25;border-color:#2a2f3a}
+.roles label:has(input:checked){background:#1a2235;border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.roles input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);flex:none;margin:0;cursor:pointer}
 .roles label{display:flex;align-items:center;gap:8px}.roles input{width:auto}
 #logs{margin:0;background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12px;height:320px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
@@ -160,7 +164,7 @@ mark{background:var(--accent);color:#fff;border-radius:3px;padding:0 2px}
 .sinfo{display:flex;align-items:center;gap:12px;padding:14px 16px 16px}
 .hero{position:relative;overflow:hidden}.herobg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}.herobg svg{width:100%;height:100%;display:block}
 .herobg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,17,21,.92) 0%,rgba(15,17,21,.45) 48%,rgba(15,17,21,.12) 72%,rgba(15,17,21,0) 100%);pointer-events:none}
-.hero-cat{position:absolute;z-index:2;pointer-events:none;right:14%;bottom:28%;width:clamp(100px,15vw,170px);height:auto;transform:scaleX(-1);filter:brightness(0);opacity:.95}
+.hero-cat{position:absolute;z-index:2;pointer-events:none;right:14%;bottom:28%;width:clamp(100px,15vw,170px);height:clamp(100px,15vw,170px);transform:scaleX(-1);opacity:.95;background:#0c0b16;-webkit-mask-image:url(/static/favicon.png);mask-image:url(/static/favicon.png);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 .heroL{position:relative;z-index:1}
 .fhead{max-width:900px;margin:0 auto;text-align:center;padding:72px 24px 24px}.fhead h1{font-size:44px;line-height:1.2;margin:0 0 14px}.fhead p{color:#aab1c2;font-size:18px;line-height:1.7;margin:0 0 22px}
 .sbox.big{padding:4px 14px;border-radius:12px}.dhero.help{margin-top:24px;padding:32px}
@@ -407,7 +411,7 @@ const HERO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700"
 function heroBg() {
   const el = mk("div", { className: "herobg" });
   el.innerHTML = HERO_SVG;
-  const cat = mk("img", { className: "hero-cat", src: "/static/favicon.png", alt: "" });
+  const cat = mk("div", { className: "hero-cat", title: "" });
   el.append(cat);
   return el;
 }
@@ -874,16 +878,33 @@ async function members(id, box) {
       mk("label", { className: "switch" }, op, "授權操作（可使用後台與指令，僅擁有者與開發者可調整）"));
     return acc(m.display + (m.bot ? "　機器人" : "") + (m.timeout_until && m.timeout_until * 1000 > Date.now() ? "　🔇禁言中" : ""), `@${m.name}　${m.roles.join("、") || "沒有身分組"}`, body, { lead: avatar(m.display, m.avatar, 36, true) });
   };
+  const banRow = b => {
+    const body = mk("div", { className: "form" },
+      mk("div", { className: "mute small", textContent: b.reason ? `原因：${b.reason}` : "沒有紀錄原因" }),
+      mk("div", {}, btn("解除封鎖", "danger sm", async () => {
+        if (!confirm(`確定解除封鎖 ${b.display}？`)) return;
+        try { await api(`/api/guilds/${id}/unban`, { user_id: b.id }); toast("已解除封鎖"); load(); } catch (e) { toast(e.message); }
+      })));
+    return acc(b.display, `@${b.name}　${b.id}`, body, { lead: avatar(b.display, b.avatar, 36, true) });
+  };
   const load = async () => {
-    tabs.replaceChildren(...[["", "全部"], ["wl", "白名單"], ["op", "授權成員"]].map(([k, t]) => mk("button", { className: "tab" + (state.f === k ? " on" : ""), textContent: t, onclick: () => { state.f = k; load(); } })));
-    let d;
-    try { d = await api(`/api/guilds/${id}/members?q=${encodeURIComponent(input.value)}&f=${state.f}`); } catch (e) { return toast(e.message); }
-    list.replaceChildren(...(d.members.length ? d.members.map(row) : [mk("div", { className: "card mute", textContent: "沒有符合的成員。" })]));
+    tabs.replaceChildren(...[["", "全部"], ["timeout", "懲罰中"], ["ban", "封鎖名單"], ["wl", "白名單"], ["op", "授權成員"]].map(([k, t]) => mk("button", { className: "tab" + (state.f === k ? " on" : ""), textContent: t, onclick: () => { state.f = k; load(); } })));
+    try {
+      if (state.f === "ban") {
+        const d = await api(`/api/guilds/${id}/bans?q=${encodeURIComponent(input.value)}`);
+        list.replaceChildren(...(d.bans.length ? d.bans.map(banRow) : [mk("div", { className: "card mute", textContent: "目前沒有封鎖中的使用者。" })]));
+      } else {
+        const d = await api(`/api/guilds/${id}/members?q=${encodeURIComponent(input.value)}&f=${state.f}`);
+        list.replaceChildren(...(d.members.length ? d.members.map(row) : [mk("div", { className: "card mute", textContent: "沒有符合的成員。" })]));
+      }
+    } catch (e) { toast(e.message); }
   };
   let t = null;
   input.oninput = () => { clearTimeout(t); t = setTimeout(load, 250); };
   box.append(mk("div", { className: "bar" }, input), tabs, list);
   await load();
+  // 自動更新懲罰倒數與名單（約每 8 秒）
+  const auto = setInterval(() => { if (document.body.contains(list)) load(); else clearInterval(auto); }, 8000);
 }
 
 async function tickets(id, box) {
