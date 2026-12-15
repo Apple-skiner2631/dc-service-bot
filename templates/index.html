@@ -1308,14 +1308,22 @@ async function backup(id, box) {
   const download = btn("下載備份檔", "", async () => {
     download.disabled = true;
     try {
-      const r = await api(`/api/guilds/${id}/backup`);
-      const blob = new Blob([JSON.stringify(r.data, null, 4)], { type: "application/json" });
-      const link = mk("a", { href: URL.createObjectURL(blob), download: r.filename });
+      const res = await fetch(`/api/guilds/${id}/backup`, { credentials: "same-origin" });
+      if (res.status === 401) { info.user = null; route(); throw new Error("請重新登入"); }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "下載失敗");
+      }
+      const blob = await res.blob();
+      if (blob.size > 8 * 1024 * 1024) throw new Error("備份檔過大，請稍後再試或減少頻道訊息");
+      const filename = res.headers.get("X-Backup-Filename") || `SNAPSHOT_${id}.json`;
+      const link = mk("a", { href: URL.createObjectURL(blob), download: filename });
       document.body.append(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 2000);
-      toast(`已下載：${r.data.roles.length} 個身分組、${r.data.categories.length} 個分類`);
+      const kb = Math.round(blob.size / 1024);
+      toast(`已下載備份（${kb} KB）`);
     } catch (e) { toast(e.message); }
     download.disabled = false;
   });
