@@ -1511,7 +1511,7 @@ const T = {
     helpCenter: "幫助中心", supportServer: "客服伺服器", openTicket: "開啟客服工單",
     quickStart: "快速入門", useDash: "使用後台", cmdList: "指令一覽", faq: "常見問題",
     lang: "EN", langZh: "中文", langEn: "English",
-    alsoCmd: t("alsoCmd"),
+    alsoCmd: "也可以用指令：",
   },
   en: {
     features: "Features", help: "Help", searchPh: "Search docs & commands", login: "Log in", invite: "Invite bot",
@@ -1605,7 +1605,7 @@ const DOCS = [
     ]],
     ["engage", "抽獎與投票", "gift", [
       ["建立抽獎", "到後台「抽獎」頁選擇頻道、獎品、中獎人數與時間（可限定身分組），按「開始抽獎」。成員按訊息下的「參加」按鈕參加，再按一次退出。時間到會自動抽出中獎者並公告，也可以提前結束或重抽。"],
-      ["抽獎指令", "也可以用指令：, ["table", [["/giveaway start", "在目前頻道開始抽獎", "Start a giveaway in this channel"], ["/giveaway end", "提前結束並抽出中獎者", "End early and draw winners"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"]]]],
+      ["抽獎指令", "也可以用指令：", ["table", [["/giveaway start", "在目前頻道開始抽獎", "Start a giveaway in this channel"], ["/giveaway end", "提前結束並抽出中獎者", "End early and draw winners"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"]]]],
       ["建立投票", "到後台「投票」頁輸入題目與 2 到 10 個選項（一行一個），可設定結束時間與是否複選。成員按選項按鈕投票，再按一次取消，訊息會即時顯示票數與比例。"],
       ["投票指令", "", ["table", [["/poll create", "建立投票，選項用 | 分隔", "Create a poll, options separated by |"], ["/poll end", "提前結束投票", "End a poll early"]]]],
       ["查看目前狀態", "後台的「抽獎」與「投票」頁會顯示進行中與已結束的項目，每 10 秒自動更新；總覽頁也會顯示進行中的數量。"],
