@@ -108,20 +108,19 @@ async def build_snapshot_async(guild: discord.Guild, include_messages: bool = Tr
             try:
                 async for m in channel.history(limit=10, oldest_first=False):
                     embeds = []
-                    for e in m.embeds[:3]:
+                    for e in m.embeds[:1]:
                         embeds.append({
-                            "title": e.title,
-                            "description": e.description,
-                            "url": e.url,
+                            "title": (e.title or "")[:100],
+                            "description": (e.description or "")[:200],
                             "color": e.color.value if e.color else None,
                         })
                     msgs.append({
                         "id": m.id,
-                        "author": str(m.author),
+                        "author": str(m.author)[:80],
                         "author_id": m.author.id,
-                        "content": (m.content or "")[:2000],
+                        "content": (m.content or "")[:500],
                         "ts": int(m.created_at.timestamp()),
-                        "embeds": embeds,
+                        "embeds": embeds[:1],
                     })
             except discord.Forbidden:
                 item["messages_error"] = "無權限讀取訊息"
