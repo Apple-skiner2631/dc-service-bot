@@ -40,6 +40,11 @@ def home():
     return send_from_directory(os.path.join(app.root_path, "templates"), "index.html", max_age=0)
 
 
+@app.route("/health")
+def health():
+    return {"ok": True, "status": "up"}, 200
+
+
 def run():
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
 

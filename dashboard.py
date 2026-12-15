@@ -135,6 +135,10 @@ def register_dashboard(app, bot):
         channel = guild.get_channel(channel_id) if channel_id else None
         return channel.name if channel else None
 
+    @app.get("/health")
+    def health():
+        return jsonify(ok=True, status="up"), 200
+
     @app.get("/favicon.ico")
     def favicon():
         return send_from_directory(app.static_folder, "favicon.ico")
@@ -1019,9 +1023,29 @@ def register_dashboard(app, bot):
     def backup_create(guild_id):
         guild = bot.get_guild(int(guild_id))
         from cogs.admin import build_snapshot_async
+        from flask import Response
         data = run_on_bot(build_snapshot_async(guild, include_messages=True, include_bans=True), timeout=120)
+        raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        # 硬上限約 4MB，超過就去掉訊息再試
+        if len(raw) > 4 * 1024 * 1024:
+            for cat in data.get("categories") or []:
+                for ch in cat.get("channels") or []:
+                    ch["messages"] = []
+            for ch in data.get("uncategorized") or []:
+                ch["messages"] = []
+            data["messages_omitted"] = True
+            raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         audit(guild, "下載伺服器備份")
-        return jsonify(filename=f"SNAPSHOT_{guild.id}.json", data=data)
+        filename = f"SNAPSHOT_{guild.id}.json"
+        return Response(
+            raw,
+            mimetype="application/json",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "X-Backup-Filename": filename,
+                "X-Backup-Bytes": str(len(raw)),
+            },
+        )
 
     @app.post("/api/guilds/<guild_id>/backup_inspect")
     @guarded
