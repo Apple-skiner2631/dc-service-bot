@@ -111,8 +111,9 @@ mark{background:var(--accent);color:#fff;border-radius:3px;padding:0 2px}
 .pill2{background:color-mix(in srgb,var(--c) 30%,transparent);color:#fff;border-radius:4px;padding:1px 5px;font-weight:600}
 .roles2{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}.stack{flex:1;min-width:230px;display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 .role{background:color-mix(in srgb,var(--c) 22%,var(--card));border-left:4px solid var(--c);border-radius:6px;padding:8px 12px;font-size:14px}
-.dhero{display:flex;gap:16px;align-items:center;padding:20px 22px;border-radius:14px;margin-bottom:6px;background:linear-gradient(120deg,color-mix(in srgb,var(--pc) 32%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--pc) 40%,transparent)}.dhero h1{margin:0 0 2px}.dhero .ico,.dhero .ico.big{width:52px;height:52px;border-radius:14px;background:color-mix(in srgb,var(--pc) 28%,#1a1d25);color:var(--pc);display:grid;place-items:center;flex:none}.dhero .ico svg{opacity:1;stroke:currentColor;fill:none;width:26px;height:26px}
-.dhero .ico.big{box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 40%,transparent)}
+.dhero{display:flex;gap:16px;align-items:center;padding:20px 22px;border-radius:14px;margin-bottom:6px;background:linear-gradient(120deg,color-mix(in srgb,var(--pc) 32%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--pc) 40%,transparent)}.dhero h1{margin:0 0 2px}.dhero .ico,.dhero .ico.big{width:52px;height:52px;border-radius:14px;background:color-mix(in srgb,var(--pc) 28%,#1a1d25);color:var(--pc);display:grid;place-items:center;flex:none}.dhero .ico,.dhero .ico.big{width:52px;height:52px;border-radius:14px;display:grid!important;place-items:center;flex:none;color:var(--pc);background:color-mix(in srgb,var(--pc) 22%,#1a1d25);box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 35%,transparent)}
+.dhero .ico span{display:inline-flex!important;color:inherit;line-height:0}
+.dhero .ico svg{width:26px;height:26px;stroke:currentColor!important;fill:none!important;opacity:1}
 .ico.big{width:52px;height:52px;margin:0;background:var(--pc);color:#0f1115;border-radius:14px;flex:none}
 .doc h2{border-left:4px solid var(--pc,#5865f2);padding-left:10px}
 .dc .ico{background:color-mix(in srgb,var(--c) 25%,var(--card));color:var(--c)}
@@ -444,6 +445,16 @@ body.has-unsaved{padding-bottom:64px}
 .sched-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
 .sched-grid .cron-card{position:sticky;top:72px}
 @media(max-width:900px){.sched-grid{grid-template-columns:1fr}.sched-grid .cron-card{position:static}.copybar{padding:16px 20px 24px}}
+
+.langbtn{border:1px solid var(--line);background:#151922;color:#c9ceda;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer}
+.langbtn:hover{border-color:#3a4155;color:#fff}
+
+.langswitch{display:inline-flex;gap:4px;margin-left:14px;vertical-align:middle}
+.langopt{border:1px solid var(--line);background:transparent;color:#8b93a7;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
+.langopt:hover{color:#fff;border-color:#3a4155}
+.langopt.on{background:#1a2140;color:#c7d0ff;border-color:#3b4570}
+.copy-left{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.doc td.en{display:none}
 </style>
 </head>
 <body>
@@ -527,24 +538,24 @@ function landing() {
   const link = ([l, href]) => mk("a", { className: "fl", href, textContent: l, target: href.startsWith("http") ? "_blank" : "_self", rel: "noopener" });
   const slugs = ["welcome", "selfroles", "voice", "tickets", "security", "music"];
   const cols = [
-    ["功能", slugs.map(s => [ALL.find(p => p.slug === s).title, `#/docs/${s}`])],
-    ["資源", [["快速入門", "#/docs/start"], ["使用後台", "#/docs/dashboard"], ["指令一覽", "#/docs/commands"], ["常見問題", "#/docs/faq"]]],
-    ["客服", [["幫助中心", "#/help"], ["客服伺服器", SUPPORT_URL], ["開啟客服工單", SUPPORT_URL]]],
-    ["開始", [["用 Discord 登入", "/login"], ...(info.invite ? [["邀請機器人", info.invite]] : []), ["服務條款", "#/terms"], ["隱私權政策", "#/privacy"]]],
+    [t("colFeat"), slugs.map(s => [ALL.find(p => p.slug === s).title, `#/docs/${s}`])],
+    [t("colRes"), [[t("quickStart"), "#/docs/start"], [t("useDash"), "#/docs/dashboard"], [t("cmdList"), "#/docs/commands"], [t("faq"), "#/docs/faq"]]],
+    [t("colSup"), [[t("helpCenter"), "#/help"], [t("supportServer"), SUPPORT_URL], [t("openTicket"), SUPPORT_URL]]],
+    [t("colStart"), [[t("loginDiscord"), "/login"], ...(info.invite ? [[t("invite"), info.invite]] : []), [t("terms"), "/terms"], [t("privacy"), "/privacy"]]],
   ];
   const tuts = [["start", "快速入門", "從邀請機器人到第一次設定，五分鐘上手。"], ["welcome", "設定歡迎訊息", "自訂標題、內文，並自動分發身分組。"], ["tickets", "建立票務系統", "設定開票頻道與分類，開始接收工單。"]];
-  const invite = info.invite ? mk("a", { className: "btn ghost big", href: info.invite, textContent: "邀請到我的伺服器" }) : "";
+  const invite = info.invite ? mk("a", { className: "btn ghost big", href: info.invite, textContent: t("inviteServer") }) : "";
   const notice = info.configured ? "" : mk("p", { className: "small", style: "color:var(--bad)", textContent: "尚未設定 DISCORD_CLIENT_SECRET，請先到 Render 的環境變數設定。" });
   const trust = mk("div", { className: "trust" });
   fetch("/api/public").then(r => r.json()).then(d => { trust.replaceChildren("Server.cat 目前服務", mk("b", { textContent: d.guilds }), "個伺服器、", mk("b", { textContent: d.members.toLocaleString() }), "位成員"); }).catch(() => {});
   root.replaceChildren(mk("div", { className: "land" },
     mk("div", { className: "hero" }, heroBg(),
       mk("div", { className: "heroL" },
-        mk("div", { className: "eyebrow", textContent: "DISCORD 機器人控制台" }),
+        mk("div", { className: "eyebrow", textContent: t("eyebrow") }),
         mk("h1", { textContent: "Server.cat" }),
-        mk("p", { textContent: "票務、語音包廂、歡迎訊息與安全防護，一個機器人搞定。登入後就能在網頁上管理你的伺服器。" }),
-        mk("div", { className: "row" }, info.user ? mk("a", { className: "btn big", href: "#/servers", textContent: "我的伺服器" }) : mk("a", { className: "btn big", href: "/login", textContent: "用 Discord 登入" }), invite),
-        mk("p", { className: "mute small", textContent: "登入只會讀取你的帳號名稱與伺服器列表，看不到你的訊息或私訊。" }),
+        mk("p", { textContent: t("heroP") }),
+        mk("div", { className: "row" }, info.user ? mk("a", { className: "btn big", href: "#/servers", textContent: "我的伺服器" }) : mk("a", { className: "btn big", href: "/login", textContent: t("loginDiscord") }), invite),
+        mk("p", { className: "mute small", textContent: t("privacyNote") }),
         notice),
     ),
     trust,
@@ -556,12 +567,18 @@ function landing() {
     mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? "我的伺服器" : "用 Discord 登入" })),
     mk("footer", { className: "foot4" }, mk("div", {}, brand(), mk("p", { className: "mute small", textContent: "Server.cat 是一隻 Discord 管理機器人，附網頁後台。" })),
       ...cols.map(([t, links]) => mk("div", {}, mk("div", { className: "bold", textContent: t }), ...links.map(link)))),
-    mk("div", { className: "copybar" },
-      mk("span", { textContent: "© 2024–2026 Server.cat. 版權所有。" }),
+        mk("div", { className: "copybar" },
+      mk("div", { className: "copy-left" },
+        mk("span", { textContent: t("copyright") }),
+        mk("div", { className: "langswitch" },
+          mk("button", { type: "button", className: "langopt" + (LANG === "zh" ? " on" : ""), onclick: () => { localStorage.setItem("sc_lang", "zh"); location.reload(); }, textContent: t("langZh") }),
+          mk("button", { type: "button", className: "langopt" + (LANG === "en" ? " on" : ""), onclick: () => { localStorage.setItem("sc_lang", "en"); location.reload(); }, textContent: t("langEn") }),
+        ),
+      ),
       mk("span", {},
-        mk("a", { href: "#/terms", textContent: "服務條款" }),
+        mk("a", { href: "/terms?lang=" + LANG, textContent: t("terms") }),
         mk("span", { textContent: " · " }),
-        mk("a", { href: "#/privacy", textContent: "隱私權政策" }),
+        mk("a", { href: "/privacy?lang=" + LANG, textContent: t("privacy") }),
       ),
     )));
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
@@ -605,13 +622,17 @@ async function serversPage() {
   state.anim = false;
 }
 
-const PAGES = [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]];
+const PAGES_I18N = {
+  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
+  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
+};
+const PAGES = PAGES_I18N[LANG] || PAGES_I18N.zh;
 
 async function guildPage(id, page) {
   if (!cache) { try { cache = await api("/api/guilds"); } catch (e) { return; } }
   const g = cache.manage.find(x => x.id === id);
   if (!g) { location.hash = "#/servers"; return; }
-  const groups = PAGES.concat(info.dev ? [["開發者", [["system", "日誌與系統", "terminal"]]]] : []);
+  const groups = PAGES.concat(info.dev ? [[LANG==="en"?"Developer":"開發者", [["system", LANG==="en"?"Logs & system":"日誌與系統", "terminal"]]]] : []);
   if (!groups.some(gr => gr[1].some(p => p[0] === page))) page = "overview";
   let shell = root.firstElementChild;
   if (!shell || !shell.classList.contains("shell") || shell.dataset.guild !== id) {
@@ -1472,6 +1493,47 @@ function icon(name, size = 18) {
   return span;
 }
 
+
+const _savedLang = localStorage.getItem("sc_lang");
+const LANG = _savedLang === "en" || _savedLang === "zh"
+  ? _savedLang
+  : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
+const T = {
+  zh: {
+    features: "功能", help: "幫助", searchPh: "搜尋教學與指令", login: "登入", invite: "邀請機器人",
+    servers: "我的伺服器", logout: "登出",
+    eyebrow: "DISCORD 機器人控制台",
+    heroP: "票務、語音包廂、歡迎訊息與安全防護，一個機器人搞定。登入後就能在網頁上管理你的伺服器。",
+    loginDiscord: "用 Discord 登入", inviteServer: "邀請到我的伺服器",
+    privacyNote: "登入只會讀取你的帳號名稱與伺服器列表，看不到你的訊息或私訊。",
+    terms: "服務條款", privacy: "隱私權政策", copyright: "© 2024–2026 Server.cat. 版權所有。",
+    colFeat: "功能", colRes: "資源", colSup: "客服", colStart: "開始",
+    helpCenter: "幫助中心", supportServer: "客服伺服器", openTicket: "開啟客服工單",
+    quickStart: "快速入門", useDash: "使用後台", cmdList: "指令一覽", faq: "常見問題",
+    lang: "EN", langZh: "中文", langEn: "English",
+    alsoCmd: t("alsoCmd"),
+  },
+  en: {
+    features: "Features", help: "Help", searchPh: "Search docs & commands", login: "Log in", invite: "Invite bot",
+    servers: "My servers", logout: "Log out",
+    eyebrow: "DISCORD BOT DASHBOARD",
+    heroP: "Tickets, voice rooms, welcome messages and security — one bot. Manage everything from the web.",
+    loginDiscord: "Log in with Discord", inviteServer: "Invite to my server",
+    privacyNote: "Login only reads your name and server list — never messages or DMs.",
+    terms: "Terms of Service", privacy: "Privacy Policy", copyright: "© 2024–2026 Server.cat. All rights reserved.",
+    colFeat: "Features", colRes: "Resources", colSup: "Support", colStart: "Start",
+    helpCenter: "Help center", supportServer: "Support server", openTicket: "Open support ticket",
+    quickStart: "Quick start", useDash: "Dashboard", cmdList: "Commands", faq: "FAQ",
+    lang: "中文", langZh: "中文", langEn: "English",
+    alsoCmd: "You can also use commands:",
+  }
+};
+function t(k) { return (T[LANG] && T[LANG][k]) || (T.zh[k]) || k; }
+function toggleLang() {
+  localStorage.setItem("sc_lang", LANG === "zh" ? "en" : "zh");
+  location.reload();
+}
+
 const DOCS = [
   ["開始使用", [
     ["start", "快速入門", "rocket", [
@@ -1543,7 +1605,7 @@ const DOCS = [
     ]],
     ["engage", "抽獎與投票", "gift", [
       ["建立抽獎", "到後台「抽獎」頁選擇頻道、獎品、中獎人數與時間（可限定身分組），按「開始抽獎」。成員按訊息下的「參加」按鈕參加，再按一次退出。時間到會自動抽出中獎者並公告，也可以提前結束或重抽。"],
-      ["抽獎指令", "也可以用指令：", ["table", [["/giveaway start", "在目前頻道開始抽獎", "Start a giveaway in this channel"], ["/giveaway end", "提前結束並抽出中獎者", "End early and draw winners"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"]]]],
+      ["抽獎指令", "也可以用指令：, ["table", [["/giveaway start", "在目前頻道開始抽獎", "Start a giveaway in this channel"], ["/giveaway end", "提前結束並抽出中獎者", "End early and draw winners"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"]]]],
       ["建立投票", "到後台「投票」頁輸入題目與 2 到 10 個選項（一行一個），可設定結束時間與是否複選。成員按選項按鈕投票，再按一次取消，訊息會即時顯示票數與比例。"],
       ["投票指令", "", ["table", [["/poll create", "建立投票，選項用 | 分隔", "Create a poll, options separated by |"], ["/poll end", "提前結束投票", "End a poll early"]]]],
       ["查看目前狀態", "後台的「抽獎」與「投票」頁會顯示進行中與已結束的項目，每 10 秒自動更新；總覽頁也會顯示進行中的數量。"],
@@ -1578,6 +1640,8 @@ const DOCS = [
   ]],
 ];
 
+
+const DOCS_TITLE_EN = { start:"Quick start", dashboard:"Dashboard", welcome:"Welcome messages", selfroles:"Self roles", voice:"Voice rooms", tickets:"Tickets", security:"Trap & punishment", music:"Music & TTS", engage:"Giveaways & polls", commands:"Commands", faq:"FAQ", schedule:"Scheduling" };
 const PAGE_COLOR = { schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
 const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽，中英對照 / Bilingual command list.", faq: "遇到問題先看這裡。" };
 const colored = p => { const i = icon(p.icon); i.style.color = PAGE_COLOR[p.slug]; return i; };
@@ -1644,7 +1708,11 @@ function block(b) {
   if (t === "embed") return embedMock();
   if (t === "panel") return panelMock();
   if (t === "roles") return rolesMock();
-  if (t === "table") return mk("table", {}, mk("tbody", {}, ...v.map(([a, c, e]) => mk("tr", {}, mk("td", {}, mk("code", { textContent: a })), mk("td", { textContent: c }), ...(e ? [mk("td", { className: "en", textContent: e })] : [])))));
+  if (t === "table") return mk("table", {}, mk("tbody", {}, ...v.map(row => {
+    const a = row[0], zh = row[1], en = row[2];
+    const desc = LANG === "en" ? (en || zh) : zh;
+    return mk("tr", {}, mk("td", {}, mk("code", { textContent: a })), mk("td", { textContent: desc }));
+  })));
   return mk("div", { className: "g3" }, ...v.map(([slug, desc]) => {
     const p = ALL.find(x => x.slug === slug);
     return mk("a", { className: "card dc", href: `#/docs/${slug}`, style: `--c:${PAGE_COLOR[slug]}` }, mk("div", { className: "ico" }, icon(p.icon)), mk("div", { className: "bold", textContent: p.title }), mk("div", { className: "mute small", textContent: desc }));
@@ -1655,12 +1723,13 @@ function docsPage(hash) {
   const m = hash.match(/^#\/docs\/?([\w-]*)\/?([\w-]*)/);
   const page = ALL.find(p => p.slug === (m && m[1])) || ALL[0];
   const side = mk("nav", { className: "side" }, ...DOCS.flatMap(([group, pages]) => [mk("div", { className: "nh", textContent: group }),
-    ...pages.map(([slug, title, ic]) => mk("a", { className: "nav" + (slug === page.slug ? " on" : ""), href: `#/docs/${slug}` }, colored({ slug, icon: ic }), title))]));
+    ...pages.map(([slug, title, ic]) => mk("a", { className: "nav" + (slug === page.slug ? " on" : ""), href: `#/docs/${slug}` }, colored({ slug, icon: ic }), (LANG==="en" && DOCS_TITLE_EN[slug]) ? DOCS_TITLE_EN[slug] : title))]));
   const icoWrap = mk("div", { className: "ico big" });
-  const icoEl = icon(page.icon, 26);
-  icoEl.style.color = PAGE_COLOR[page.slug] || "var(--accent)";
+  icoWrap.style.color = PAGE_COLOR[page.slug] || "#5865f2";
+  const icoEl = icon(page.icon || "book", 26);
+  icoEl.style.color = PAGE_COLOR[page.slug] || "#5865f2";
   icoWrap.append(icoEl);
-  const article = mk("article", { className: "doc", style: `--pc:${PAGE_COLOR[page.slug]}` }, mk("div", { className: "dhero" }, icoWrap, mk("div", {}, mk("h1", { textContent: page.title }), mk("div", { className: "mute", textContent: PAGE_DESC[page.slug] }))),
+  const article = mk("article", { className: "doc", style: `--pc:${PAGE_COLOR[page.slug] || "#5865f2"}` }, mk("div", { className: "dhero" }, icoWrap, mk("div", {}, mk("h1", { textContent: (LANG==="en" && DOCS_TITLE_EN[page.slug]) ? DOCS_TITLE_EN[page.slug] : page.title }), mk("div", { className: "mute", textContent: PAGE_DESC[page.slug] || "" }))),
     ...page.sections.flatMap((s, i) => [mk("h2", { id: "sec-s" + i, textContent: s[0] }), ...s.slice(1).map(block)]));
   const toc = mk("aside", { className: "toc" }, mk("div", { className: "nh", style: "padding:0", textContent: "本頁目錄" }),
     ...page.sections.map((s, i) => mk("a", { href: `#/docs/${page.slug}/s${i}`, textContent: s[0] })));
@@ -1698,7 +1767,7 @@ function renderNav() {
   const u = info.user;
   let q = "";
   try { q = decodeURIComponent((location.hash.match(/^#\/search\/(.*)/) || [])[1] || ""); } catch (e) {}
-  const input = mk("input", { id: "q", placeholder: "搜尋教學與指令", value: q });
+  const input = mk("input", { id: "q", placeholder: t("searchPh"), value: q });
   input.setAttribute("aria-label", "全站搜尋");
   input.onkeydown = e => {
     if (e.key === "Enter" && input.value.trim()) { location.hash = "#/search/" + encodeURIComponent(input.value.trim()); input.blur(); }
@@ -1706,7 +1775,7 @@ function renderNav() {
   };
   const url = u && u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : null;
   const right = u ? [mk("a", { className: "btn sm", href: "#/servers", textContent: "我的伺服器" }), avatar(u.name, url, 30, true), u.name, btn("登出", "ghost sm", logout)]
-    : [info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: "邀請機器人" }) : "", mk("a", { className: "btn sm", href: "/login", textContent: "登入" })];
+    : [info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: t("invite") }) : "", mk("a", { className: "btn sm", href: "/login", textContent: t("login") })];
   const dd = (label, items) => {
     const wrap = mk("div", { className: "dd" });
     const btn = mk("button", { className: "ddb", type: "button", textContent: label + " ▾" });
@@ -1727,16 +1796,16 @@ function renderNav() {
     return wrap;
   };
   const featIcons = { welcome: "smile", selfroles: "tag", voice: "mic", tickets: "ticket", security: "shield", music: "music" };
-  const feats = [["全部功能", "#/features", "layout"], ...["welcome", "selfroles", "voice", "tickets", "security", "music"].map(s => [ALL.find(p => p.slug === s).title, `#/docs/${s}`, featIcons[s] || "layout"])];
+  const feats = [[LANG==="en"?"All features":"全部功能", "#/features", "layout"], ...["welcome", "selfroles", "voice", "tickets", "security", "music"].map(s => [ALL.find(p => p.slug === s).title, `#/docs/${s}`, featIcons[s] || "layout"])];
   const nav = $("nav");
   nav.classList.remove("open");
   const mbtn = mk("button", { className: "mbtn", textContent: "☰", onclick: () => nav.classList.toggle("open") });
   mbtn.setAttribute("aria-label", "選單");
-  const minput = mk("input", { placeholder: "搜尋教學與指令", onkeydown: e => { if (e.key === "Enter" && e.target.value.trim()) location.hash = "#/search/" + encodeURIComponent(e.target.value.trim()); } });
+  const minput = mk("input", { placeholder: t("searchPh"), onkeydown: e => { if (e.key === "Enter" && e.target.value.trim()) location.hash = "#/search/" + encodeURIComponent(e.target.value.trim()); } });
   minput.setAttribute("aria-label", "全站搜尋");
   const mlinks = [
     ["首頁", "#/", "home"],
-    ["全部功能", "#/features", "layout"],
+    [LANG==="en"?"All features":"全部功能", "#/features", "layout"],
     ["幫助中心", "#/help", "help"],
     ["快速入門", "#/docs/start", "book"],
     ["指令一覽", "#/docs/commands", "list"],
@@ -1751,9 +1820,9 @@ function renderNav() {
       return a;
     }),
     u ? btn("登出", "ghost sm", logout) : "");
-  $("nav").replaceChildren(brand(), dd("功能", feats),
-    dd("幫助", [["幫助中心", "#/help", "help"], ["快速入門", "#/docs/start", "book"], ["使用後台", "#/docs/dashboard", "sliders"], ["指令一覽", "#/docs/commands", "list"], ["常見問題", "#/docs/faq", "help"], ["客服伺服器", SUPPORT_URL, "users"]]),
-    mk("div", { className: "grow" }), mk("div", { className: "sbox" }, icon("search", 16), input, mk("kbd", { textContent: "Ctrl K" })), mk("div", { className: "who" }, ...right), mbtn, mpanel);
+  $("nav").replaceChildren(brand(), dd(t("features"), feats),
+    dd(t("help"), [[t("helpCenter"), "#/help", "help"], [t("quickStart"), "#/docs/start", "book"], [t("useDash"), "#/docs/dashboard", "sliders"], [t("cmdList"), "#/docs/commands", "list"], [t("faq"), "#/docs/faq", "help"], [t("supportServer"), SUPPORT_URL, "users"]]),
+    mk("div", { className: "grow" }), mk("button", { className: "langbtn", type: "button", onclick: toggleLang, textContent: t("lang"), title: "Language" }), mk("div", { className: "sbox" }, icon("search", 16), input, mk("kbd", { textContent: "Ctrl K" })), mk("div", { className: "who" }, ...right), mbtn, mpanel);
 }
 document.addEventListener("click", () => document.querySelectorAll("#nav .dd.open").forEach(el => el.classList.remove("open"))); // nav-dd-close
 document.addEventListener("keydown", e => {
@@ -1772,7 +1841,7 @@ const FSECTIONS = [
 function fsections() {
   return FSECTIONS.map(([slug, title, desc, vis], i) => mk("section", { className: "fsec" + (i % 2 ? " rev" : ""), style: `--pc:${PAGE_COLOR[slug]}` },
       mk("div", { className: "ftext" }, mk("span", { className: "ftag", textContent: ALL.find(p => p.slug === slug).title }), mk("h2", { textContent: title }), mk("p", { textContent: desc }),
-        mk("div", { className: "row" }, info.invite ? mk("a", { className: "btn", href: info.invite, textContent: "邀請機器人" }) : "", mk("a", { className: "btn ghost", href: `#/docs/${slug}`, textContent: "了解更多" }))),
+        mk("div", { className: "row" }, info.invite ? mk("a", { className: "btn", href: info.invite, textContent: t("invite") }) : "", mk("a", { className: "btn ghost", href: `#/docs/${slug}`, textContent: "了解更多" }))),
       mk("div", { className: "fvis" }, block(vis))));
 }
 
@@ -1788,9 +1857,9 @@ function revealAll() {
 function featuresPage() {
   const more = [["music", "音樂與朗讀", "貼網址播放音樂，或把文字轉成語音朗讀。"], ["dashboard", "網頁後台", "用 Discord 登入，在瀏覽器裡管理所有設定。"], ["commands", "管理指令", "處罰、身分組、清理訊息、備份等管理指令。"]];
   root.replaceChildren(mk("div", { className: "land" },
-    mk("div", { className: "fhead" }, mk("div", { className: "eyebrow", textContent: "功能" }), mk("h1", { textContent: "你的伺服器需要的，都在這裡" }),
+    mk("div", { className: "fhead" }, mk("div", { className: "eyebrow", textContent: t("features") }), mk("h1", { textContent: "你的伺服器需要的，都在這裡" }),
       mk("p", { textContent: "歡迎訊息、身分組領取、語音包廂、票務與陷阱防護，加上好用的網頁後台。" }),
-      mk("div", { className: "row", style: "justify-content:center" }, info.invite ? mk("a", { className: "btn big", href: info.invite, textContent: "邀請機器人" }) : "", mk("a", { className: "btn ghost big", href: "#/help", textContent: "怎麼使用" }))),
+      mk("div", { className: "row", style: "justify-content:center" }, info.invite ? mk("a", { className: "btn big", href: info.invite, textContent: t("invite") }) : "", mk("a", { className: "btn ghost big", href: "#/help", textContent: "怎麼使用" }))),
     ...fsections(),
     mk("section", { className: "sec" }, mk("h2", { className: "c", textContent: "還有更多" }),
       mk("div", { className: "g3", style: "margin-top:20px" }, ...more.map(([slug, t, d]) => mk("a", { className: "card dc", href: `#/docs/${slug}`, style: `--c:${PAGE_COLOR[slug]}` },
@@ -1828,8 +1897,8 @@ function legalPage(kind) {
   ];
   const body = isTerms ? termsBody : privacyBody;
   const other = isTerms
-    ? mk("p", {}, "另請閱讀我們的 ", mk("a", { href: "#/privacy", textContent: "隱私權政策" }), "。")
-    : mk("p", {}, "另請閱讀我們的 ", mk("a", { href: "#/terms", textContent: "服務條款" }), "。");
+    ? mk("p", {}, "另請閱讀我們的 ", mk("a", { href: "/privacy", textContent: t("privacy") }), "。")
+    : mk("p", {}, "另請閱讀我們的 ", mk("a", { href: "/terms", textContent: t("terms") }), "。");
   root.replaceChildren(
     mk("div", { className: "legal" },
       mk("a", { className: "mute small", href: "#/", textContent: "← 回到首頁" }),
