@@ -15,21 +15,135 @@ MAX_BACKUP_ROLES = 250
 MAX_BACKUP_CHANNELS = 500
 
 
+def _role_payload(r: discord.Role) -> dict:
+    return {
+        "name": r.name,
+        "color": r.color.value,
+        "perms": r.permissions.value,
+        "hoist": r.hoist,
+        "mentionable": r.mentionable,
+        "position": r.position,
+    }
+
+
+def _overwrites_payload(channel) -> list:
+    rows = []
+    try:
+        for target, ow in channel.overwrites.items():
+            allow, deny = ow.pair()
+            rows.append({
+                "type": "role" if isinstance(target, discord.Role) else "member",
+                "id": target.id,
+                "name": getattr(target, "name", str(target.id)),
+                "allow": allow.value,
+                "deny": deny.value,
+            })
+    except Exception:
+        pass
+    return rows
+
+
+def _channel_payload(ch) -> dict:
+    item = {
+        "name": ch.name,
+        "type": str(ch.type),
+        "topic": getattr(ch, "topic", None) or "",
+        "nsfw": bool(getattr(ch, "nsfw", False)),
+        "slowmode": int(getattr(ch, "slowmode_delay", 0) or 0),
+        "bitrate": int(getattr(ch, "bitrate", 0) or 0),
+        "user_limit": int(getattr(ch, "user_limit", 0) or 0),
+        "overwrites": _overwrites_payload(ch),
+        "messages": [],
+    }
+    return item
+
+
 def build_snapshot(guild: discord.Guild) -> dict:
+    """同步精簡備份（相容舊呼叫）。完整版請用 build_snapshot_async。"""
     roles = [
-        {"name": r.name, "color": r.color.value, "perms": r.permissions.value}
+        _role_payload(r)
         for r in sorted(guild.roles, key=lambda x: x.position)
         if not r.managed and not r.is_default()
     ]
-    data = {"server": guild.name, "roles": roles, "categories": [], "uncategorized": []}
+    data = {
+        "version": 2,
+        "server": guild.name,
+        "server_id": guild.id,
+        "roles": roles,
+        "categories": [],
+        "uncategorized": [],
+        "bans": [],
+    }
     for cat in guild.categories:
         data["categories"].append({
             "name": cat.name,
-            "channels": [{"name": ch.name, "type": str(ch.type)} for ch in cat.channels],
+            "overwrites": _overwrites_payload(cat),
+            "channels": [_channel_payload(ch) for ch in cat.channels],
         })
     for ch in guild.channels:
         if ch.category is None and not isinstance(ch, discord.CategoryChannel):
-            data["uncategorized"].append({"name": ch.name, "type": str(ch.type)})
+            data["uncategorized"].append(_channel_payload(ch))
+    return data
+
+
+async def build_snapshot_async(guild: discord.Guild, include_messages: bool = True, include_bans: bool = True) -> dict:
+    data = build_snapshot(guild)
+    if include_bans:
+        bans = []
+        try:
+            async for entry in guild.bans(limit=500):
+                bans.append({
+                    "id": entry.user.id,
+                    "name": entry.user.name,
+                    "reason": entry.reason or "",
+                })
+        except discord.Forbidden:
+            data["bans_error"] = "無權限讀取封鎖名單"
+        data["bans"] = bans
+    if include_messages:
+        async def fill_messages(item, channel):
+            if not isinstance(channel, discord.TextChannel):
+                return
+            msgs = []
+            try:
+                async for m in channel.history(limit=10, oldest_first=False):
+                    embeds = []
+                    for e in m.embeds[:3]:
+                        embeds.append({
+                            "title": e.title,
+                            "description": e.description,
+                            "url": e.url,
+                            "color": e.color.value if e.color else None,
+                        })
+                    msgs.append({
+                        "id": m.id,
+                        "author": str(m.author),
+                        "author_id": m.author.id,
+                        "content": (m.content or "")[:2000],
+                        "ts": int(m.created_at.timestamp()),
+                        "embeds": embeds,
+                    })
+            except discord.Forbidden:
+                item["messages_error"] = "無權限讀取訊息"
+            except Exception as e:
+                item["messages_error"] = str(e)[:120]
+            item["messages"] = list(reversed(msgs))
+
+        for cat in data["categories"]:
+            live_cat = discord.utils.get(guild.categories, name=cat["name"])
+            if not live_cat:
+                continue
+            for item in cat["channels"]:
+                ch = discord.utils.get(live_cat.channels, name=item["name"])
+                if ch:
+                    await fill_messages(item, ch)
+        for item in data["uncategorized"]:
+            ch = discord.utils.find(
+                lambda c: c.name == item["name"] and c.category is None and not isinstance(c, discord.CategoryChannel),
+                guild.channels,
+            )
+            if ch:
+                await fill_messages(item, ch)
     return data
 
 
@@ -72,13 +186,60 @@ def snapshot_total(data: dict) -> int:
     return len(data.get("roles", [])) + len(data.get("categories", [])) + chans
 
 
+def _resolve_overwrites(guild: discord.Guild, rows: list):
+    overwrites = {}
+    for row in rows or []:
+        target = None
+        if row.get("type") == "role":
+            target = discord.utils.get(guild.roles, name=row.get("name")) or guild.get_role(int(row["id"])) if str(row.get("id","")).isdigit() else None
+        else:
+            target = guild.get_member(int(row["id"])) if str(row.get("id","")).isdigit() else None
+        if not target:
+            continue
+        try:
+            overwrites[target] = discord.PermissionOverwrite.from_pair(
+                discord.Permissions(row.get("allow") or 0),
+                discord.Permissions(row.get("deny") or 0),
+            )
+        except Exception:
+            continue
+    return overwrites
+
+
 async def create_snapshot_channel(guild: discord.Guild, item: dict, category=None):
     name = item["name"].strip()[:100]
     kind = str(item.get("type", "text"))
+    ow = _resolve_overwrites(guild, item.get("overwrites") or [])
+    kwargs = {"category": category}
+    if ow:
+        kwargs["overwrites"] = ow
     if "voice" in kind:
-        await guild.create_voice_channel(name, category=category)
+        if item.get("bitrate"):
+            kwargs["bitrate"] = max(8000, min(int(item["bitrate"]), guild.bitrate_limit))
+        if item.get("user_limit"):
+            kwargs["user_limit"] = max(0, min(int(item["user_limit"]), 99))
+        ch = await guild.create_voice_channel(name, **kwargs)
     else:
-        await guild.create_text_channel(name, category=category)
+        if item.get("topic"):
+            kwargs["topic"] = str(item["topic"])[:1024]
+        if item.get("nsfw"):
+            kwargs["nsfw"] = True
+        if item.get("slowmode"):
+            kwargs["slowmode_delay"] = max(0, min(int(item["slowmode"]), 21600))
+        ch = await guild.create_text_channel(name, **kwargs)
+        # 還原最後訊息（只新增，機器人代發）
+        for msg in item.get("messages") or []:
+            content = (msg.get("content") or "").strip()
+            if not content and not msg.get("embeds"):
+                continue
+            body = content[:1900] if content else ""
+            if msg.get("author"):
+                body = (f"**{msg['author']}：**\n{body}" if body else f"**{msg['author']}**")
+            try:
+                await ch.send(body[:2000] or "（原訊息無文字）", allowed_mentions=discord.AllowedMentions.none())
+            except discord.HTTPException:
+                break
+    return ch
 
 
 async def apply_snapshot(guild: discord.Guild, data: dict, progress: dict = None) -> dict:
@@ -97,6 +258,8 @@ async def apply_snapshot(guild: discord.Guild, data: dict, progress: dict = None
                     name=name,
                     color=discord.Color(r_data.get("color", 0)),
                     permissions=discord.Permissions(r_data.get("perms", 0)),
+                    hoist=bool(r_data.get("hoist")),
+                    mentionable=bool(r_data.get("mentionable")),
                 )
                 result["roles"] += 1
         except (discord.HTTPException, ValueError, TypeError) as e:
@@ -141,6 +304,30 @@ async def apply_snapshot(guild: discord.Guild, data: dict, progress: dict = None
                 result["failed"] += 1
                 logging.warning(f"還原頻道失敗 {ch_data.get('name')}: {e}")
             result["done"] += 1
+
+    # 封鎖名單（只補不存在的）
+    result.setdefault("bans", 0)
+    for ban in data.get("bans") or []:
+        try:
+            uid = int(ban.get("id") or 0)
+            if not uid:
+                continue
+            try:
+                await guild.fetch_ban(discord.Object(id=uid))
+                result["done"] += 1
+                continue
+            except discord.NotFound:
+                pass
+            except discord.Forbidden:
+                result["failed"] += 1
+                result["done"] += 1
+                continue
+            await guild.ban(discord.Object(id=uid), reason=(ban.get("reason") or "自備份還原")[:200], delete_message_seconds=0)
+            result["bans"] += 1
+        except Exception as e:
+            result["failed"] += 1
+            logging.warning("還原封鎖失敗 %s: %s", ban.get("id"), e)
+        result["done"] += 1
     return result
 
 
