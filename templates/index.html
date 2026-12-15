@@ -430,6 +430,19 @@ body.has-unsaved{padding-bottom:64px}
   line-height:42px!important;
 }
 .mpanel .sbox svg{width:16px!important;height:16px!important;flex:none}
+
+.legal{max-width:760px;margin:0 auto;padding:40px 24px 64px;line-height:1.75}
+.legal h1{font-size:32px;margin:0 0 8px}
+.legal h2{font-size:18px;margin:28px 0 10px;color:#e8eaf0}
+.legal p,.legal li{color:#aab1c2;font-size:15px}
+.legal ul{padding-left:1.2em;margin:8px 0}
+.legal a{color:var(--accent)}
+.copybar{max-width:1100px;margin:0 auto;padding:16px 48px 28px;border-top:1px solid var(--line);color:#6b7280;font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.copybar a{color:#8b93a7}
+.copybar a:hover{color:#fff}
+.sched-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+.sched-grid .cron-card{position:sticky;top:72px}
+@media(max-width:900px){.sched-grid{grid-template-columns:1fr}.sched-grid .cron-card{position:static}.copybar{padding:16px 20px 24px}}
 </style>
 </head>
 <body>
@@ -516,7 +529,7 @@ function landing() {
     ["功能", slugs.map(s => [ALL.find(p => p.slug === s).title, `#/docs/${s}`])],
     ["資源", [["快速入門", "#/docs/start"], ["使用後台", "#/docs/dashboard"], ["指令一覽", "#/docs/commands"], ["常見問題", "#/docs/faq"]]],
     ["客服", [["幫助中心", "#/help"], ["客服伺服器", SUPPORT_URL], ["開啟客服工單", SUPPORT_URL]]],
-    ["開始", [["用 Discord 登入", "/login"], ...(info.invite ? [["邀請機器人", info.invite]] : [])]],
+    ["開始", [["用 Discord 登入", "/login"], ...(info.invite ? [["邀請機器人", info.invite]] : []), ["服務條款", "#/terms"], ["隱私權政策", "#/privacy"]]],
   ];
   const tuts = [["start", "快速入門", "從邀請機器人到第一次設定，五分鐘上手。"], ["welcome", "設定歡迎訊息", "自訂標題、內文，並自動分發身分組。"], ["tickets", "建立票務系統", "設定開票頻道與分類，開始接收工單。"]];
   const invite = info.invite ? mk("a", { className: "btn ghost big", href: info.invite, textContent: "邀請到我的伺服器" }) : "";
@@ -541,7 +554,15 @@ function landing() {
       mk("div", { className: "center" }, mk("a", { className: "btn ghost", href: "#/docs/start", textContent: "了解更多" }))),
     mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? "我的伺服器" : "用 Discord 登入" })),
     mk("footer", { className: "foot4" }, mk("div", {}, brand(), mk("p", { className: "mute small", textContent: "Server.cat 是一隻 Discord 管理機器人，附網頁後台。" })),
-      ...cols.map(([t, links]) => mk("div", {}, mk("div", { className: "bold", textContent: t }), ...links.map(link))))));
+      ...cols.map(([t, links]) => mk("div", {}, mk("div", { className: "bold", textContent: t }), ...links.map(link)))),
+    mk("div", { className: "copybar" },
+      mk("span", { textContent: "© 2024–2026 Server.cat. 版權所有。" }),
+      mk("span", {},
+        mk("a", { href: "#/terms", textContent: "服務條款" }),
+        mk("span", { textContent: " · " }),
+        mk("a", { href: "#/privacy", textContent: "隱私權政策" }),
+      ),
+    )));
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
   root.querySelectorAll(".sec .card,.fsec").forEach((c, i) => { c.classList.add("reveal"); c.style.transitionDelay = `${(i % 3) * 80}ms`; io.observe(c); });
 }
@@ -1255,17 +1276,7 @@ async function schedule(id, box) {
     if (t === "backup") nodes.push(field("備份發送到", channel));
     if (t === "end_giveaway" || t === "end_poll") nodes.push(field("目標訊息 ID", targetId));
     if (t === "role") nodes.push(field("成員 ID", memberId), field("身分組 ID", roleId), field("動作", roleAct));
-    nodes.push(mk("div", { className: "card", style: "padding:14px 16px;background:#141820;border:1px solid var(--line);animation:fadeUp .35s ease both" },
-      mk("div", { className: "bold", style: "margin-bottom:8px", textContent: "Cron 格式（台北時間）" }),
-      mk("div", { className: "mute small", textContent: "五個欄位：分　時　日　月　週（0＝週日，1＝週一 … 6＝週六）" }),
-      mk("ul", { className: "lines", style: "margin-top:10px" },
-        mk("li", { textContent: "0 9 * * *　—　每天 09:00" }),
-        mk("li", { textContent: "0 */6 * * *　—　每 6 小時整點" }),
-        mk("li", { textContent: "30 18 * * 5　—　每週五 18:30" }),
-        mk("li", { textContent: "0 12 1 * *　—　每月 1 號 12:00" }),
-        mk("li", { textContent: "*/15 * * * *　—　每 15 分鐘" }),
-      )));
-    nodes.push(mk("div", { style: "animation:fadeUp .35s .05s ease both" }, btn("新增排程", "", async () => {
+    nodes.push(mk("div", { style: "margin-top:4px" }, btn("新增排程", "", async () => {
       const payload = {
         name: name.value.trim() || type.options[type.selectedIndex].text,
         type: type.value,
@@ -1295,7 +1306,21 @@ async function schedule(id, box) {
   syncFields();
   box.append(
     blocks(
-      blk("新增排程", "獨立功能頁。支援 Cron 與單次；失敗可發到指定頻道。", fields, { wide: true }),
+      mk("div", { className: "sched-grid" },
+        blk("新增排程", "支援 Cron 與單次；失敗可通知指定頻道。", fields),
+        mk("div", { className: "card cron-card", style: "padding:16px" },
+          mk("div", { className: "bold", style: "margin-bottom:6px", textContent: "Cron 格式（台北時間）" }),
+          mk("div", { className: "mute small", textContent: "五個欄位：分　時　日　月　週（0＝週日 … 6＝週六）" }),
+          mk("ul", { className: "lines", style: "margin-top:12px" },
+            mk("li", { textContent: "0 9 * * * — 每天 09:00" }),
+            mk("li", { textContent: "0 */6 * * * — 每 6 小時整點" }),
+            mk("li", { textContent: "30 18 * * 5 — 每週五 18:30" }),
+            mk("li", { textContent: "0 12 1 * * — 每月 1 號 12:00" }),
+            mk("li", { textContent: "*/15 * * * * — 每 15 分鐘" }),
+          ),
+          mk("div", { className: "mute small", style: "margin-top:14px;line-height:1.6", textContent: "提示：先用「單次時間」測一次，確認無誤再改成 Cron 重複。" }),
+        ),
+      ),
       blk("目前排程", "可暫停、立即執行或刪除。", list, { wide: true }),
     )
   );
@@ -1312,7 +1337,7 @@ async function backup(id, box) {
       if (res.status === 401) { info.user = null; route(); throw new Error("請重新登入"); }
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "下載失敗");
+        throw new Error(err.error || (`下載失敗 (${res.status})`));
       }
       const blob = await res.blob();
       if (blob.size > 8 * 1024 * 1024) throw new Error("備份檔過大，請稍後再試或減少頻道訊息");
@@ -1767,6 +1792,50 @@ function featuresPage() {
         mk("div", { className: "ico" }, icon(ALL.find(p => p.slug === slug).icon)), mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d }))))),
     ctaBand()));
   revealAll();
+}
+
+
+function legalPage(kind) {
+  const isTerms = kind === "terms";
+  const title = isTerms ? "服務條款" : "隱私權政策";
+  const updated = "最後更新：2026 年 12 月 15 日";
+  const termsBody = [
+    ["1. 接受條款", "使用 Server.cat（含 Discord 機器人與網頁控制台，以下合稱「本服務」）即表示你同意本服務條款。若不同意，請停止使用並將機器人移出你的伺服器。"],
+    ["2. 服務內容", "本服務提供 Discord 伺服器管理功能，包括但不限於：歡迎訊息、身分組領取、票務、語音包廂、抽獎與投票、音樂與朗讀、成員管理、備份與還原、排程等。功能可能隨版本更新增減。"],
+    ["3. 帳號與授權", "你需透過 Discord OAuth 登入網頁後台。僅伺服器擁有者、本服務開發者，以及被授權的操作人員可變更該伺服器設定。你應妥善管理授權，並對以你名義進行的操作負責。"],
+    ["4. 合理使用", "不得利用本服務從事違法、侵權、騷擾、濫發訊息、規避 Discord 條款或破壞他人伺服器之行為。我們得在合理判斷下限制、暫停或終止對特定伺服器或帳號的服務。"],
+    ["5. 資料與備份", "備份功能僅在你主動操作或設定排程時產生。還原採「只新增不覆蓋」原則，但仍可能因 Discord 權限、速率限制或資料不完整而失敗，請自行保留重要設定紀錄。"],
+    ["6. 第三方服務", "本服務依賴 Discord、雲端主機（例如 Render）等第三方。該等平台的中斷、政策變更或不提供服務，不在我們可完全控制的範圍。"],
+    ["7. 免責", "本服務按「現況」提供。在法律允許的最大範圍內，我們不保證無中斷、無錯誤，亦不對因使用或無法使用本服務所生之間接、附帶或衍生損害負責。"],
+    ["8. 變更", "我們得更新本條款，並於本頁公布更新日期。繼續使用即視為接受更新後條款。"],
+    ["9. 聯絡", "若有條款相關問題，請透過官方客服 Discord 伺服器或後台標示之客服管道聯絡。"],
+  ];
+  const privacyBody = [
+    ["1. 我們收集什麼", "經你授權後，本服務可能處理：Discord 使用者 ID 與顯示名稱、你可管理的伺服器列表、伺服器內與功能相關的頻道／身分組／設定資料、你在後台主動輸入的內容，以及為維運產生的操作紀錄與技術日誌。"],
+    ["2. 我們不收集什麼", "登入流程不會讀取你的 Discord 私訊內容作為登入條件。我們不會要求你的 Discord 密碼。"],
+    ["3. 如何使用資料", "資料僅用於提供與改善本服務、執行你設定的自動化（例如歡迎、排程、備份）、資安與濫用防治，以及依法律要求配合。"],
+    ["4. 儲存與保留", "設定資料會儲存在本服務配置的儲存空間（例如指定的 Discord 資料頻道或主機環境）。日誌可能短期保留供除錯。你可透過移除機器人、清除設定或聯絡我們請求停止處理。"],
+    ["5. 分享", "我們不會出售你的個人資料。僅在提供服務所必要時使用基礎設施供應商，或依法令／有權機關要求時提供。"],
+    ["6. 安全", "我們採取合理技術與管理措施保護資料，但無法保證任何網路傳輸或儲存方式百分之百安全。"],
+    ["7. 兒童", "本服務面向伺服器管理員，不針對兒童行銷。若你認為有未成年人資料被不當處理，請聯絡我們。"],
+    ["8. 你的權利", "你可要求查閱、更正與你相關之設定資料，或停止使用本服務。部分請求可能受 Discord 平台限制。"],
+    ["9. 變更與聯絡", "本政策更新時會在本頁顯示日期。隱私相關詢問請透過官方客服管道聯絡。"],
+  ];
+  const body = isTerms ? termsBody : privacyBody;
+  const other = isTerms
+    ? mk("p", {}, "另請閱讀我們的 ", mk("a", { href: "#/privacy", textContent: "隱私權政策" }), "。")
+    : mk("p", {}, "另請閱讀我們的 ", mk("a", { href: "#/terms", textContent: "服務條款" }), "。");
+  root.replaceChildren(
+    mk("div", { className: "legal" },
+      mk("a", { className: "mute small", href: "#/", textContent: "← 回到首頁" }),
+      mk("h1", { textContent: title }),
+      mk("p", { className: "mute small", textContent: updated }),
+      other,
+      ...body.flatMap(([h, p]) => [mk("h2", { textContent: h }), mk("p", { textContent: p })]),
+      mk("p", { className: "mute small", style: "margin-top:32px", textContent: "© 2024–2026 Server.cat. All rights reserved." }),
+    )
+  );
+  window.scrollTo(0, 0);
 }
 
 function helpPage() {
