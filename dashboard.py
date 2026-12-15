@@ -1018,7 +1018,8 @@ def register_dashboard(app, bot):
     @guarded
     def backup_create(guild_id):
         guild = bot.get_guild(int(guild_id))
-        data = build_snapshot(guild)
+        from cogs.admin import build_snapshot_async
+        data = run_on_bot(build_snapshot_async(guild, include_messages=True, include_bans=True), timeout=120)
         audit(guild, "下載伺服器備份")
         return jsonify(filename=f"SNAPSHOT_{guild.id}.json", data=data)
 
@@ -1364,3 +1365,146 @@ h1{{font-size:1.45rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}
             return jsonify(error=str(e)[:200]), 500
         audit(guild, f"解除 {member} 的禁言")
         return jsonify(ok=True)
+
+
+    # ----- 排程 -----
+    @app.get("/api/guilds/<guild_id>/schedules")
+    @guarded
+    def schedules_list(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        if not hasattr(bot, "schedules_db"):
+            bot.schedules_db = {}
+        jobs = list(bot.schedules_db.get(guild.id, []))
+        texts = [{"id": str(c.id), "name": c.name} for c in guild.text_channels if c.permissions_for(guild.me).send_messages]
+        return jsonify(jobs=jobs, texts=texts)
+
+    @app.post("/api/guilds/<guild_id>/schedules")
+    @guarded
+    def schedules_create(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        from cogs.schedule import validate_cron, next_cron_after, taipei_now, MAX_SCHEDULES_PER_GUILD, now_ts
+        import uuid
+        if not hasattr(bot, "schedules_db"):
+            bot.schedules_db = {}
+        jobs = bot.schedules_db.setdefault(guild.id, [])
+        if len(jobs) >= MAX_SCHEDULES_PER_GUILD:
+            return jsonify(error=f"每個伺服器最多 {MAX_SCHEDULES_PER_GUILD} 筆排程"), 400
+        kind = str(data.get("type") or "")
+        if kind not in ("message", "end_giveaway", "end_poll", "backup", "role"):
+            return jsonify(error="不支援的排程類型"), 400
+        job = {
+            "id": uuid.uuid4().hex[:12],
+            "name": str(data.get("name") or kind)[:80],
+            "type": kind,
+            "enabled": True,
+            "created_at": now_ts(),
+            "notify_channel": str(data.get("notify_channel") or "") or None,
+            "logs": [],
+        }
+        once = bool(data.get("once"))
+        job["once"] = once
+        if once:
+            try:
+                run_at = int(data.get("run_at") or 0)
+            except (TypeError, ValueError):
+                return jsonify(error="請提供 run_at 時間戳"), 400
+            if run_at < now_ts() - 60:
+                return jsonify(error="執行時間已過"), 400
+            job["run_at"] = run_at
+            job["next_run"] = run_at
+            job["cron"] = None
+        else:
+            try:
+                job["cron"] = validate_cron(str(data.get("cron") or ""))
+            except ValueError as e:
+                return jsonify(error=str(e)), 400
+            job["run_at"] = None
+            job["next_run"] = next_cron_after(job["cron"])
+        if kind == "message":
+            job["channel_id"] = str(data.get("channel_id") or "")
+            job["content"] = str(data.get("content") or "")[:2000]
+            if not job["channel_id"] or not job["content"].strip():
+                return jsonify(error="請填寫頻道與訊息內容"), 400
+        elif kind in ("end_giveaway", "end_poll"):
+            job["target_id"] = str(data.get("target_id") or "")
+            if not job["target_id"]:
+                return jsonify(error="請指定目標訊息 ID"), 400
+        elif kind == "backup":
+            job["channel_id"] = str(data.get("channel_id") or "")
+            if not job["channel_id"]:
+                return jsonify(error="請選擇備份要發送到的頻道"), 400
+        elif kind == "role":
+            job["member_id"] = str(data.get("member_id") or "")
+            job["role_id"] = str(data.get("role_id") or "")
+            job["role_action"] = "remove" if data.get("role_action") == "remove" else "add"
+            if not job["member_id"] or not job["role_id"]:
+                return jsonify(error="請指定成員與身分組"), 400
+        jobs.append(job)
+        run_on_bot(bot.save_state())
+        audit(guild, f"新增排程：{job['name']}")
+        return jsonify(ok=True, job=job)
+
+    @app.patch("/api/guilds/<guild_id>/schedules/<job_id>")
+    @guarded
+    def schedules_patch(guild_id, job_id):
+        guild = bot.get_guild(int(guild_id))
+        data = request.get_json(silent=True) or {}
+        jobs = getattr(bot, "schedules_db", {}).get(int(guild_id), [])
+        job = next((j for j in jobs if j.get("id") == job_id), None)
+        if not job:
+            return jsonify(error="找不到排程"), 404
+        if "enabled" in data:
+            job["enabled"] = bool(data["enabled"])
+        if "notify_channel" in data:
+            job["notify_channel"] = str(data.get("notify_channel") or "") or None
+        if "name" in data:
+            job["name"] = str(data["name"])[:80]
+        if "cron" in data and data["cron"]:
+            from cogs.schedule import validate_cron, next_cron_after
+            try:
+                job["cron"] = validate_cron(str(data["cron"]))
+                job["once"] = False
+                job["next_run"] = next_cron_after(job["cron"])
+            except ValueError as e:
+                return jsonify(error=str(e)), 400
+        run_on_bot(bot.save_state())
+        return jsonify(ok=True, job=job)
+
+    @app.delete("/api/guilds/<guild_id>/schedules/<job_id>")
+    @guarded
+    def schedules_delete(guild_id, job_id):
+        guild = bot.get_guild(int(guild_id))
+        jobs = getattr(bot, "schedules_db", {}).get(int(guild_id), [])
+        keep = [j for j in jobs if j.get("id") != job_id]
+        if len(keep) == len(jobs):
+            return jsonify(error="找不到排程"), 404
+        bot.schedules_db[int(guild_id)] = keep
+        run_on_bot(bot.save_state())
+        if guild:
+            audit(guild, f"刪除排程 {job_id}")
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/schedules/<job_id>/run")
+    @guarded
+    def schedules_run_now(guild_id, job_id):
+        guild = bot.get_guild(int(guild_id))
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        cog = bot.get_cog("ScheduleCog")
+        job = None
+        for j in getattr(bot, "schedules_db", {}).get(guild.id, []):
+            if j.get("id") == job_id:
+                job = j
+                break
+        if not job or not cog:
+            return jsonify(error="找不到排程或模組"), 404
+        try:
+            run_on_bot(cog.run_job(guild, job), timeout=120)
+        except Exception as e:
+            return jsonify(error=str(e)[:200]), 500
+        return jsonify(ok=True, job=job)
