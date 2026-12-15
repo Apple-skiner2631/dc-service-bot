@@ -18,7 +18,7 @@ import psutil
 
 print("BOOT 2: 標準函式庫匯入完成", flush=True)
 
-from flask import Flask, send_from_directory
+from flask import Flask, send_from_directory, request
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -43,6 +43,45 @@ def home():
 @app.route("/health")
 def health():
     return {"ok": True, "status": "up"}, 200
+
+
+@app.route("/terms")
+@app.route("/privacy")
+def legal_static():
+    kind = "terms" if request.path.rstrip("/").endswith("terms") else "privacy"
+    title = "服務條款" if kind == "terms" else "隱私權政策"
+    body_terms = """
+    <h2>1. 接受條款</h2><p>使用 Server.cat（含 Discord 機器人與網頁控制台）即表示你同意本服務條款。</p>
+    <h2>2. 服務內容</h2><p>提供歡迎訊息、身分組、票務、語音包廂、抽獎投票、音樂、備份、排程等伺服器管理功能。</p>
+    <h2>3. 帳號與授權</h2><p>需透過 Discord OAuth 登入。僅擁有者、開發者與被授權者可變更設定。</p>
+    <h2>4. 合理使用</h2><p>不得用於違法、騷擾、濫發或違反 Discord 條款之行為。</p>
+    <h2>5. 免責</h2><p>本服務按現況提供；在法律允許範圍內不對間接損害負責。</p>
+    <h2>6. 聯絡</h2><p>請透過官方客服 Discord 伺服器聯絡。</p>
+    """
+    body_privacy = """
+    <h2>1. 收集的資料</h2><p>Discord 使用者 ID、顯示名稱、可管理伺服器列表、與功能相關的設定與操作紀錄。</p>
+    <h2>2. 不收集</h2><p>不會以登入為由讀取私訊，也不要求 Discord 密碼。</p>
+    <h2>3. 用途</h2><p>僅用於提供服務、執行自動化、維運與防濫用。</p>
+    <h2>4. 分享</h2><p>不出售個人資料；僅在必要時使用基礎設施或依法提供。</p>
+    <h2>5. 聯絡</h2><p>隱私相關問題請透過官方客服管道提出。</p>
+    """
+    content = body_terms if kind == "terms" else body_privacy
+    return f"""<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{title} · Server.cat</title>
+<style>
+body{{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#e8eaf0;line-height:1.7}}
+main{{max-width:720px;margin:0 auto;padding:40px 20px 64px}}
+a{{color:#8b9cff}} h1{{font-size:28px}} h2{{font-size:17px;margin-top:28px}} p{{color:#aab1c2}}
+.muted{{color:#6b7280;font-size:13px}}
+</style></head><body><main>
+<p class="muted"><a href="/">← Server.cat</a></p>
+<h1>{title}</h1>
+<p class="muted">最後更新：2026-12-15</p>
+{content}
+<p class="muted">© 2024–2026 Server.cat. 版權所有。</p>
+</main></body></html>"""
 
 
 def run():
