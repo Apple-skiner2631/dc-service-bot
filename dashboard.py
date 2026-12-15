@@ -135,10 +135,6 @@ def register_dashboard(app, bot):
         channel = guild.get_channel(channel_id) if channel_id else None
         return channel.name if channel else None
 
-    @app.get("/health")
-    def health():
-        return jsonify(ok=True, status="up"), 200
-
     @app.get("/favicon.ico")
     def favicon():
         return send_from_directory(app.static_folder, "favicon.ico")
