@@ -1160,13 +1160,13 @@ def register_dashboard(app, bot):
     # ---------- 公開頁面（抽獎 / 投票，不需登入） ----------
     def _public_html(title, body_html, theme="giveaway"):
         if theme == "poll":
-            bg = "linear-gradient(160deg,#0c1220 0%,#121a2e 45%,#0f1a18 100%)"
+            bg = "radial-gradient(ellipse 90% 60% at 80% -10%,rgba(34,197,94,.18),transparent 55%),radial-gradient(ellipse 70% 50% at 10% 100%,rgba(56,189,248,.12),transparent 50%),linear-gradient(165deg,#0b1220 0%,#101a2c 50%,#0c1618 100%)"
             accent = "#22c55e"
-            card = "#141c2a"
+            card = "rgba(18,26,40,.88)"
         else:
-            bg = "linear-gradient(160deg,#120f1a 0%,#1a1428 50%,#0f1117 100%)"
-            accent = "#5865f2"
-            card = "#1a1d27"
+            bg = "radial-gradient(ellipse 90% 55% at 85% -5%,rgba(88,101,242,.22),transparent 55%),radial-gradient(ellipse 60% 45% at 5% 90%,rgba(167,139,250,.12),transparent 50%),linear-gradient(165deg,#100e18 0%,#16122a 45%,#0f1117 100%)"
+            accent = "#6d7cff"
+            card = "rgba(24,27,38,.9)"
         return f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1186,13 +1186,16 @@ h1{{font-size:1.45rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}
 .bar{{height:10px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;margin-top:6px}}
 .bar i{{display:block;height:100%;background:var(--accent);border-radius:6px}}
 .btn{{display:inline-block;padding:10px 16px;background:var(--accent);color:#fff;border:0;border-radius:10px;text-decoration:none;font-size:.95rem;font-weight:600;cursor:pointer}}
-.promo{{display:flex;gap:14px;align-items:center;flex-wrap:wrap}}
-.promo .logo{{width:48px;height:48px;border-radius:12px;background:#5865f2;display:grid;place-items:center;font-size:22px}}
+.promo{{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:20px 22px;background:linear-gradient(120deg,rgba(88,101,242,.18),rgba(20,18,32,.9) 55%,rgba(36,22,48,.85));border:1px solid rgba(139,148,255,.25);box-shadow:0 12px 40px rgba(0,0,0,.35)}}
+.promo .logo{{width:52px;height:52px;border-radius:14px;background:radial-gradient(circle at 30% 30%,#3a3f6a,#1a1d2e);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;overflow:hidden;flex:none}}
+.promo .logo img{{width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}}
+.promo b{{font-size:1.05rem;letter-spacing:.02em}}
+.promo .btn{{margin-left:auto;background:linear-gradient(135deg,#6d7cff,#5865f2);box-shadow:0 4px 14px rgba(88,101,242,.35)}}
 .foot{{text-align:center;margin-top:28px;color:var(--mute);font-size:.85rem}}
 .pill{{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(88,101,242,.2);color:#aab4ff;font-size:12px;font-weight:600}}
 </style></head><body><div class="wrap">{body_html}
-<div class="card promo"><div class="logo">🐱</div><div><b>Server.cat</b><div class="mute">票務、語音包廂、歡迎訊息、抽獎與投票 — 一個機器人搞定</div></div>
-<a class="btn" href="{DASHBOARD_URL}" style="margin-left:auto">了解更多</a></div>
+<div class="card promo"><div class="logo"><img src="{DASHBOARD_URL}/static/favicon.png" alt="Server.cat"></div><div><b>Server.cat</b><div class="mute">票務 · 語音包廂 · 歡迎訊息 · 抽獎與投票<br>一個機器人，網頁後台一次搞定</div></div>
+<a class="btn" href="{DASHBOARD_URL}">打開控制台</a></div>
 <div class="foot">Server.cat · 每 15 秒自動更新</div></div></body></html>"""
 
     @app.get("/public/giveaway/<int:guild_id>/<int:message_id>")
