@@ -1,6 +1,7 @@
 import asyncio
 import datetime
 import hashlib
+import json
 import logging
 import os
 import re
@@ -1018,12 +1019,27 @@ def register_dashboard(app, bot):
     @guarded
     def backup_create(guild_id):
         guild = bot.get_guild(int(guild_id))
-        from cogs.admin import build_snapshot_async
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        from cogs.admin import build_snapshot, build_snapshot_async
         from flask import Response
-        data = run_on_bot(build_snapshot_async(guild, include_messages=True, include_bans=True), timeout=120)
-        raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        # 硬上限約 4MB，超過就去掉訊息再試
-        if len(raw) > 4 * 1024 * 1024:
+        include_messages = request.args.get("messages", "1") != "0"
+        try:
+            data = run_on_bot(
+                build_snapshot_async(guild, include_messages=include_messages, include_bans=True),
+                timeout=90,
+            )
+        except Exception as e:
+            logging.exception("backup async failed, fallback sync")
+            try:
+                data = build_snapshot(guild)
+            except Exception as e2:
+                return jsonify(error=f"備份失敗: {e2}"), 500
+        try:
+            raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        except Exception as e:
+            return jsonify(error=f"序列化失敗: {e}"), 500
+        if len(raw) > 3 * 1024 * 1024:
             for cat in data.get("categories") or []:
                 for ch in cat.get("channels") or []:
                     ch["messages"] = []
@@ -1035,7 +1051,7 @@ def register_dashboard(app, bot):
         filename = f"SNAPSHOT_{guild.id}.json"
         return Response(
             raw,
-            mimetype="application/json",
+            mimetype="application/json; charset=utf-8",
             headers={
                 "Content-Disposition": f'attachment; filename="{filename}"',
                 "X-Backup-Filename": filename,
