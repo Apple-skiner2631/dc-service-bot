@@ -49,120 +49,173 @@ def health():
 @app.route("/privacy")
 def legal_static():
     kind = "terms" if request.path.rstrip("/").endswith("terms") else "privacy"
-    title = "服務條款" if kind == "terms" else "隱私權政策"
-    other_href = "/privacy" if kind == "terms" else "/terms"
-    other_label = "隱私權政策" if kind == "terms" else "服務條款"
-    if kind == "terms":
-        sections = [
-            ("1. 接受條款", "使用 Server.cat（含 Discord 機器人與網頁控制台，以下合稱「本服務」）即表示你同意本服務條款。若不同意，請停止使用並將機器人移出你的伺服器。"),
-            ("2. 服務內容", "本服務提供 Discord 伺服器管理功能，包括但不限於：歡迎訊息、身分組領取、票務、語音包廂、抽獎與投票、音樂與朗讀、成員管理、備份與還原、排程等。功能可能隨版本更新增減。"),
-            ("3. 帳號與授權", "你需透過 Discord OAuth 登入網頁後台。僅伺服器擁有者、本服務開發者，以及被授權的操作人員可變更該伺服器設定。你應妥善管理授權，並對以你名義進行的操作負責。"),
-            ("4. 合理使用", "不得利用本服務從事違法、侵權、騷擾、濫發訊息、規避 Discord 條款或破壞他人伺服器之行為。我們得在合理判斷下限制、暫停或終止對特定伺服器或帳號的服務。"),
-            ("5. 資料與備份", "備份功能僅在你主動操作或設定排程時產生。還原採「只新增不覆蓋」原則，但仍可能因 Discord 權限、速率限制或資料不完整而失敗，請自行保留重要設定紀錄。"),
-            ("6. 第三方服務", "本服務依賴 Discord、雲端主機等第三方。該等平台的中斷、政策變更或不提供服務，不在我們可完全控制的範圍。"),
-            ("7. 免責", "本服務按「現況」提供。在法律允許的最大範圍內，我們不保證無中斷、無錯誤，亦不對因使用或無法使用本服務所生之間接、附帶或衍生損害負責。"),
-            ("8. 變更", "我們得更新本條款，並於本頁公布更新日期。繼續使用即視為接受更新後條款。"),
-            ("9. 聯絡", "若有條款相關問題，請透過官方客服 Discord 伺服器或後台標示之客服管道聯絡。"),
-        ]
+    lang = request.args.get("lang") or request.cookies.get("sc_lang") or "zh"
+    if lang not in ("zh", "en"):
+        lang = "zh"
+    other_path = "/privacy" if kind == "terms" else "/terms"
+    if lang == "en":
+        title = "Terms of Service" if kind == "terms" else "Privacy Policy"
+        other_label = "Privacy Policy" if kind == "terms" else "Terms of Service"
+        badge = "LEGAL"
+        updated = "Last updated: December 15, 2026 · Server.cat"
+        home, login, switch = "Home", "Log in with Discord", "中文"
+        switch_lang = "zh"
+        copy = "© 2024–2026 Server.cat. All rights reserved."
+        if kind == "terms":
+            sections = [
+                ("1. Acceptance", "By using Server.cat (the Discord bot and web dashboard), you agree to these Terms. If you do not agree, stop using the service and remove the bot from your servers."),
+                ("2. Service", "We provide server management features such as welcome messages, role menus, tickets, voice rooms, giveaways, polls, music/TTS, moderation, backup and scheduling. Features may change over time."),
+                ("3. Accounts & access", "Dashboard login uses Discord OAuth. Only the server owner, the service developers, and granted operators may change that server's settings. You are responsible for actions taken under your access."),
+                ("4. Acceptable use", "Do not use the service for illegal activity, harassment, spam, circumventing Discord's rules, or harming other communities. We may limit or terminate access when reasonably necessary."),
+                ("5. Backups", "Backups are created only when you trigger them or schedule them. Restore is additive (does not overwrite), but may fail due to permissions, rate limits or incomplete data. Keep your own records of important settings."),
+                ("6. Third parties", "The service depends on Discord and hosting providers. Outages or policy changes outside our control may affect availability."),
+                ("7. Disclaimer", "The service is provided as is. To the fullest extent permitted by law, we disclaim liability for indirect or consequential damages arising from use or inability to use the service."),
+                ("8. Changes", "We may update these Terms and post the new date on this page. Continued use means you accept the updated Terms."),
+                ("9. Contact", "For questions about these Terms, contact us via the official support Discord server."),
+            ]
+        else:
+            sections = [
+                ("1. What we collect", "With your authorization we may process Discord user IDs and display names, servers you can manage, channel/role/settings data needed for features, content you enter in the dashboard, and operational logs."),
+                ("2. What we do not collect", "Login does not require reading your DMs. We never ask for your Discord password."),
+                ("3. How we use data", "Data is used to provide and improve the service, run automations you configure, security/abuse prevention, and to comply with law."),
+                ("4. Storage", "Settings are stored in the service's configured storage. Logs may be kept briefly for debugging. You can remove the bot, clear settings, or contact us to stop processing."),
+                ("5. Sharing", "We do not sell personal data. We only use infrastructure providers as needed to run the service, or disclose when required by law."),
+                ("6. Security", "We use reasonable safeguards, but no transmission or storage method is 100% secure."),
+                ("7. Children", "The service is intended for server administrators, not for children. Contact us if you believe a minor's data was processed improperly."),
+                ("8. Your rights", "You may request access or correction of settings data related to you, or stop using the service. Some requests may be limited by the Discord platform."),
+                ("9. Changes & contact", "Policy updates are dated on this page. Privacy questions can be sent through the official support channels."),
+            ]
     else:
-        sections = [
-            ("1. 我們收集什麼", "經你授權後，本服務可能處理：Discord 使用者 ID 與顯示名稱、你可管理的伺服器列表、伺服器內與功能相關的頻道／身分組／設定資料、你在後台主動輸入的內容，以及為維運產生的操作紀錄與技術日誌。"),
-            ("2. 我們不收集什麼", "登入流程不會讀取你的 Discord 私訊內容作為登入條件。我們不會要求你的 Discord 密碼。"),
-            ("3. 如何使用資料", "資料僅用於提供與改善本服務、執行你設定的自動化（例如歡迎、排程、備份）、資安與濫用防治，以及依法律要求配合。"),
-            ("4. 儲存與保留", "設定資料會儲存在本服務配置的儲存空間。日誌可能短期保留供除錯。你可透過移除機器人、清除設定或聯絡我們請求停止處理。"),
-            ("5. 分享", "我們不會出售你的個人資料。僅在提供服務所必要時使用基礎設施供應商，或依法令／有權機關要求時提供。"),
-            ("6. 安全", "我們採取合理技術與管理措施保護資料，但無法保證任何網路傳輸或儲存方式百分之百安全。"),
-            ("7. 兒童", "本服務面向伺服器管理員，不針對兒童行銷。若你認為有未成年人資料被不當處理，請聯絡我們。"),
-            ("8. 你的權利", "你可要求查閱、更正與你相關之設定資料，或停止使用本服務。部分請求可能受 Discord 平台限制。"),
-            ("9. 變更與聯絡", "本政策更新時會在本頁顯示日期。隱私相關詢問請透過官方客服管道聯絡。"),
-        ]
+        title = "服務條款" if kind == "terms" else "隱私權政策"
+        other_label = "隱私權政策" if kind == "terms" else "服務條款"
+        badge = "法律文件"
+        updated = "最後更新：2026 年 12 月 15 日 · Server.cat"
+        home, login, switch = "首頁", "用 Discord 登入", "EN"
+        switch_lang = "en"
+        copy = "© 2024–2026 Server.cat. 版權所有。"
+        if kind == "terms":
+            sections = [
+                ("1. 接受條款", "使用 Server.cat（含 Discord 機器人與網頁控制台）即表示你同意本服務條款。若不同意，請停止使用並將機器人移出你的伺服器。"),
+                ("2. 服務內容", "本服務提供歡迎訊息、身分組領取、票務、語音包廂、抽獎與投票、音樂與朗讀、成員管理、備份與還原、排程等功能。內容可能隨版本更新。"),
+                ("3. 帳號與授權", "需透過 Discord OAuth 登入。僅伺服器擁有者、開發者與被授權操作人員可變更該伺服器設定。你應對以你名義進行的操作負責。"),
+                ("4. 合理使用", "不得用於違法、侵權、騷擾、濫發、規避 Discord 條款或破壞他人伺服器。我們得在合理判斷下限制或終止服務。"),
+                ("5. 資料與備份", "備份僅在你操作或排程時產生。還原採只新增不覆蓋原則，仍可能因權限、速率限制或資料不完整而失敗，請自行保留重要設定。"),
+                ("6. 第三方", "本服務依賴 Discord 與雲端主機等第三方，其中斷或政策變更可能影響可用性。"),
+                ("7. 免責", "本服務按現況提供。在法律允許範圍內，我們不對間接或衍生損害負責。"),
+                ("8. 變更", "我們得更新本條款並於本頁公布日期。繼續使用即視為接受。"),
+                ("9. 聯絡", "請透過官方客服 Discord 伺服器聯絡。"),
+            ]
+        else:
+            sections = [
+                ("1. 我們收集什麼", "經授權後可能處理：Discord 使用者 ID 與顯示名稱、可管理伺服器列表、功能相關的頻道／身分組／設定、你在後台輸入的內容，以及維運日誌。"),
+                ("2. 我們不收集什麼", "登入不會以讀取私訊為條件，也不要求 Discord 密碼。"),
+                ("3. 如何使用", "僅用於提供與改善服務、執行你設定的自動化、資安與防濫用，以及依法配合。"),
+                ("4. 儲存與保留", "設定存於本服務配置的儲存空間；日誌可能短期保留。你可移除機器人、清除設定或聯絡我們停止處理。"),
+                ("5. 分享", "不出售個人資料；僅在營運必要時使用基礎設施，或依法提供。"),
+                ("6. 安全", "採取合理保護措施，但無法保證絕對安全。"),
+                ("7. 兒童", "本服務面向伺服器管理員。若有疑慮請聯絡我們。"),
+                ("8. 你的權利", "可請求查閱或更正相關設定資料，或停止使用本服務。部分請求可能受 Discord 平台限制。"),
+                ("9. 變更與聯絡", "更新會標示於本頁。請透過官方客服管道聯絡。"),
+            ]
     cards = "".join(
-        f'<section class="card" style="animation-delay:{i * 0.05:.2f}s"><h2>{h}</h2><p>{p}</p></section>'
+        f'<section class="card" style="animation-delay:{i * 0.04:.2f}s"><h2>{h}</h2><p>{p}</p></section>'
         for i, (h, p) in enumerate(sections)
     )
     return f"""<!doctype html>
-<html lang="zh-Hant">
+<html lang="{'en' if lang == 'en' else 'zh-Hant'}">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>{title} · Server.cat</title>
+<link rel="icon" href="/static/favicon.png"/>
 <style>
-:root {{ --bg:#0b0d12; --card:#141820; --line:#232833; --text:#e8eaf0; --mute:#93a0b4; --accent:#7c8cff; }}
+:root {{ --bg:#0b0d12; --card:#141820; --line:#232833; --text:#e8eaf0; --mute:#93a0b4; --accent:#5865f2; --accent2:#7c8cff; }}
 * {{ box-sizing:border-box }}
 body {{
   margin:0; font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   background:
-    radial-gradient(ellipse 80% 50% at 80% -10%, rgba(88,101,242,.22), transparent 55%),
-    radial-gradient(ellipse 60% 40% at 10% 20%, rgba(124,140,255,.12), transparent 50%),
+    radial-gradient(ellipse 70% 45% at 85% -5%, rgba(88,101,242,.28), transparent 55%),
+    radial-gradient(ellipse 50% 35% at 5% 15%, rgba(124,140,255,.1), transparent 50%),
     var(--bg);
   color:var(--text); line-height:1.75; min-height:100vh;
 }}
 .nav {{
-  position:sticky; top:0; z-index:10;
-  display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:14px 22px; border-bottom:1px solid var(--line);
-  background:rgba(11,13,18,.82); backdrop-filter:blur(12px);
+  position:sticky; top:0; z-index:20;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:12px 20px; border-bottom:1px solid var(--line);
+  background:rgba(11,13,18,.88); backdrop-filter:blur(14px);
 }}
-.brand {{ display:flex; align-items:center; gap:10px; color:var(--text); text-decoration:none; font-weight:700 }}
-.brand img {{ width:28px; height:28px; border-radius:8px }}
-.nav a.link {{ color:var(--mute); text-decoration:none; font-size:14px; margin-left:14px }}
-.nav a.link:hover {{ color:#fff }}
-main {{ max-width:760px; margin:0 auto; padding:36px 20px 72px }}
-.hero {{
-  padding:28px 0 8px; animation:up .5s ease both;
+.brand {{ display:flex; align-items:center; gap:10px; color:var(--text); text-decoration:none; font-weight:700; font-size:15px }}
+.brand img {{ width:30px; height:30px; border-radius:9px; background:#5865f2 }}
+.nav-actions {{ display:flex; align-items:center; gap:8px; flex-wrap:wrap }}
+.nav-actions a, .nav-actions button {{
+  text-decoration:none; font-size:13px; border-radius:9px; padding:8px 12px;
+  border:1px solid transparent; cursor:pointer; background:transparent; color:var(--mute);
+  font-family:inherit;
 }}
+.nav-actions a:hover, .nav-actions button:hover {{ color:#fff; background:#1a1f2b }}
+.nav-actions .ghost {{ border-color:var(--line); color:#c9ceda }}
+.nav-actions .primary {{
+  background:var(--accent); color:#fff; border-color:transparent; font-weight:600;
+  box-shadow:0 6px 18px rgba(88,101,242,.35);
+}}
+.nav-actions .primary:hover {{ filter:brightness(1.06); color:#fff }}
+main {{ max-width:760px; margin:0 auto; padding:40px 20px 80px }}
+.hero {{ animation:up .45s ease both; margin-bottom:8px }}
 .badge {{
-  display:inline-block; font-size:12px; color:var(--accent);
-  background:rgba(124,140,255,.12); border:1px solid rgba(124,140,255,.25);
-  padding:4px 10px; border-radius:999px; margin-bottom:12px;
+  display:inline-block; font-size:11px; letter-spacing:.06em; color:var(--accent2);
+  background:rgba(88,101,242,.12); border:1px solid rgba(88,101,242,.28);
+  padding:5px 11px; border-radius:999px; margin-bottom:14px;
 }}
-h1 {{ font-size:clamp(28px,5vw,36px); margin:0 0 8px; letter-spacing:-.02em }}
-.sub {{ color:var(--mute); font-size:14px; margin:0 0 18px }}
+h1 {{ font-size:clamp(28px,5vw,38px); margin:0 0 10px; letter-spacing:-.03em }}
+.sub {{ color:var(--mute); font-size:14px; margin:0 0 22px }}
 .card {{
-  background:var(--card); border:1px solid var(--line); border-radius:14px;
-  padding:18px 20px; margin:12px 0;
-  animation:up .55s ease both;
-  transition:border-color .2s, transform .2s;
+  background:var(--card); border:1px solid var(--line); border-radius:16px;
+  padding:18px 20px; margin:12px 0; animation:up .5s ease both;
+  transition:border-color .2s, transform .2s, box-shadow .2s;
 }}
-.card:hover {{ border-color:#2f3545; transform:translateY(-1px) }}
-.card h2 {{ font-size:16px; margin:0 0 8px; color:#f3f4f8 }}
+.card:hover {{ border-color:#343b4d; transform:translateY(-2px); box-shadow:0 10px 28px rgba(0,0,0,.25) }}
+.card h2 {{ font-size:15.5px; margin:0 0 8px; color:#f3f4f8 }}
 .card p {{ margin:0; color:var(--mute); font-size:14.5px }}
 .foot {{
-  margin-top:36px; padding-top:18px; border-top:1px solid var(--line);
+  margin-top:40px; padding-top:18px; border-top:1px solid var(--line);
   color:#6b7280; font-size:13px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  animation:up .6s .2s ease both;
+  animation:up .55s .15s ease both;
 }}
 .foot a {{ color:#8b93a7; text-decoration:none }}
 .foot a:hover {{ color:#fff }}
-@keyframes up {{
-  from {{ opacity:0; transform:translateY(10px) }}
-  to {{ opacity:1; transform:none }}
+@keyframes up {{ from {{ opacity:0; transform:translateY(12px) }} to {{ opacity:1; transform:none }} }}
+@media (max-width:560px) {{
+  .nav {{ padding:10px 12px }}
+  .nav-actions a.soft {{ display:none }}
 }}
 </style>
 </head>
 <body>
   <div class="nav">
     <a class="brand" href="/"><img src="/static/favicon.png" alt=""/>Server.cat</a>
-    <div>
-      <a class="link" href="/">首頁</a>
-      <a class="link" href="{other_href}">{other_label}</a>
-      <a class="link" href="/login">登入</a>
+    <div class="nav-actions">
+      <a class="soft" href="/">{home}</a>
+      <a class="soft" href="{other_path}?lang={lang}">{other_label}</a>
+      <button type="button" class="ghost" onclick="location.href=location.pathname+'?lang={switch_lang}'">{switch}</button>
+      <a class="primary" href="/login">{login}</a>
     </div>
   </div>
   <main>
     <div class="hero">
-      <div class="badge">LEGAL</div>
+      <div class="badge">{badge}</div>
       <h1>{title}</h1>
-      <p class="sub">最後更新：2026 年 12 月 15 日 · Server.cat</p>
+      <p class="sub">{updated}</p>
     </div>
     {cards}
     <div class="foot">
-      <span>© 2024–2026 Server.cat. 版權所有。</span>
-      <span><a href="/terms">服務條款</a> · <a href="/privacy">隱私權政策</a></span>
+      <span>{copy}</span>
+      <span><a href="/terms?lang={lang}">{ 'Terms' if lang=='en' else '服務條款' }</a> · <a href="/privacy?lang={lang}">{ 'Privacy' if lang=='en' else '隱私權政策' }</a></span>
     </div>
   </main>
 </body>
 </html>"""
+
 
 
 def run():
