@@ -116,7 +116,7 @@ mark{background:var(--accent);color:#fff;border-radius:3px;padding:0 2px}
 .dhero .ico svg{width:26px;height:26px;stroke:currentColor!important;fill:none!important;opacity:1}
 .ico.big{width:52px;height:52px;margin:0;background:var(--pc);color:#0f1115;border-radius:14px;flex:none}
 .doc h2{border-left:4px solid var(--pc,#5865f2);padding-left:10px}
-.dc .ico{background:color-mix(in srgb,var(--c) 25%,var(--card));color:var(--c)}
+.dc .ico{background:var(--c,#5865f2);color:#0f1115;box-shadow:0 0 0 1px color-mix(in srgb,var(--c,#5865f2) 65%,transparent),0 8px 18px color-mix(in srgb,var(--c,#5865f2) 22%,transparent)}.dc .ico svg{stroke:currentColor;opacity:1}
 .doc td.en{color:var(--mute)}.toc a:hover{color:var(--pc,#fff)}
 
 .dd{position:relative}.ddb{background:none;border:0;padding:0;color:#aab1c2;font-size:15px;font-weight:400;cursor:pointer;height:56px}
@@ -464,12 +464,23 @@ body.has-unsaved{padding-bottom:64px}
 <script>
 const $ = id => document.getElementById(id);
 const root = $("root");
-const mk = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
+const _savedLang = localStorage.getItem("sc_lang");
+const LANG = _savedLang === "en" || _savedLang === "zh" ? _savedLang : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
+let ACTIVE_LANG = LANG;
+let LANG_DATA = {};
+const translateValue = value => typeof value === "string" && ACTIVE_LANG === "en" ? (LANG_DATA[value] || value) : value;
+const mk = (tag, props = {}, ...kids) => {
+  const translated = { ...props };
+  for (const key of ["textContent", "placeholder", "title", "aria-label"]) if (translated[key]) translated[key] = translateValue(translated[key]);
+  const el = Object.assign(document.createElement(tag), translated);
+  el.append(...kids.map(kid => typeof kid === "string" ? translateValue(kid) : kid));
+  return el;
+};
 const field = (label, input) => mk("label", { className: "field" }, mk("span", { textContent: label }), input);
 const btn = (text, cls, fn) => mk("button", { textContent: text, className: cls || "", onclick: fn });
 const pick = (items, value, empty) => {
   const s = mk("select");
-  if (empty) s.add(new Option(empty, ""));
+  if (empty) s.add(new Option(translateValue(empty), ""));
   for (const i of items) s.add(new Option(i.name, i.id));
   s.value = value || "";
   return s;
@@ -626,7 +637,7 @@ const PAGES_I18N = {
   zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
   en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
 };
-const PAGES = PAGES_I18N[LANG] || PAGES_I18N.zh;
+let PAGES = PAGES_I18N[LANG] || PAGES_I18N.zh;
 
 async function guildPage(id, page) {
   if (!cache) { try { cache = await api("/api/guilds"); } catch (e) { return; } }
@@ -1494,10 +1505,7 @@ function icon(name, size = 18) {
 }
 
 
-const _savedLang = localStorage.getItem("sc_lang");
-const LANG = _savedLang === "en" || _savedLang === "zh"
-  ? _savedLang
-  : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
+
 const T = {
   zh: {
     features: "功能", help: "幫助", searchPh: "搜尋教學與指令", login: "登入", invite: "邀請機器人",
@@ -1528,7 +1536,7 @@ const T = {
     alsoCmd: "You can also use commands:",
   }
 };
-function t(k) { return (T[LANG] && T[LANG][k]) || (T.zh[k]) || k; }
+function t(k) { return LANG_DATA[k] || (T[LANG] && T[LANG][k]) || (T.zh[k]) || k; }
 function toggleLang() {
   localStorage.setItem("sc_lang", LANG === "zh" ? "en" : "zh");
   location.reload();
@@ -1994,8 +2002,10 @@ function route() {
 
 window.onhashchange = route;
 (async () => {
+  ACTIVE_LANG = LANG;
+  try { LANG_DATA = await (await fetch(`/static/lang/${LANG}.json`, { cache: "no-store" })).json(); } catch (e) { LANG_DATA = {}; }
   try { info = await (await fetch("/api/me", { credentials: "same-origin" })).json(); } catch (e) {}
-  if (location.hash.includes("error=login")) toast("Discord 登入失敗，請再試一次");
+  if (location.hash.includes("error=login")) toast(translateValue("Discord 登入失敗，請再試一次"));
   route();
 })();
 </script>
