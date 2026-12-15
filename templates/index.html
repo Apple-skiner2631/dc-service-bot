@@ -111,7 +111,8 @@ mark{background:var(--accent);color:#fff;border-radius:3px;padding:0 2px}
 .pill2{background:color-mix(in srgb,var(--c) 30%,transparent);color:#fff;border-radius:4px;padding:1px 5px;font-weight:600}
 .roles2{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}.stack{flex:1;min-width:230px;display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 .role{background:color-mix(in srgb,var(--c) 22%,var(--card));border-left:4px solid var(--c);border-radius:6px;padding:8px 12px;font-size:14px}
-.dhero{display:flex;gap:16px;align-items:center;padding:20px 22px;border-radius:14px;margin-bottom:6px;background:linear-gradient(120deg,color-mix(in srgb,var(--pc) 32%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--pc) 40%,transparent)}.dhero h1{margin:0 0 2px}.dhero .ico,.dhero .ico.big{width:52px;height:52px;border-radius:14px;background:color-mix(in srgb,var(--pc) 28%,#1a1d25);color:var(--pc);display:grid;place-items:center;flex:none}.dhero .ico svg{opacity:.95}
+.dhero{display:flex;gap:16px;align-items:center;padding:20px 22px;border-radius:14px;margin-bottom:6px;background:linear-gradient(120deg,color-mix(in srgb,var(--pc) 32%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--pc) 40%,transparent)}.dhero h1{margin:0 0 2px}.dhero .ico,.dhero .ico.big{width:52px;height:52px;border-radius:14px;background:color-mix(in srgb,var(--pc) 28%,#1a1d25);color:var(--pc);display:grid;place-items:center;flex:none}.dhero .ico svg{opacity:1;stroke:currentColor;fill:none;width:26px;height:26px}
+.dhero .ico.big{box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 40%,transparent)}
 .ico.big{width:52px;height:52px;margin:0;background:var(--pc);color:#0f1115;border-radius:14px;flex:none}
 .doc h2{border-left:4px solid var(--pc,#5865f2);padding-left:10px}
 .dc .ico{background:color-mix(in srgb,var(--c) 25%,var(--card));color:var(--c)}
@@ -437,7 +438,7 @@ body.has-unsaved{padding-bottom:64px}
 .legal p,.legal li{color:#aab1c2;font-size:15px}
 .legal ul{padding-left:1.2em;margin:8px 0}
 .legal a{color:var(--accent)}
-.copybar{max-width:1100px;margin:0 auto;padding:16px 48px 28px;border-top:1px solid var(--line);color:#6b7280;font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.copybar{max-width:1100px;margin:0 auto;padding:18px 48px 32px;border-top:1px solid var(--line);color:#6b7280;font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;width:100%;box-sizing:border-box}
 .copybar a{color:#8b93a7}
 .copybar a:hover{color:#fff}
 .sched-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
@@ -1655,7 +1656,11 @@ function docsPage(hash) {
   const page = ALL.find(p => p.slug === (m && m[1])) || ALL[0];
   const side = mk("nav", { className: "side" }, ...DOCS.flatMap(([group, pages]) => [mk("div", { className: "nh", textContent: group }),
     ...pages.map(([slug, title, ic]) => mk("a", { className: "nav" + (slug === page.slug ? " on" : ""), href: `#/docs/${slug}` }, colored({ slug, icon: ic }), title))]));
-  const article = mk("article", { className: "doc", style: `--pc:${PAGE_COLOR[page.slug]}` }, mk("div", { className: "dhero" }, mk("div", { className: "ico big" }, icon(page.icon, 26)), mk("div", {}, mk("h1", { textContent: page.title }), mk("div", { className: "mute", textContent: PAGE_DESC[page.slug] }))),
+  const icoWrap = mk("div", { className: "ico big" });
+  const icoEl = icon(page.icon, 26);
+  icoEl.style.color = PAGE_COLOR[page.slug] || "var(--accent)";
+  icoWrap.append(icoEl);
+  const article = mk("article", { className: "doc", style: `--pc:${PAGE_COLOR[page.slug]}` }, mk("div", { className: "dhero" }, icoWrap, mk("div", {}, mk("h1", { textContent: page.title }), mk("div", { className: "mute", textContent: PAGE_DESC[page.slug] }))),
     ...page.sections.flatMap((s, i) => [mk("h2", { id: "sec-s" + i, textContent: s[0] }), ...s.slice(1).map(block)]));
   const toc = mk("aside", { className: "toc" }, mk("div", { className: "nh", style: "padding:0", textContent: "本頁目錄" }),
     ...page.sections.map((s, i) => mk("a", { href: `#/docs/${page.slug}/s${i}`, textContent: s[0] })));
