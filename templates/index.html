@@ -449,6 +449,12 @@ body.has-unsaved{padding-bottom:64px}
 .langopt.on{background:#1a2140;color:#c7d0ff;border-color:#3b4570}
 .copy-left{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .doc td.en{display:none}
+
+.ico-svg{color:inherit}
+.ico-svg svg,.dhero .ico svg,.dhero .ico.big svg{stroke:currentColor!important;fill:none!important;display:block!important;width:26px!important;height:26px!important}
+.dhero .ico,.dhero .ico.big{color:var(--pc)!important}
+.side .nav .ico-svg,.nav .ico-svg{width:18px;height:18px}
+.side .nav .ico-svg svg{width:18px!important;height:18px!important}
 </style>
 </head>
 <body>
@@ -594,7 +600,7 @@ function landing() {
 }
 
 async function serversPage() {
-  root.replaceChildren(mk("div", { className: "wrap" }, mk("h1", { className: "c", style: "margin:36px 0 24px", textContent: "選擇伺服器" }), mk("div", { className: "scards" }, ...Array.from({ length: 4 }, () => mk("div", { className: "sk", style: "height:230px" })))));
+  root.replaceChildren(mk("div", { className: "wrap" }, mk("h1", { className: "c", style: "margin:36px 0 24px", textContent: t("servers") }), mk("div", { className: "scards" }, ...Array.from({ length: 4 }, () => mk("div", { className: "sk", style: "height:230px" })))));
   let d;
   try { d = await api("/api/guilds"); } catch (e) { return toast(e.message); }
   cache = d;
@@ -622,7 +628,7 @@ async function serversPage() {
   };
   draw();
   root.replaceChildren(mk("div", { className: "wrap" },
-    mk("h1", { className: "c", style: "margin:36px 0 8px", textContent: "選擇伺服器" }),
+    mk("h1", { className: "c", style: "margin:36px 0 8px", textContent: t("servers") }),
     mk("p", { className: "c mute", textContent: `歡迎回來，${info.user.name}。選一個伺服器開始管理，或邀請機器人到新的伺服器。` }),
     mk("div", { className: "bar", style: "justify-content:center" }, search, filters),
     d.invite_available ? "" : mk("p", { className: "small c" }, "尚未載入可邀請的伺服器，", mk("a", { href: "/login", style: "text-decoration:underline", textContent: "重新登入" }), "即可顯示。"),
@@ -1496,10 +1502,24 @@ const ICONS = {
 };
 function icon(name, size = 18) {
   const span = document.createElement("span");
-  span.style.display = "inline-flex";
-  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+  span.className = "ico-svg";
+  span.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;color:inherit;flex:none`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", size);
+  svg.setAttribute("height", size);
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.cssText = "display:block;width:100%;height:100%";
+  svg.innerHTML = ICONS[name] || ICONS.book || "";
+  span.appendChild(svg);
   return span;
 }
+
 
 
 
@@ -1730,9 +1750,12 @@ function docsPage(hash) {
   const side = mk("nav", { className: "side" }, ...DOCS.flatMap(([group, pages]) => [mk("div", { className: "nh", textContent: group }),
     ...pages.map(([slug, title, ic]) => mk("a", { className: "nav" + (slug === page.slug ? " on" : ""), href: `#/docs/${slug}` }, colored({ slug, icon: ic }), (LANG==="en" && DOCS_TITLE_EN[slug]) ? DOCS_TITLE_EN[slug] : title))]));
   const icoWrap = mk("div", { className: "ico big" });
-  icoWrap.style.color = PAGE_COLOR[page.slug] || "#5865f2";
+  const pc = PAGE_COLOR[page.slug] || "#5865f2";
+  icoWrap.style.color = pc;
   const icoEl = icon(page.icon || "book", 26);
-  icoEl.style.color = PAGE_COLOR[page.slug] || "#5865f2";
+  icoEl.style.color = pc;
+  const svg = icoEl.querySelector("svg");
+  if (svg) { svg.style.stroke = pc; svg.setAttribute("stroke", pc); }
   icoWrap.append(icoEl);
   const article = mk("article", { className: "doc", style: `--pc:${PAGE_COLOR[page.slug] || "#5865f2"}` }, mk("div", { className: "dhero" }, icoWrap, mk("div", {}, mk("h1", { textContent: (LANG==="en" && DOCS_TITLE_EN[page.slug]) ? DOCS_TITLE_EN[page.slug] : page.title }), mk("div", { className: "mute", textContent: PAGE_DESC[page.slug] || "" }))),
     ...page.sections.flatMap((s, i) => [mk("h2", { id: "sec-s" + i, textContent: s[0] }), ...s.slice(1).map(block)]));
@@ -1773,13 +1796,13 @@ function renderNav() {
   let q = "";
   try { q = decodeURIComponent((location.hash.match(/^#\/search\/(.*)/) || [])[1] || ""); } catch (e) {}
   const input = mk("input", { id: "q", placeholder: t("searchPh"), value: q });
-  input.setAttribute("aria-label", "全站搜尋");
+  input.setAttribute("aria-label", t("searchPh"));
   input.onkeydown = e => {
     if (e.key === "Enter" && input.value.trim()) { location.hash = "#/search/" + encodeURIComponent(input.value.trim()); input.blur(); }
     else if (e.key === "Escape") input.blur();
   };
   const url = u && u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : null;
-  const right = u ? [mk("a", { className: "btn sm", href: "#/servers", textContent: "我的伺服器" }), avatar(u.name, url, 30, true), u.name, btn("登出", "ghost sm", logout)]
+  const right = u ? [mk("a", { className: "btn sm", href: "#/servers", textContent: t("servers") }), avatar(u.name, url, 30, true), u.name, btn(t("logout"), "ghost sm", logout)]
     : [info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: t("invite") }) : "", mk("a", { className: "btn sm", href: "/login", textContent: t("login") })];
   const dd = (label, items) => {
     const wrap = mk("div", { className: "dd" });
@@ -1807,7 +1830,7 @@ function renderNav() {
   const mbtn = mk("button", { className: "mbtn", textContent: "☰", onclick: () => nav.classList.toggle("open") });
   mbtn.setAttribute("aria-label", "選單");
   const minput = mk("input", { placeholder: t("searchPh"), onkeydown: e => { if (e.key === "Enter" && e.target.value.trim()) location.hash = "#/search/" + encodeURIComponent(e.target.value.trim()); } });
-  minput.setAttribute("aria-label", "全站搜尋");
+  minput.setAttribute("aria-label", t("searchPh"));
   const mlinks = [
     ["首頁", "#/", "home"],
     [LANG==="en"?"All features":"全部功能", "#/features", "layout"],
@@ -2011,22 +2034,32 @@ function route() {
   clearInterval(timer);
   renderNav();
   const hash = location.hash;
-  if (hash.startsWith("#/docs")) return docsPage(hash);
-  if (hash.startsWith("#/search")) return searchPage(hash);
-  if (hash.startsWith("#/help") || hash.startsWith("#/support")) return helpPage();
-  if (hash.startsWith("#/features")) return featuresPage();
-  window.scrollTo(0, 0);
-  if (!info.user) return landing();
-  const m = hash.match(/^#\/g\/(\d+)\/(\w+)/);
-  if (m) return guildPage(m[1], m[2]);
-  if (hash.startsWith("#/servers")) return serversPage();
-  landing();
+  let p;
+  if (hash.startsWith("#/docs")) p = docsPage(hash);
+  else if (hash.startsWith("#/search")) p = searchPage(hash);
+  else if (hash.startsWith("#/help") || hash.startsWith("#/support")) p = helpPage();
+  else if (hash.startsWith("#/features")) p = featuresPage();
+  else {
+    window.scrollTo(0, 0);
+    if (!info.user) p = landing();
+    else {
+      const m = hash.match(/^#\/g\/(\d+)\/(\w+)/);
+      if (m) p = guildPage(m[1], m[2]);
+      else if (hash.startsWith("#/servers")) p = serversPage();
+      else p = landing();
+    }
+  }
+  Promise.resolve(p).finally(() => { try { localizeRendered(); } catch (e) {} });
 }
 
 window.onhashchange = route;
 (async () => {
   ACTIVE_LANG = LANG;
-  try { LANG_DATA = await (await fetch(`/static/lang/${LANG}.json`, { cache: "no-store" })).json(); } catch (e) { LANG_DATA = {}; }
+  try {
+    let lr = await fetch(`/static/lang/${LANG}.json`, { cache: "no-store" });
+    if (!lr.ok) lr = await fetch(`/lang/${LANG}.json`, { cache: "no-store" });
+    LANG_DATA = lr.ok ? await lr.json() : {};
+  } catch (e) { LANG_DATA = {}; }
   try { info = await (await fetch("/api/me", { credentials: "same-origin" })).json(); } catch (e) {}
   if (location.hash.includes("error=login")) toast(translateValue("Discord 登入失敗，請再試一次"));
   route();
