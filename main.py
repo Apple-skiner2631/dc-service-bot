@@ -49,7 +49,11 @@ def health():
 @app.route("/privacy")
 def legal_static():
     kind = "terms" if request.path.rstrip("/").endswith("terms") else "privacy"
-    lang = request.args.get("lang") or request.cookies.get("sc_lang") or "zh"
+    requested = request.args.get("lang")
+    cookie_lang = request.cookies.get("sc_lang")
+    header = (request.headers.get("Accept-Language") or "").lower()
+    browser_lang = "zh" if header.startswith("zh") or ",zh" in header or ";zh" in header else "en"
+    lang = requested or cookie_lang or browser_lang
     if lang not in ("zh", "en"):
         lang = "zh"
     other_path = "/privacy" if kind == "terms" else "/terms"
@@ -60,7 +64,7 @@ def legal_static():
         updated = "Last updated: December 15, 2026 · Server.cat"
         home, login, switch = "Home", "Log in with Discord", "中文"
         switch_lang = "zh"
-        copy = "© 2024–2026 Server.cat. All rights reserved."
+        copy = "Copyright © 2026 Server.cat. All rights reserved."
         if kind == "terms":
             sections = [
                 ("1. Acceptance", "By using Server.cat (the Discord bot and web dashboard), you agree to these Terms. If you do not agree, stop using the service and remove the bot from your servers."),
@@ -92,7 +96,7 @@ def legal_static():
         updated = "最後更新：2026 年 12 月 15 日 · Server.cat"
         home, login, switch = "首頁", "用 Discord 登入", "EN"
         switch_lang = "en"
-        copy = "© 2024–2026 Server.cat. 版權所有。"
+        copy = "Copyright © 2026 Server.cat 保留一切權利。"
         if kind == "terms":
             sections = [
                 ("1. 接受條款", "使用 Server.cat（含 Discord 機器人與網頁控制台）即表示你同意本服務條款。若不同意，請停止使用並將機器人移出你的伺服器。"),
