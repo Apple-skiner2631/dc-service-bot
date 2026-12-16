@@ -45,6 +45,11 @@ def health():
     return {"ok": True, "status": "up"}, 200
 
 
+@app.route("/lang/<path:name>")
+def lang_file(name):
+    return send_from_directory(os.path.join(app.root_path, "lang"), name, max_age=0)
+
+
 @app.route("/terms")
 @app.route("/privacy")
 def legal_static():
