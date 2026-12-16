@@ -114,9 +114,9 @@ mark{background:var(--accent);color:#fff;border-radius:3px;padding:0 2px}
 .dhero{display:flex;gap:16px;align-items:center;padding:20px 22px;border-radius:14px;margin-bottom:6px;background:linear-gradient(120deg,color-mix(in srgb,var(--pc) 32%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--pc) 40%,transparent)}.dhero h1{margin:0 0 2px}.dhero .ico,.dhero .ico.big{width:52px;height:52px;border-radius:14px;background:color-mix(in srgb,var(--pc) 28%,#1a1d25);color:var(--pc);display:grid;place-items:center;flex:none}.dhero .ico,.dhero .ico.big{width:52px;height:52px;border-radius:14px;display:grid!important;place-items:center;flex:none;color:var(--pc);background:color-mix(in srgb,var(--pc) 22%,#1a1d25);box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 35%,transparent)}
 .dhero .ico span{display:inline-flex!important;color:inherit;line-height:0}
 .dhero .ico svg{width:26px;height:26px;stroke:currentColor!important;fill:none!important;opacity:1}
-.ico.big{width:52px;height:52px;margin:0;background:var(--pc);color:#0f1115;border-radius:14px;flex:none}
+.ico.big{width:52px;height:52px;margin:0;background-color:var(--pc)!important;background-image:none!important;color:#0f1115;border-radius:14px;flex:none}
 .doc h2{border-left:4px solid var(--pc,#5865f2);padding-left:10px}
-.dc .ico{background:var(--c,#5865f2);color:#0f1115;box-shadow:0 0 0 1px color-mix(in srgb,var(--c,#5865f2) 65%,transparent),0 8px 18px color-mix(in srgb,var(--c,#5865f2) 22%,transparent)}.dc .ico svg{stroke:currentColor;opacity:1}
+.dc .ico{background-color:var(--c,#5865f2)!important;background-image:none!important;color:#0f1115;box-shadow:0 0 0 1px var(--c,#5865f2),0 8px 18px rgba(0,0,0,.22)}.dc .ico svg{stroke:currentColor;opacity:1}
 .doc td.en{color:var(--mute)}.toc a:hover{color:var(--pc,#fff)}
 
 .dd{position:relative}.ddb{background:none;border:0;padding:0;color:#aab1c2;font-size:15px;font-weight:400;cursor:pointer;height:56px}
@@ -240,15 +240,9 @@ opacity:0;visibility:hidden;transform:translateY(-6px);pointer-events:none;trans
 .herobg::after{background:linear-gradient(90deg,rgba(11,12,24,.75) 0%,rgba(11,12,24,.35) 40%,rgba(11,12,24,0) 72%)}
 .hero-cat-m{display:none}
 @media(max-width:800px){
-  .hero-cat-m{
-    display:block;position:absolute;z-index:2;pointer-events:none;
-    right:4%;bottom:8%;width:min(42vw,160px);height:auto;
-    filter:drop-shadow(0 4px 12px rgba(0,0,0,.45));
-  }
 }
 @media(max-width:480px){
   .herobg svg{width:280%;right:-30%;bottom:-4%}
-  .hero-cat-m{right:2%;bottom:6%;width:min(48vw,150px)}
 }
 
 .fhead{padding:48px 20px 16px}.fhead h1{font-size:30px}.sec{padding:40px 20px 8px}.sec h2,.ftext h2{font-size:24px}.cta{padding:40px 20px}
@@ -468,7 +462,11 @@ const _savedLang = localStorage.getItem("sc_lang");
 const LANG = _savedLang === "en" || _savedLang === "zh" ? _savedLang : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
 let ACTIVE_LANG = LANG;
 let LANG_DATA = {};
-const translateValue = value => typeof value === "string" && ACTIVE_LANG === "en" ? (LANG_DATA[value] || value) : value;
+const AUTO_TRANSLATIONS = () => LANG_DATA.__auto || {};
+const translateValue = value => {
+  if (typeof value !== "string" || ACTIVE_LANG !== "en") return value;
+  return LANG_DATA[value] || AUTO_TRANSLATIONS()[value] || value;
+};
 const mk = (tag, props = {}, ...kids) => {
   const translated = { ...props };
   for (const key of ["textContent", "placeholder", "title", "aria-label"]) if (translated[key]) translated[key] = translateValue(translated[key]);
@@ -540,8 +538,7 @@ const HERO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700"
 function heroBg() {
   const el = mk("div", { className: "herobg" });
   el.innerHTML = HERO_SVG;
-  const cat = mk("img", { className: "hero-cat-m", src: "/static/hero-cat.png", alt: "" });
-  el.append(cat);
+  el.append();
   return el;
 }
 
@@ -1838,6 +1835,32 @@ document.addEventListener("keydown", e => {
 });
 
 const SUPPORT_URL = "https://discord.gg/6FZnMREM4D";
+function localizeRendered() {
+  if (ACTIVE_LANG !== "en") return;
+  const pairs = Object.entries(AUTO_TRANSLATIONS()).filter(([a,b]) => a && b && a !== b).sort((a,b) => b[0].length - a[0].length);
+  const replaceText = value => pairs.reduce((text, [from, to]) => text.split(from).join(to), value)
+    .replaceAll("建議依序完成下面四項，都可以在後台「Settings」頁完成，也可以用 /set 指令。", "Complete these four steps in order. You can do them on the dashboard Settings page or with /set commands.")
+    .replaceAll("建議依序完成下面四項，都可以在後台「設定」頁完成，也可以用 /set 指令。", "Complete these four steps in order. You can do them on the dashboard Settings page or with /set commands.")
+    .replaceAll("ManageableServer：Developer、ServerOwner，", "Manageable servers: developers, server owners,")
+    .replaceAll("以及被 ", "and members authorized with ")
+    .replaceAll("授權的成員。", "authorized members.")
+    .replaceAll("建議依序完成下面四項，都可以在後台「Settings」頁完成，也可以用 ", "Complete these four steps in order. You can do them on the dashboard Settings page or with ")
+    .replaceAll("建議依序完成下面四項，都可以在後台「設定」頁完成，也可以用 ", "Complete these four steps in order. You can do them on the dashboard Settings page or with ")
+    .replaceAll("指令。", "commands.");
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    if (/[\u3400-\u9fff]/u.test(node.nodeValue)) node.nodeValue = replaceText(node.nodeValue);
+  }
+  for (const el of document.querySelectorAll("[placeholder],[title],[aria-label]")) {
+    for (const attr of ["placeholder", "title", "aria-label"]) if (el.hasAttribute(attr)) el.setAttribute(attr, replaceText(el.getAttribute(attr)));
+  }
+  document.documentElement.lang = "en";
+  document.title = "Server.cat Dashboard";
+}
+const renderObserver = new MutationObserver(() => queueMicrotask(localizeRendered));
+renderObserver.observe(document.body, { childList: true, subtree: true });
 const FSECTIONS = [
   ["welcome", "會打招呼的歡迎訊息", "新成員一加入，自動發出你設計的歡迎訊息並分發身分組。標題、內文、顏色與圖片都能在網頁上調整，內文支援 Markdown。", ["embed"]],
   ["tickets", "分類開單的票務系統", "成員從面板選擇類別、填寫表單，就會建立只有管理人員看得到的私人頻道。處理完關閉，還能匯出對話紀錄。", ["flow", [["#f59e0b", "選擇類別", "開票面板"], ["#3b82f6", "填寫表單", "說明事由"], ["#22c55e", "私人頻道", "管理人員處理"], ["#a855f7", "關閉", "匯出紀錄"]]]],
@@ -2007,6 +2030,7 @@ window.onhashchange = route;
   try { info = await (await fetch("/api/me", { credentials: "same-origin" })).json(); } catch (e) {}
   if (location.hash.includes("error=login")) toast(translateValue("Discord 登入失敗，請再試一次"));
   route();
+  localizeRendered();
 })();
 </script>
 </body>
