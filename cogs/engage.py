@@ -34,51 +34,52 @@ def poll_embed(p) -> discord.Embed:
     for i, (opt, c) in enumerate(zip(p["options"], counts)):
         pct = c / voters if voters else 0
         filled = round(pct * 10)
-        lines.append(f"**{i + 1}. {opt}**\n{'█' * filled}{'░' * (10 - filled)} {c} 票（{pct:.0%}）")
+        lines.append(f"**{i + 1}. {opt}**\n{'█' * filled}{'░' * (10 - filled)} {c} ({pct:.0%})")
     color = 0x95A5A6 if p["ended"] else 0x5865F2
     if p["ended"]:
         embed = discord.Embed(title=f"📊 {p['question']}"[:256], description="\n\n".join(lines), color=color)
-        embed.add_field(name="狀態", value="已結束", inline=True)
-        embed.add_field(name="投票人數", value=str(voters), inline=True)
-        embed.set_footer(text=f"{'可複選' if p['multiple'] else '單選'} ｜ 已結束")
+        embed.add_field(name="Status", value="Ended", inline=True)
+        embed.add_field(name="Voters", value=str(voters), inline=True)
+        embed.set_footer(text=f"{'Multiple choice' if p['multiple'] else 'Single choice'} · Ended")
     else:
         embed = discord.Embed(title=f"📊 {p['question']}"[:256], description="\n\n".join(lines), color=color)
         if p["ends_at"]:
-            embed.add_field(name="剩餘時間", value=f"<t:{p['ends_at']}:R>", inline=True)
+            embed.add_field(name="Time left", value=f"<t:{p['ends_at']}:R>", inline=True)
         else:
-            embed.add_field(name="剩餘時間", value="手動結束", inline=True)
-        embed.add_field(name="投票人數", value=str(voters), inline=True)
-        embed.add_field(name="模式", value="可複選" if p["multiple"] else "單選", inline=True)
+            embed.add_field(name="Time left", value="Manual end", inline=True)
+        embed.add_field(name="Voters", value=str(voters), inline=True)
+        embed.add_field(name="Mode", value="Multiple" if p["multiple"] else "Single", inline=True)
         if p["ends_at"]:
-            embed.set_footer(text=f"結束於 <t:{p['ends_at']}:f>")
+            embed.set_footer(text=f"Ends <t:{p['ends_at']}:f>")
         else:
-            embed.set_footer(text="手動結束")
+            embed.set_footer(text="Manual end")
     return embed
 
 
 def gw_embed(g) -> discord.Embed:
     if g["ended"]:
-        winners = "、".join(f"<@{u}>" for u in g["winner_ids"]) or "沒有符合資格的參加者"
+        winners = ", ".join(f"<@{u}>" for u in g["winner_ids"]) or "No eligible entrants"
         embed = discord.Embed(
-            title=f"🎊 已結束！",
-            description=f"**{g['prize']}**\n\n**中獎者**\n{winners}",
+            title="🎊 Giveaway ended",
+            description=f"**{g['prize']}**\n\n**Winners**\n{winners}",
             color=0x95A5A6,
         )
-        embed.add_field(name="參加人數", value=str(len(g["entries"])), inline=True)
-        embed.add_field(name="中獎名額", value=str(g["winners"]), inline=True)
-        embed.set_footer(text=f"{g['winners']} 位中獎者 ｜ 已結束")
+        embed.add_field(name="Entries", value=str(len(g["entries"])), inline=True)
+        embed.add_field(name="Winners", value=str(g["winners"]), inline=True)
+        embed.set_footer(text=f"{g['winners']} winner(s) · Ended")
         return embed
-    extra = f"\n**限定身分組**：<@&{g['role']}>" if g.get("role") else ""
+    extra = f"\n**Required role:** <@&{g['role']}>" if g.get("role") else ""
     embed = discord.Embed(
         title=f"🎉 {g['prize']}"[:256],
-        description=f"按下方按鈕參加！{extra}",
+        description=f"Click the button below to enter!{extra}",
         color=0x57F287,
     )
-    embed.add_field(name="剩餘時間", value=f"<t:{g['ends_at']}:R>", inline=True)
-    embed.add_field(name="主辦人", value=f"<@{g['host']}>", inline=True)
-    embed.add_field(name="中獎名額", value=str(g["winners"]), inline=True)
-    embed.set_footer(text=f"{g['winners']} 位中獎者 ｜ 結束於 <t:{g['ends_at']}:f> ｜ 已有 {len(g['entries'])} 人參加")
+    embed.add_field(name="Time left", value=f"<t:{g['ends_at']}:R>", inline=True)
+    embed.add_field(name="Hosted by", value=f"<@{g['host']}>", inline=True)
+    embed.add_field(name="Winners", value=str(g["winners"]), inline=True)
+    embed.set_footer(text=f"{g['winners']} winner(s) · Ends <t:{g['ends_at']}:f> · {len(g['entries'])} entered")
     return embed
+
 
 
 class PollButton(ui.Button):
@@ -111,13 +112,13 @@ class GiveawayView(ui.View):
         base = _dash_base()
         if base and guild_id and message_id:
             self.add_item(ui.Button(
-                label="查看抽獎",
+                label="View giveaway",
                 style=discord.ButtonStyle.link,
                 url=f"{base}/public/giveaway/{guild_id}/{message_id}",
                 row=0,
             ))
 
-    @ui.button(label="🎉 參加", style=discord.ButtonStyle.success, custom_id="gw:join", row=0)
+    @ui.button(label="🎉 Enter", style=discord.ButtonStyle.success, custom_id="gw:join", row=0)
     async def join(self, interaction: discord.Interaction, button: ui.Button):
         await interaction.client.get_cog("Engage").join(interaction)
 
