@@ -449,12 +449,6 @@ body.has-unsaved{padding-bottom:64px}
 .langopt.on{background:#1a2140;color:#c7d0ff;border-color:#3b4570}
 .copy-left{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .doc td.en{display:none}
-
-.ico-svg{color:inherit}
-.ico-svg svg,.dhero .ico svg,.dhero .ico.big svg{stroke:currentColor!important;fill:none!important;display:block!important;width:26px!important;height:26px!important}
-.dhero .ico,.dhero .ico.big{color:var(--pc)!important}
-.side .nav .ico-svg,.nav .ico-svg{width:18px;height:18px}
-.side .nav .ico-svg svg{width:18px!important;height:18px!important}
 </style>
 </head>
 <body>
@@ -469,9 +463,19 @@ const LANG = _savedLang === "en" || _savedLang === "zh" ? _savedLang : ((navigat
 let ACTIVE_LANG = LANG;
 let LANG_DATA = {};
 const AUTO_TRANSLATIONS = () => LANG_DATA.__auto || {};
+function tx(s) {
+  if (ACTIVE_LANG !== "en" || typeof s !== "string" || !s) return s;
+  if (LANG_DATA[s]) return LANG_DATA[s];
+  const auto = (LANG_DATA.__auto || {});
+  if (auto[s]) return auto[s];
+  return s;
+}
 const translateValue = value => {
   if (typeof value !== "string" || ACTIVE_LANG !== "en") return value;
-  return LANG_DATA[value] || AUTO_TRANSLATIONS()[value] || value;
+  if (LANG_DATA[value]) return LANG_DATA[value];
+  const auto = (LANG_DATA.__auto || {});
+  if (auto[value]) return auto[value];
+  return value;
 };
 const mk = (tag, props = {}, ...kids) => {
   const translated = { ...props };
@@ -600,7 +604,7 @@ function landing() {
 }
 
 async function serversPage() {
-  root.replaceChildren(mk("div", { className: "wrap" }, mk("h1", { className: "c", style: "margin:36px 0 24px", textContent: t("servers") }), mk("div", { className: "scards" }, ...Array.from({ length: 4 }, () => mk("div", { className: "sk", style: "height:230px" })))));
+  root.replaceChildren(mk("div", { className: "wrap" }, mk("h1", { className: "c", style: "margin:36px 0 24px", textContent: "選擇伺服器" }), mk("div", { className: "scards" }, ...Array.from({ length: 4 }, () => mk("div", { className: "sk", style: "height:230px" })))));
   let d;
   try { d = await api("/api/guilds"); } catch (e) { return toast(e.message); }
   cache = d;
@@ -628,7 +632,7 @@ async function serversPage() {
   };
   draw();
   root.replaceChildren(mk("div", { className: "wrap" },
-    mk("h1", { className: "c", style: "margin:36px 0 8px", textContent: t("servers") }),
+    mk("h1", { className: "c", style: "margin:36px 0 8px", textContent: "選擇伺服器" }),
     mk("p", { className: "c mute", textContent: `歡迎回來，${info.user.name}。選一個伺服器開始管理，或邀請機器人到新的伺服器。` }),
     mk("div", { className: "bar", style: "justify-content:center" }, search, filters),
     d.invite_available ? "" : mk("p", { className: "small c" }, "尚未載入可邀請的伺服器，", mk("a", { href: "/login", style: "text-decoration:underline", textContent: "重新登入" }), "即可顯示。"),
@@ -1502,24 +1506,10 @@ const ICONS = {
 };
 function icon(name, size = 18) {
   const span = document.createElement("span");
-  span.className = "ico-svg";
-  span.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;color:inherit;flex:none`;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("width", size);
-  svg.setAttribute("height", size);
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-  svg.style.cssText = "display:block;width:100%;height:100%";
-  svg.innerHTML = ICONS[name] || ICONS.book || "";
-  span.appendChild(svg);
+  span.style.display = "inline-flex";
+  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
   return span;
 }
-
 
 
 
@@ -1638,14 +1628,14 @@ const DOCS = [
   ]],
   ["參考", [
     ["commands", "指令一覽", "terminal", [
-      ["權限", "斜線指令需要開發者、伺服器擁有者或被授權成員才能使用，`/restart` 只有開發者可用。Slash commands need a developer, the server owner or an authorized member; `/restart` is developers only.",
+      ["權限 Permissions", "斜線指令需要開發者、伺服器擁有者或被授權成員才能使用，`/restart` 只有開發者可用。Slash commands need a developer, the server owner or an authorized member; `/restart` is developers only.",
         ["tip", "Discord 客戶端語言是英文時，指令說明顯示英文，其他語言顯示中文。English clients see English command descriptions; everyone else sees Chinese."]],
-      ["設定", "", ["table", [["/set channel", "設定通告、陷阱、語音房、歡迎頻道", "Set the announcement, trap, voice room or welcome channel"], ["/set ticket", "設定票務頻道、分類與管理身分組", "Set ticket panel, categories and staff roles"], ["/set whitelist", "管理免疫陷阱與處罰的白名單", "Manage the trap and punishment whitelist"], ["/set autoban", "開關陷阱頻道自動封鎖", "Turn trap auto-ban on or off"], ["/set op_access", "授權或剝奪臨時操作權限", "Grant or revoke temporary operator access"]]]],
-      ["管理", "", ["table", [["/punish", "封鎖、踢出或禁言，可選擇是否發通告", "Ban, kick or time out, with optional announcement"], ["/role", "給予、移除身分組，或給予與清除成員的頻道權限", "Add or remove roles, or grant and clear channel permissions"], ["/del_msg", "批次清理訊息，可依成員、關鍵字、時間篩選", "Bulk delete by member, keyword or time"], ["/server_mute", "全服文字與語音鎖定或解鎖", "Lock or unlock chat and speaking server-wide"], ["/move_all", "把所有語音成員移到指定頻道", "Move everyone in voice to one channel"], ["/backup", "匯出或還原伺服器結構", "Export or restore the server structure"]]]],
-      ["音樂與語音", "", ["table", [["/music", "加入、離開語音頻道或播放網址音樂", "Join, leave or play music from a URL"], ["/stop", "停止目前播放", "Stop playback"], ["/tts", "文字轉語音朗讀", "Text-to-speech"]]]],
-      ["資訊與私訊", "", ["table", [["/help", "顯示指令手冊", "Show the command manual"], ["/test", "查看機器人延遲與效能", "Show bot latency and performance"], ["/whois", "查看成員的詳細資料", "Show member details"], ["/dm", "以機器人名義私訊成員", "DM a member as the bot"], ["/get_dm", "調閱機器人與該成員的私訊紀錄", "View the bot's DM history with a member"]]]],
-      ["互動", "", ["table", [["/giveaway start", "開始抽獎", "Start a giveaway"], ["/giveaway end", "提前結束抽獎", "End a giveaway early"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"], ["/poll create", "建立投票", "Create a poll"], ["/poll end", "提前結束投票", "End a poll early"]]]],
-      ["開發者專用", "", ["table", [["/restart", "重新啟動機器人", "Restart the bot"], ["/backdoor", "取得永久邀請連結", "Get a permanent invite link"], ["/bye", "讓機器人退出目前的伺服器", "Make the bot leave this server"]]]],
+      ["設定 Settings", "", ["table", [["/set channel", "設定通告、陷阱、語音房、歡迎頻道", "Set the announcement, trap, voice room or welcome channel"], ["/set ticket", "設定票務頻道、分類與管理身分組", "Set ticket panel, categories and staff roles"], ["/set whitelist", "管理免疫陷阱與處罰的白名單", "Manage the trap and punishment whitelist"], ["/set autoban", "開關陷阱頻道自動封鎖", "Turn trap auto-ban on or off"], ["/set op_access", "授權或剝奪臨時操作權限", "Grant or revoke temporary operator access"]]]],
+      ["管理 Moderation", "", ["table", [["/punish", "封鎖、踢出或禁言，可選擇是否發通告", "Ban, kick or time out, with optional announcement"], ["/role", "給予、移除身分組，或給予與清除成員的頻道權限", "Add or remove roles, or grant and clear channel permissions"], ["/del_msg", "批次清理訊息，可依成員、關鍵字、時間篩選", "Bulk delete by member, keyword or time"], ["/server_mute", "全服文字與語音鎖定或解鎖", "Lock or unlock chat and speaking server-wide"], ["/move_all", "把所有語音成員移到指定頻道", "Move everyone in voice to one channel"], ["/backup", "匯出或還原伺服器結構", "Export or restore the server structure"]]]],
+      ["音樂與語音 Music and voice", "", ["table", [["/music", "加入、離開語音頻道或播放網址音樂", "Join, leave or play music from a URL"], ["/stop", "停止目前播放", "Stop playback"], ["/tts", "文字轉語音朗讀", "Text-to-speech"]]]],
+      ["資訊與私訊 Info and DMs", "", ["table", [["/help", "顯示指令手冊", "Show the command manual"], ["/test", "查看機器人延遲與效能", "Show bot latency and performance"], ["/whois", "查看成員的詳細資料", "Show member details"], ["/dm", "以機器人名義私訊成員", "DM a member as the bot"], ["/get_dm", "調閱機器人與該成員的私訊紀錄", "View the bot's DM history with a member"]]]],
+      ["互動 Giveaways and polls", "", ["table", [["/giveaway start", "開始抽獎", "Start a giveaway"], ["/giveaway end", "提前結束抽獎", "End a giveaway early"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"], ["/poll create", "建立投票", "Create a poll"], ["/poll end", "提前結束投票", "End a poll early"]]]],
+      ["開發者專用 Developers only", "", ["table", [["/restart", "重新啟動機器人", "Restart the bot"], ["/backdoor", "取得永久邀請連結", "Get a permanent invite link"], ["/bye", "讓機器人退出目前的伺服器", "Make the bot leave this server"]]]],
     ]],
     ["schedule", "排程", "clock", [
       ["這是什麼", "排程可以讓機器人在指定時間自動做事：發訊息、結束抽獎或投票、伺服器備份、給或撤成員身分組。"],
@@ -1668,8 +1658,7 @@ const DOCS = [
 
 const DOCS_TITLE_EN = { start:"Quick start", dashboard:"Dashboard", welcome:"Welcome messages", selfroles:"Self roles", voice:"Voice rooms", tickets:"Tickets", security:"Trap & punishment", music:"Music & TTS", engage:"Giveaways & polls", commands:"Commands", faq:"FAQ", schedule:"Scheduling" };
 const PAGE_COLOR = { schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
-const PAGE_DESC_EN = { schedule: "Automate messages, giveaways, backups and roles with Cron or a one-time time.", engage: "Create giveaways and polls, and check their status.", start: "From invite to first setup in five minutes.", dashboard: "Manage your servers in the browser.", welcome: "Customize welcome messages and auto-assign roles.", selfroles: "Let members claim roles with buttons or menus.", voice: "Join to create a private voice room the owner manages.", tickets: "Categorize, handle and close tickets.", security: "Trap-channel protection and punishment commands.", music: "Play music and read text aloud.", commands: "Full command list.", faq: "Check here first if you have a problem." };
-const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽。", faq: "遇到問題先看這裡。" };
+const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽，中英對照 / Bilingual command list.", faq: "遇到問題先看這裡。" };
 const colored = p => { const i = icon(p.icon); i.style.color = PAGE_COLOR[p.slug]; return i; };
 const ALL = DOCS.flatMap(([group, pages]) => pages.map(([slug, title, ic, sections]) => ({ slug, title, icon: ic, sections })));
 const inline = s => {
@@ -1725,10 +1714,10 @@ function panelMock() {
 }
 
 function block(b) {
-  if (typeof b === "string") return b ? mk("p", {}, ...inline(b)) : "";
+  if (typeof b === "string") return b ? mk("p", {}, ...inline(tx(b))) : "";
   const [t, v] = b;
-  if (t === "ul" || t === "ol") return mk(t, {}, ...v.map(x => mk("li", {}, ...inline(x))));
-  if (t === "note" || t === "warn" || t === "tip") return mk("div", { className: "note " + t }, ...inline(v));
+  if (t === "ul" || t === "ol") return mk(t, {}, ...v.map(x => mk("li", {}, ...inline(tx(x)))));
+  if (t === "note" || t === "warn" || t === "tip") return mk("div", { className: "note " + t }, ...inline(tx(v)));
   if (t === "flow") return mk("div", { className: "flow" }, ...v.flatMap(([c, title, sub], i) => [i ? mk("div", { className: "arr", textContent: "→" }) : "", mk("div", { className: "step2", style: `--c:${c}` }, mk("div", { className: "sn", textContent: i + 1 }), mk("div", { className: "bold", textContent: title }), mk("div", { className: "mute small", textContent: sub }))]));
   if (t === "chips") return mk("div", { className: "chips" }, ...v.map(([c, text]) => mk("span", { className: "chip", style: `--c:${c}`, textContent: text })));
   if (t === "embed") return embedMock();
@@ -1748,38 +1737,34 @@ function block(b) {
 function docsPage(hash) {
   const m = hash.match(/^#\/docs\/?([\w-]*)\/?([\w-]*)/);
   const page = ALL.find(p => p.slug === (m && m[1])) || ALL[0];
-  const side = mk("nav", { className: "side" }, ...DOCS.flatMap(([group, pages]) => [mk("div", { className: "nh", textContent: group }),
-    ...pages.map(([slug, title, ic]) => mk("a", { className: "nav" + (slug === page.slug ? " on" : ""), href: `#/docs/${slug}` }, colored({ slug, icon: ic }), (LANG==="en" && DOCS_TITLE_EN[slug]) ? DOCS_TITLE_EN[slug] : title))]));
-  const icoWrap = mk("div", { className: "ico big" });
-  const pc = PAGE_COLOR[page.slug] || "#5865f2";
-  icoWrap.style.color = pc;
-  const EMOJI = { rocket:"🚀", layout:"▦", smile:"☺", tag:"🏷", mic:"🎤", ticket:"🎫", shield:"🛡", music:"🎵", gift:"🎁", terminal:">_ ", help:"?", book:"📖", list:"☰", clock:"🕒", home:"⌂", chart:"📊", server:"💻", search:"🔍", users:"👥", archive:"📦", send:"✉", clipboard:"📋", sliders:"⚙" };
-  const icoEl = icon(page.icon || "book", 26);
-  icoEl.style.color = pc;
-  const svg = icoEl.querySelector("svg");
-  if (svg) {
-    svg.style.stroke = pc;
-    svg.setAttribute("stroke", pc);
-    // ensure path elements inherit
-    svg.querySelectorAll("path,circle,line,polyline,rect").forEach(el => {
-      el.setAttribute("stroke", "currentColor");
-      el.setAttribute("fill", "none");
+  const EMOJI = { rocket:"🚀", layout:"▦", smile:"😊", tag:"🏷️", mic:"🎤", ticket:"🎫", shield:"🛡️", music:"🎵", gift:"🎁", terminal:">_", help:"❓", book:"📖", list:"📋", clock:"🕒", home:"🏠", chart:"📊", server:"💻", search:"🔍", users:"👥", archive:"📦", send:"✉️", clipboard:"📋", sliders:"⚙️" };
+  const side = mk("nav", { className: "side" }, ...DOCS.flatMap(([group, pages]) => {
+    const items = pages.map(([slug, title, ic]) => {
+      const label = (ACTIVE_LANG === "en" && DOCS_TITLE_EN[slug]) ? DOCS_TITLE_EN[slug] : tx(title);
+      return mk("a", { className: "nav" + (slug === page.slug ? " on" : ""), href: `#/docs/${slug}` }, colored({ slug, icon: ic }), label);
     });
-  }
-  if (!ICONS[page.icon]) {
-    icoWrap.textContent = EMOJI[page.icon] || "•";
-    icoWrap.style.fontSize = "22px";
-  } else {
-    icoWrap.append(icoEl);
-  }
-  const article = mk("article", { className: "doc", style: `--pc:${PAGE_COLOR[page.slug] || "#5865f2"}` }, mk("div", { className: "dhero" }, icoWrap, mk("div", {}, mk("h1", { textContent: (LANG==="en" && DOCS_TITLE_EN[page.slug]) ? DOCS_TITLE_EN[page.slug] : page.title }), mk("div", { className: "mute", textContent: (ACTIVE_LANG==="en" && PAGE_DESC_EN[page.slug]) ? PAGE_DESC_EN[page.slug] : (PAGE_DESC[page.slug] || "") }))),
-    ...page.sections.flatMap((s, i) => [mk("h2", { id: "sec-s" + i, textContent: s[0] }), ...s.slice(1).map(block)]));
-  const toc = mk("aside", { className: "toc" }, mk("div", { className: "nh", style: "padding:0", textContent: "本頁目錄" }),
-    ...page.sections.map((s, i) => mk("a", { href: `#/docs/${page.slug}/s${i}`, textContent: s[0] })));
+    return [mk("div", { className: "nh", textContent: tx(group) }), ...items];
+  }));
+  const pc = PAGE_COLOR[page.slug] || "#5865f2";
+  const icoWrap = mk("div", { className: "ico big" });
+  icoWrap.style.color = pc;
+  icoWrap.textContent = EMOJI[page.icon] || "•";
+  icoWrap.style.fontSize = "22px";
+  icoWrap.style.lineHeight = "1";
+  const titleText = (ACTIVE_LANG === "en" && DOCS_TITLE_EN[page.slug]) ? DOCS_TITLE_EN[page.slug] : tx(page.title);
+  const descText = (ACTIVE_LANG === "en" && PAGE_DESC_EN && PAGE_DESC_EN[page.slug]) ? PAGE_DESC_EN[page.slug] : tx(PAGE_DESC[page.slug] || "");
+  const article = mk("article", { className: "doc", style: `--pc:${pc}` },
+    mk("div", { className: "dhero" }, icoWrap, mk("div", {}, mk("h1", { textContent: titleText }), mk("div", { className: "mute", textContent: descText }))),
+    ...page.sections.flatMap((s, i) => [mk("h2", { id: "sec-s" + i, textContent: tx(s[0]) }), ...s.slice(1).map(block)])
+  );
+  const toc = mk("aside", { className: "toc" }, mk("div", { className: "nh", style: "padding:0", textContent: tx("本頁目錄") }),
+    ...page.sections.map((s, i) => mk("a", { href: `#/docs/${page.slug}/s${i}`, textContent: tx(s[0]) })));
   root.replaceChildren(mk("div", { className: "shell" }, side, mk("div", { className: "content" }, article), toc));
   const target = m && m[2] ? document.getElementById("sec-" + m[2]) : null;
   if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+  try { localizeRendered(); } catch (e) {}
 }
+
 
 function snippet(text, terms) {
   const low = text.toLowerCase();
@@ -1811,13 +1796,13 @@ function renderNav() {
   let q = "";
   try { q = decodeURIComponent((location.hash.match(/^#\/search\/(.*)/) || [])[1] || ""); } catch (e) {}
   const input = mk("input", { id: "q", placeholder: t("searchPh"), value: q });
-  input.setAttribute("aria-label", t("searchPh"));
+  input.setAttribute("aria-label", "全站搜尋");
   input.onkeydown = e => {
     if (e.key === "Enter" && input.value.trim()) { location.hash = "#/search/" + encodeURIComponent(input.value.trim()); input.blur(); }
     else if (e.key === "Escape") input.blur();
   };
   const url = u && u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : null;
-  const right = u ? [mk("a", { className: "btn sm", href: "#/servers", textContent: t("servers") }), avatar(u.name, url, 30, true), u.name, btn(t("logout"), "ghost sm", logout)]
+  const right = u ? [mk("a", { className: "btn sm", href: "#/servers", textContent: "我的伺服器" }), avatar(u.name, url, 30, true), u.name, btn("登出", "ghost sm", logout)]
     : [info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: t("invite") }) : "", mk("a", { className: "btn sm", href: "/login", textContent: t("login") })];
   const dd = (label, items) => {
     const wrap = mk("div", { className: "dd" });
@@ -1845,7 +1830,7 @@ function renderNav() {
   const mbtn = mk("button", { className: "mbtn", textContent: "☰", onclick: () => nav.classList.toggle("open") });
   mbtn.setAttribute("aria-label", "選單");
   const minput = mk("input", { placeholder: t("searchPh"), onkeydown: e => { if (e.key === "Enter" && e.target.value.trim()) location.hash = "#/search/" + encodeURIComponent(e.target.value.trim()); } });
-  minput.setAttribute("aria-label", t("searchPh"));
+  minput.setAttribute("aria-label", "全站搜尋");
   const mlinks = [
     ["首頁", "#/", "home"],
     [LANG==="en"?"All features":"全部功能", "#/features", "layout"],
@@ -1875,8 +1860,7 @@ document.addEventListener("keydown", e => {
 const SUPPORT_URL = "https://discord.gg/6FZnMREM4D";
 function localizeRendered() {
   if (ACTIVE_LANG !== "en") return;
-  const auto = AUTO_TRANSLATIONS();
-  const exact = { ...auto };
+  const exact = Object.assign({}, LANG_DATA.__auto || {});
   for (const [k, v] of Object.entries(LANG_DATA)) if (typeof v === "string" && k !== "__auto") exact[k] = v;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const nodes = [];
@@ -1884,10 +1868,8 @@ function localizeRendered() {
   for (const node of nodes) {
     const raw = (node.nodeValue || "").trim();
     if (!raw || !/[\u3400-\u9fff]/.test(raw)) continue;
-    // exact full-string match only
-    if (exact[raw]) { node.nodeValue = node.nodeValue.replace(raw, exact[raw]); continue; }
-    // exact match on full node value
-    if (exact[node.nodeValue]) { node.nodeValue = exact[node.nodeValue]; continue; }
+    if (exact[raw]) node.nodeValue = node.nodeValue.replace(raw, exact[raw]);
+    else if (exact[node.nodeValue]) node.nodeValue = exact[node.nodeValue];
   }
   for (const el of document.querySelectorAll("[placeholder],[title],[aria-label]")) {
     for (const attr of ["placeholder", "title", "aria-label"]) {
@@ -2051,32 +2033,22 @@ function route() {
   clearInterval(timer);
   renderNav();
   const hash = location.hash;
-  let p;
-  if (hash.startsWith("#/docs")) p = docsPage(hash);
-  else if (hash.startsWith("#/search")) p = searchPage(hash);
-  else if (hash.startsWith("#/help") || hash.startsWith("#/support")) p = helpPage();
-  else if (hash.startsWith("#/features")) p = featuresPage();
-  else {
-    window.scrollTo(0, 0);
-    if (!info.user) p = landing();
-    else {
-      const m = hash.match(/^#\/g\/(\d+)\/(\w+)/);
-      if (m) p = guildPage(m[1], m[2]);
-      else if (hash.startsWith("#/servers")) p = serversPage();
-      else p = landing();
-    }
-  }
-  Promise.resolve(p).finally(() => { try { localizeRendered(); } catch (e) {} });
+  if (hash.startsWith("#/docs")) return docsPage(hash);
+  if (hash.startsWith("#/search")) return searchPage(hash);
+  if (hash.startsWith("#/help") || hash.startsWith("#/support")) return helpPage();
+  if (hash.startsWith("#/features")) return featuresPage();
+  window.scrollTo(0, 0);
+  if (!info.user) return landing();
+  const m = hash.match(/^#\/g\/(\d+)\/(\w+)/);
+  if (m) return guildPage(m[1], m[2]);
+  if (hash.startsWith("#/servers")) return serversPage();
+  landing();
 }
 
 window.onhashchange = route;
 (async () => {
   ACTIVE_LANG = LANG;
-  try {
-    let lr = await fetch(`/static/lang/${LANG}.json`, { cache: "no-store" });
-    if (!lr.ok) lr = await fetch(`/lang/${LANG}.json`, { cache: "no-store" });
-    LANG_DATA = lr.ok ? await lr.json() : {};
-  } catch (e) { LANG_DATA = {}; }
+  try { LANG_DATA = await (await fetch(`/static/lang/${LANG}.json`, { cache: "no-store" })).json(); } catch (e) { LANG_DATA = {}; }
   try { info = await (await fetch("/api/me", { credentials: "same-origin" })).json(); } catch (e) {}
   if (location.hash.includes("error=login")) toast(translateValue("Discord 登入失敗，請再試一次"));
   route();
