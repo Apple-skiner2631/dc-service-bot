@@ -81,3 +81,21 @@ class BotTranslator(app_commands.Translator):
         if locale in (discord.Locale.american_english, discord.Locale.british_english):
             return EN.get(string.message)
         return None
+
+
+def is_en_locale(locale) -> bool:
+    """True when Discord client language is English."""
+    if locale is None:
+        return False
+    try:
+        if locale in (discord.Locale.american_english, discord.Locale.british_english):
+            return True
+    except Exception:
+        pass
+    s = str(locale).lower()
+    return s.startswith("en")
+
+
+def tr(locale, zh: str, en: str) -> str:
+    """Pick Chinese or English string from interaction/guild locale."""
+    return en if is_en_locale(locale) else zh
