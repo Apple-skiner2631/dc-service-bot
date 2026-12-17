@@ -1547,8 +1547,8 @@
     "以機器人身份在頻道發送訊息": "Send messages as the bot",
     "選項：%avatar% 或圖片網址": "Option: %avatar% or image URL",
     "繼續閱讀": "Keep reading",
-    "確定解除封鎖": "Confirm unban",
-    "確定解除": "Confirm remove",
+    "確定解除封鎖": "Unban",
+    "確定解除": "Remove timeout for",
     "上次錯誤：": "Last error: ",
     "上次執行：": "Last run: ",
     "剩餘約": "About",
@@ -1608,7 +1608,16 @@
     "注意": "Note",
     "進度": "Progress",
     "系統日誌": "System logs",
-    "五個欄位，依序是：分、時、日、月、週。時間以台北時區為準。\\n\\n- `0 9 * * *` 每天早上 9 點\\n- `0 */6 * * *` 每 6 小時\\n- `30 18 * * 5` 每週五 18:30\\n- `*/15 * * * *` 每 15 分鐘": "Five fields, in order: minute, hour, day of month, month, day of week. Times use Taipei timezone.\n\n- `0 9 * * *` every day at 09:00\n- `0 */6 * * *` every 6 hours\n- `30 18 * * 5` every Friday at 18:30\n- `*/15 * * * *` every 15 minutes"
+    "五個欄位，依序是：分、時、日、月、週。時間以台北時區為準。\\n\\n- `0 9 * * *` 每天早上 9 點\\n- `0 */6 * * *` 每 6 小時\\n- `30 18 * * 5` 每週五 18:30\\n- `*/15 * * * *` 每 15 分鐘": "Five fields, in order: minute, hour, day of month, month, day of week. Times use Taipei timezone.\n\n- `0 9 * * *` every day at 09:00\n- `0 */6 * * *` every 6 hours\n- `30 18 * * 5` every Friday at 18:30\n- `*/15 * * * *` every 15 minutes",
+    "五個欄位，依序是：分、時、日、月、週。時間以台北時區為準。\\\\n\\\\n- `0 9 * * *` 每天早上 9 點\\\\n- `0 */6 * * *` 每 6 小時\\\\n- `30 18 * * 5` 每週五 18:30\\\\n- `*/15 * * * *` 每 15 分鐘": "Five fields, in order: minute, hour, day of month, month, day of week. Times use Taipei timezone.\\n\\n- `0 9 * * *` every day at 09:00\\n- `0 */6 * * *` every 6 hours\\n- `30 18 * * 5` every Friday at 18:30\\n- `*/15 * * * *` every 15 minutes",
+    "還原中…": "Restoring…",
+    "的禁言？": "?",
+    "確定要刪除": "Delete",
+    "無法復原。": "This cannot be undone.",
+    "人）": " members)",
+    "個身分組、": " roles, ",
+    "個頻道": " channels",
+    "，": ", "
   },
   "welcomeBack": "Welcome back",
   "pickServer": "Pick a server to manage, or invite the bot to a new one."
