@@ -312,7 +312,7 @@
     "也可以用指令：\",": "You can also use the command:\",",
     "了解更多": "Learn more",
     "了解更多\"": "Learn more\"",
-    "互動": "Interactions",
+    "互動": "Giveaways and polls",
     "互動 Giveaways and polls": "Interaction Giveaways and polls",
     "互動 Giveaways and polls\\\", \\\"\\\", [\\\"table\\\", [[\\\"/giveaway start\\\", \\\"開始抽獎\\\", \\\"Start a giveaway\\\"], [\\\"/giveaway end\\\", \\\"提前結束抽獎\\\", \\\"End a giveaway early\\\"], [\\\"/giveaway reroll\\\", \\\"重新抽出中獎者\\\", \\\"Reroll": "Interaction Giveaways and polls\\\", \\\"\\\", [\\\"table\\\", [[\\\"/giveaway start\\\", \\\"Start a giveaway\\\", \\\"Start a giveaway\\\"], [\\\"/giveaway end\\\", \\\"End a giveaway early\\\", \\\"End a giveaway early\\\"], [\\\"/giveaway reroll\\\", \\\"Reroll winners\\\", \\\"Reroll",
     "五個欄位，依序是：分、時、日、月、週。時間以台北時區為準。\n\n- `0 9 * * *` 每天早上 9 點\n- `0 */6 * * *` 每 6 小時\n- `30 18 * * 5` 每週五 18:30\n- `*/15 * * * *` 每 15 分鐘": "Five fields, in order: minute, hour, day, month, and weekday. Times use the Taipei time zone.\n\n- `0 9 * * *` every day at 9 AM\n- `0 */6 * * *` every 6 hours\n- `30 18 * * 5` every Friday at 18:30\n- `*/15 * * * *` every 15 minutes",
@@ -739,7 +739,7 @@
     "房\", \"名稱的語音頻道\"], [\"#a855f7\", \"成為房主\", \"出現控制面板\"], [\"#ef4444\", \"全員離開\", \"自動刪除\"]]]],": "room\", \"a voice channel with the name\"], [\"#a855f7\", \"Become the room owner\", \"Control panel appears\"], [\"#ef4444\", \"Everyone leaves\", \"Automatically deleted\"]]]],",
     "房主可用面板改名稱、人數與權限；全員離開後房間會自動刪除。": "The room owner can use the panel to change the name, capacity, and permissions; the room is automatically deleted when everyone leaves.",
     "所有人離開後，語音包廂會自動刪除，專屬文字房也會一併刪除。": "Once everyone leaves, the voice room is automatically deleted, along with its dedicated text room.",
-    "所有指令一覽，中英對照 / Bilingual command list.": "Complete command list, in Chinese and English / Bilingual command list.",
+    "所有指令一覽，中英對照 / Bilingual command list.": "Full command list.",
     "所有指令與用法，中英對照。": "All commands and how to use them, in Chinese and English.",
     "手動結束": "End manually",
     "手機選單搜尋：固定高度，不要被撐高 */": "Mobile menu search: fixed height, don't let it expand */",
@@ -1149,7 +1149,7 @@
     "第一次設定\", \"建議依序完成下面四項，都可以在後台「設定」頁完成，也可以用 `/set` 指令。\",": "Initial setup\", \"We recommend completing the following four items in order. You can do them on the admin \"Settings\" page or with the `/set` command.\",",
     "第三方服務\", \"本服務依賴 Discord、雲端主機（例如 Render）等第三方。該等平台的中斷、政策變更或不提供服務，不在我們可完全控制的範圍。\"],": "Third-party services\", \"This service relies on third parties such as Discord and cloud hosting providers (e.g. Render). Outages, policy changes, or discontinued service on those platforms are outside our complete control.\"],",
     "筆結果` : \"\"": " results` : \"\"",
-    "管理": "Manage",
+    "管理": "Moderation",
     "管理 Moderation": "Moderation",
     "管理 Moderation\", \"\", [\"table\", [[\"/punish\", \"封鎖、踢出或禁言，可選擇是否發通告\", \"Ban, kick or time out, with optional announcement\"], [\"/role\", \"給予、移除身分組，或給予與清除成員的頻道權限\", \"Add or remove roles, or gr": "Moderation\", \"\", [\"table\", [[\"/punish\", \"Ban, kick, or time out, with an optional announcement\", \"Ban, kick or time out, with optional announcement\"], [\"/role\", \"Add or remove roles, or grant and clear channel permissions for members\", \"Add or remove roles, or gr",
     "管理人員處理\", \"回覆並解決\"]]]],": "Staff handling\", \"Reply and resolve\"]]]],",
@@ -1523,6 +1523,15 @@
     "🚪 退出頻道": "🚪 Leave channel",
     "建議依序完成下面四項，都可以在後台「Settings」頁完成，也可以用 /set 指令。": "Complete these four steps in order. You can do them on the dashboard “Settings” page or with /set commands.",
     "以及被 /set op_access 授權的成員。": "and members authorized with /set op_access.",
-    "可管理的伺服器：開發者、伺服器擁有者，以及被 /set op_access 授權的成員。": "Manageable servers: developers, server owners, and members authorized with /set op_access."
-  }
+    "可管理的伺服器：開發者、伺服器擁有者，以及被 /set op_access 授權的成員。": "Manageable servers: developers, server owners, and members authorized with /set op_access.",
+    "權限": "Permissions",
+    "音樂與語音": "Music and voice",
+    "資訊與私訊": "Info and DMs",
+    "開發者專用": "Developers only",
+    "斜線指令需要開發者、伺服器擁有者或被授權成員才能使用，`/restart` 只有開發者可用。": "Slash commands require a developer, the server owner, or an authorized member. /restart is developers only.",
+    "Discord 客戶端語言是英文時，指令說明顯示英文，其他語言顯示中文。": "When the Discord client is in English, command descriptions appear in English; otherwise they appear in Chinese.",
+    "所有指令一覽。": "Full command list."
+  },
+  "welcomeBack": "Welcome back",
+  "pickServer": "Pick a server to manage, or invite the bot to a new one."
 }
