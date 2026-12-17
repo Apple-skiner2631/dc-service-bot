@@ -449,6 +449,12 @@ body.has-unsaved{padding-bottom:64px}
 .langopt.on{background:#1a2140;color:#c7d0ff;border-color:#3b4570}
 .copy-left{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .doc td.en{display:none}
+
+.nav-ico{width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center;flex:none;line-height:0}
+.nav-ico .ico-svg,.nav-ico svg{width:16px!important;height:16px!important;display:block}
+.side a.nav{display:flex;align-items:center;gap:10px}
+.dhero .ico.big{display:grid!important;place-items:center;text-align:center;font-size:22px;line-height:1}
+
 </style>
 </head>
 <body>
@@ -459,7 +465,7 @@ body.has-unsaved{padding-bottom:64px}
 const $ = id => document.getElementById(id);
 const root = $("root");
 const _savedLang = localStorage.getItem("sc_lang");
-const LANG = _savedLang === "en" || _savedLang === "zh" ? _savedLang : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
+const LANG = _savedLang === "en" || _savedLang === "zh" ? _savedLang : "zh"; // manual switch only
 let ACTIVE_LANG = LANG;
 let LANG_DATA = {};
 const AUTO_TRANSLATIONS = () => LANG_DATA.__auto || {};
@@ -572,7 +578,7 @@ function landing() {
         mk("div", { className: "eyebrow", textContent: t("eyebrow") }),
         mk("h1", { textContent: "Server.cat" }),
         mk("p", { textContent: t("heroP") }),
-        mk("div", { className: "row" }, info.user ? mk("a", { className: "btn big", href: "#/servers", textContent: "我的伺服器" }) : mk("a", { className: "btn big", href: "/login", textContent: t("loginDiscord") }), invite),
+        mk("div", { className: "row" }, info.user ? mk("a", { className: "btn big", href: "#/servers", textContent: t("servers") }) : mk("a", { className: "btn big", href: "/login", textContent: t("loginDiscord") }), invite),
         mk("p", { className: "mute small", textContent: t("privacyNote") }),
         notice),
     ),
@@ -1659,7 +1665,15 @@ const DOCS = [
 const DOCS_TITLE_EN = { start:"Quick start", dashboard:"Dashboard", welcome:"Welcome messages", selfroles:"Self roles", voice:"Voice rooms", tickets:"Tickets", security:"Trap & punishment", music:"Music & TTS", engage:"Giveaways & polls", commands:"Commands", faq:"FAQ", schedule:"Scheduling" };
 const PAGE_COLOR = { schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
 const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽，中英對照 / Bilingual command list.", faq: "遇到問題先看這裡。" };
-const colored = p => { const i = icon(p.icon); i.style.color = PAGE_COLOR[p.slug]; return i; };
+const colored = p => {
+  const wrap = document.createElement("span");
+  wrap.className = "nav-ico";
+  wrap.style.cssText = `color:${PAGE_COLOR[p.slug] || "var(--accent)"};background:color-mix(in srgb,${PAGE_COLOR[p.slug] || "#5865f2"} 18%,transparent)`;
+  const i = icon(p.icon, 16);
+  i.style.color = PAGE_COLOR[p.slug] || "var(--accent)";
+  wrap.appendChild(i);
+  return wrap;
+};
 const ALL = DOCS.flatMap(([group, pages]) => pages.map(([slug, title, ic, sections]) => ({ slug, title, icon: ic, sections })));
 const inline = s => {
   const out = [];
@@ -1751,6 +1765,9 @@ function docsPage(hash) {
   icoWrap.textContent = EMOJI[page.icon] || "•";
   icoWrap.style.fontSize = "22px";
   icoWrap.style.lineHeight = "1";
+  icoWrap.style.display = "grid";
+  icoWrap.style.placeItems = "center";
+  icoWrap.style.textAlign = "center";
   const titleText = (ACTIVE_LANG === "en" && DOCS_TITLE_EN[page.slug]) ? DOCS_TITLE_EN[page.slug] : tx(page.title);
   const descText = (ACTIVE_LANG === "en" && PAGE_DESC_EN && PAGE_DESC_EN[page.slug]) ? PAGE_DESC_EN[page.slug] : tx(PAGE_DESC[page.slug] || "");
   const article = mk("article", { className: "doc", style: `--pc:${pc}` },
@@ -1802,7 +1819,7 @@ function renderNav() {
     else if (e.key === "Escape") input.blur();
   };
   const url = u && u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : null;
-  const right = u ? [mk("a", { className: "btn sm", href: "#/servers", textContent: "我的伺服器" }), avatar(u.name, url, 30, true), u.name, btn("登出", "ghost sm", logout)]
+  const right = u ? [mk("a", { className: "btn sm", href: "#/servers", textContent: t("servers") }), avatar(u.name, url, 30, true), u.name, btn(t("logout"), "ghost sm", logout)]
     : [info.invite ? mk("a", { className: "btn ghost sm", href: info.invite, textContent: t("invite") }) : "", mk("a", { className: "btn sm", href: "/login", textContent: t("login") })];
   const dd = (label, items) => {
     const wrap = mk("div", { className: "dd" });
@@ -1847,7 +1864,7 @@ function renderNav() {
       a.append(icon(ic || "home", 18), mk("span", { textContent: t }));
       return a;
     }),
-    u ? btn("登出", "ghost sm", logout) : "");
+    u ? btn(t("logout"), "ghost sm", logout) : "");
   $("nav").replaceChildren(brand(), dd(t("features"), feats),
     dd(t("help"), [[t("helpCenter"), "#/help", "help"], [t("quickStart"), "#/docs/start", "book"], [t("useDash"), "#/docs/dashboard", "sliders"], [t("cmdList"), "#/docs/commands", "list"], [t("faq"), "#/docs/faq", "help"], [t("supportServer"), SUPPORT_URL, "users"]]),
     mk("div", { className: "grow" }), mk("button", { className: "langbtn", type: "button", onclick: toggleLang, textContent: t("lang"), title: "Language" }), mk("div", { className: "sbox" }, icon("search", 16), input, mk("kbd", { textContent: "Ctrl K" })), mk("div", { className: "who" }, ...right), mbtn, mpanel);
