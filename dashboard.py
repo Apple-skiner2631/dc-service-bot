@@ -233,25 +233,30 @@ def register_dashboard(app, bot):
         ticket_keys = ("ticket_panel", "ticket_pending", "ticket_resolved")
         ticket_set = sum(1 for key in ticket_keys if config.get(key))
         autoban = bool(bot.autoban_db.get(guild.id, False))
+        from flask import request as _req
+        _lang = (_req.args.get("lang") or _req.cookies.get("sc_lang") or "zh").lower()
+        en = _lang.startswith("en")
+        def _t(zh, eng):
+            return eng if en else zh
         features = [
-            {"label": "陷阱頻道自動封鎖", "detail": f"#{trap}" if trap else "尚未設定陷阱頻道",
-             "state": "ok" if trap and autoban else "idle", "text": "運作中" if trap and autoban else "未啟用"},
-            {"label": "語音包廂", "detail": f"觸發頻道：{room}" if room else "尚未設定觸發頻道",
-             "state": "ok" if room else "idle", "text": "運作中" if room else "未啟用"},
-            {"label": "票務系統", "detail": "頻道與分類都已設定" if ticket_set == 3 else "需要設定開票頻道、待處理與已處理分類",
+            {"label": _t("陷阱頻道自動封鎖", "Trap auto-ban"), "detail": (f"#{trap}" if trap else _t("尚未設定陷阱頻道", "Trap channel not set")),
+             "state": "ok" if trap and autoban else "idle", "text": _t("運作中", "Active") if trap and autoban else _t("未啟用", "Off")},
+            {"label": _t("語音包廂", "Voice rooms"), "detail": (_t(f"觸發頻道：{room}", f"Trigger: {room}") if room else _t("尚未設定觸發頻道", "Trigger channel not set")),
+             "state": "ok" if room else "idle", "text": _t("運作中", "Active") if room else _t("未啟用", "Off")},
+            {"label": _t("票務系統", "Tickets"), "detail": _t("頻道與分類都已設定", "Panel and categories set") if ticket_set == 3 else _t("需要設定開票頻道、待處理與已處理分類", "Need panel, open and closed categories"),
              "state": "ok" if ticket_set == 3 else ("warn" if ticket_set else "idle"),
-             "text": "運作中" if ticket_set == 3 else ("需要設定" if ticket_set else "未啟用")},
-            {"label": "歡迎訊息", "detail": f"#{welcome_channel}" if welcome_channel else "尚未設定歡迎頻道",
+             "text": _t("運作中", "Active") if ticket_set == 3 else (_t("需要設定", "Needs setup") if ticket_set else _t("未啟用", "Off"))},
+            {"label": _t("歡迎訊息", "Welcome"), "detail": (f"#{welcome_channel}" if welcome_channel else _t("尚未設定歡迎頻道", "Welcome channel not set")),
              "state": "ok" if welcome_channel and welcome.get("enabled", True) else "idle",
-             "text": "運作中" if welcome_channel and welcome.get("enabled", True) else "未啟用"},
+             "text": _t("運作中", "Active") if welcome_channel and welcome.get("enabled", True) else _t("未啟用", "Off")},
         ]
         active_gw = sum(1 for g in bot.giveaways_db.get(guild.id, []) if not g["ended"])
         active_poll = sum(1 for p in bot.polls_db.get(guild.id, []) if not p["ended"])
         features += [
-            {"label": "音樂", "detail": f"播放中：{playing.title}" if playing else "目前沒有播放",
-             "state": "ok" if playing else "idle", "text": "播放中" if playing else "沒有播放"},
-            {"label": "抽獎", "detail": f"進行中 {active_gw} 個", "state": "ok" if active_gw else "idle", "text": "進行中" if active_gw else "沒有進行中"},
-            {"label": "投票", "detail": f"進行中 {active_poll} 個", "state": "ok" if active_poll else "idle", "text": "進行中" if active_poll else "沒有進行中"},
+            {"label": _t("音樂", "Music"), "detail": (_t(f"播放中：{playing.title}", f"Playing: {playing.title}") if playing else _t("目前沒有播放", "Nothing playing")),
+             "state": "ok" if playing else "idle", "text": _t("播放中", "Playing") if playing else _t("沒有播放", "Not playing")},
+            {"label": _t("抽獎", "Giveaways"), "detail": _t(f"進行中 {active_gw} 個", f"{active_gw} active"), "state": "ok" if active_gw else "idle", "text": _t("進行中", "Active") if active_gw else _t("沒有進行中", "None active")},
+            {"label": _t("投票", "Polls"), "detail": _t(f"進行中 {active_poll} 個", f"{active_poll} active"), "state": "ok" if active_poll else "idle", "text": _t("進行中", "Active") if active_poll else _t("沒有進行中", "None active")},
         ]
         return jsonify(
             name=guild.name,
