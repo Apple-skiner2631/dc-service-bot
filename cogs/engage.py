@@ -120,7 +120,7 @@ class GiveawayView(ui.View):
                 row=0,
             ))
 
-    @ui.button(label="🎉 Enter / 參加", style=discord.ButtonStyle.success, custom_id="gw:join", row=0)
+    @ui.button(label="🎉 參加", style=discord.ButtonStyle.success, custom_id="gw:join", row=0)
     async def join(self, interaction: discord.Interaction, button: ui.Button):
         await interaction.client.get_cog("Engage").join(interaction)
 
@@ -172,7 +172,7 @@ class Engage(commands.Cog):
         else:
             p["votes"].pop(uid, None)
         self.bot.request_save()
-        await interaction.response.edit_message(embed=poll_embed(p, interaction.locale))
+        await interaction.response.edit_message(embed=poll_embed(p, p.get("locale") or interaction.locale))
 
     async def join(self, interaction: discord.Interaction):
         g = self.find(self.bot.giveaways_db, interaction.guild_id, interaction.message.id)
@@ -190,14 +190,15 @@ class Engage(commands.Cog):
         self.bot.request_save()
         await interaction.response.send_message(text, ephemeral=True)
         try:
-            await interaction.message.edit(embed=gw_embed(g, interaction.locale))
+            await interaction.message.edit(embed=gw_embed(g, g.get("locale") or interaction.locale))
         except discord.HTTPException:
             pass
 
-    async def create_poll(self, guild, channel, question, options, minutes, multiple):
+    async def create_poll(self, guild, channel, question, options, minutes, multiple, locale=None):
         p = {"id": 0, "channel": channel.id, "question": question[:200], "options": [o[:80] for o in options][:MAX_OPTIONS],
-             "votes": {}, "multiple": bool(multiple), "ends_at": now() + minutes * 60 if minutes else 0, "ended": False}
-        message = await channel.send(embed=poll_embed(p), view=PollView(p["options"]))
+             "votes": {}, "multiple": bool(multiple), "ends_at": now() + minutes * 60 if minutes else 0, "ended": False,
+             "locale": str(locale) if locale else ""}
+        message = await channel.send(embed=poll_embed(p, locale), view=PollView(p["options"]))
         p["id"] = message.id
         # 重新附上帶連結的 View
         try:
@@ -213,15 +214,15 @@ class Engage(commands.Cog):
         message = await self.fetch_message(guild, p)
         if message:
             try:
-                await message.edit(embed=poll_embed(p), view=None)
+                await message.edit(embed=poll_embed(p, p.get("locale")), view=None)
             except discord.HTTPException:
                 pass
         self.bot.request_save()
 
-    async def create_giveaway(self, guild, channel, prize, winners, minutes, host_id, role_id):
+    async def create_giveaway(self, guild, channel, prize, winners, minutes, host_id, role_id, locale=None):
         g = {"id": 0, "channel": channel.id, "prize": prize[:100], "winners": winners, "host": host_id, "ends_at": now() + minutes * 60,
-             "entries": [], "role": role_id or 0, "ended": False, "winner_ids": []}
-        message = await channel.send(embed=gw_embed(g), view=GiveawayView())
+             "entries": [], "role": role_id or 0, "ended": False, "winner_ids": [], "locale": str(locale) if locale else ""}
+        message = await channel.send(embed=gw_embed(g, locale), view=GiveawayView())
         g["id"] = message.id
         try:
             await message.edit(view=GiveawayView(guild.id, message.id))
@@ -242,7 +243,7 @@ class Engage(commands.Cog):
         message = await self.fetch_message(guild, g)
         if message:
             try:
-                await message.edit(embed=gw_embed(g), view=None)
+                await message.edit(embed=gw_embed(g, g.get("locale")), view=None)
             except discord.HTTPException:
                 pass
         channel = guild.get_channel(g["channel"])
@@ -288,7 +289,7 @@ class Engage(commands.Cog):
         if not 2 <= len(items) <= MAX_OPTIONS:
             return await interaction.response.send_message("❌ 請提供 2 到 10 個選項，用 | 分隔。", ephemeral=True)
         await interaction.response.defer(ephemeral=True)
-        await self.create_poll(interaction.guild, interaction.channel, question, items, minutes, multiple)
+        await self.create_poll(interaction.guild, interaction.channel, question, items, minutes, multiple, interaction.locale)
         await interaction.followup.send(tr(interaction.locale, "✅ 投票已建立。", "✅ Poll created."), ephemeral=True)
 
     @poll_group.command(name="end", description="提前結束投票")
@@ -309,7 +310,7 @@ class Engage(commands.Cog):
         if not self.allowed(interaction):
             return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Permission denied."), ephemeral=True)
         await interaction.response.defer(ephemeral=True)
-        await self.create_giveaway(interaction.guild, interaction.channel, prize, winners, minutes, interaction.user.id, role.id if role else 0)
+        await self.create_giveaway(interaction.guild, interaction.channel, prize, winners, minutes, interaction.user.id, role.id if role else 0, interaction.locale)
         await interaction.followup.send("✅ 抽獎已開始。", ephemeral=True)
 
     @giveaway_group.command(name="end", description="提前結束抽獎並抽出中獎者")
