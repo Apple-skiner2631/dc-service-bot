@@ -470,7 +470,8 @@ let ACTIVE_LANG = LANG;
 let LANG_DATA = {};
 const AUTO_TRANSLATIONS = () => LANG_DATA.__auto || {};
 function tx(s) {
-  if (ACTIVE_LANG !== "en" || typeof s !== "string" || !s) return s;
+  if ((ACTIVE_LANG !== "en" && LANG !== "en") || typeof s !== "string" || !s) return s;
+  if (typeof UI_EN !== "undefined" && UI_EN[s]) return UI_EN[s];
   if (LANG_DATA[s]) return LANG_DATA[s];
   const auto = (LANG_DATA.__auto || {});
   if (auto[s]) return auto[s];
@@ -584,11 +585,11 @@ function landing() {
     ),
     trust,
     ...fsections(),
-    mk("section", { className: "sec" }, mk("h2", { className: "c", textContent: "探索教學、文件與指南" }), mk("p", { className: "c", textContent: "不論你是 Discord 新手還是老手，都能從這裡開始。" }),
+    mk("section", { className: "sec" }, mk("h2", { className: "c", textContent: L("探索教學、文件與指南") }), mk("p", { className: "c", textContent: "不論你是 Discord 新手還是老手，都能從這裡開始。" }),
       mk("div", { className: "g3" }, ...tuts.map(([slug, t, d]) => mk("a", { className: "card dc", href: `#/docs/${slug}`, style: `--c:${PAGE_COLOR[slug]}` },
         mk("div", { className: "ico" }, icon(ALL.find(p => p.slug === slug).icon)), mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d }), mk("div", { className: "small", style: "margin-top:10px;color:var(--accent)", textContent: "繼續閱讀 →" })))),
-      mk("div", { className: "center" }, mk("a", { className: "btn ghost", href: "#/docs/start", textContent: "了解更多" }))),
-    mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? t("servers") : t("loginDiscord") })),
+      mk("div", { className: "center" }, mk("a", { className: "btn ghost", href: "#/docs/start", textContent: L("了解更多") }))),
+    mk("section", { className: "cta" }, mk("h2", { textContent: L("免費管理你的 Discord 伺服器") }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? t("servers") : t("loginDiscord") })),
     mk("footer", { className: "foot4" }, mk("div", {}, brand(), mk("p", { className: "mute small", textContent: "Server.cat 是一隻 Discord 管理機器人，附網頁後台。" })),
       ...cols.map(([t, links]) => mk("div", {}, mk("div", { className: "bold", textContent: t }), ...links.map(link)))),
         mk("div", { className: "copybar" },
@@ -610,7 +611,7 @@ function landing() {
 }
 
 async function serversPage() {
-  root.replaceChildren(mk("div", { className: "wrap" }, mk("h1", { className: "c", style: "margin:36px 0 24px", textContent: "選擇伺服器" }), mk("div", { className: "scards" }, ...Array.from({ length: 4 }, () => mk("div", { className: "sk", style: "height:230px" })))));
+  root.replaceChildren(mk("div", { className: "wrap" }, mk("h1", { className: "c", style: "margin:36px 0 24px", textContent: L("選擇伺服器") }), mk("div", { className: "scards" }, ...Array.from({ length: 4 }, () => mk("div", { className: "sk", style: "height:230px" })))));
   let d;
   try { d = await api("/api/guilds"); } catch (e) { return toast(e.message); }
   cache = d;
@@ -618,7 +619,7 @@ async function serversPage() {
   const grid = mk("div", { className: "scards" });
   const more = mk("div", { className: "center" });
   const filters = mk("div", { className: "row" });
-  const search = mk("input", { placeholder: "搜尋伺服器名稱", oninput: e => { state.q = e.target.value.toLowerCase(); state.limit = 8; draw(); } });
+  const search = mk("input", { placeholder: L("搜尋伺服器名稱"), oninput: e => { state.q = e.target.value.toLowerCase(); state.limit = 8; draw(); } });
   search.setAttribute("aria-label", "搜尋伺服器");
   const ROLE = { owner: "擁有者", dev: "開發者", admin: "機器人管理員" };
   const card = g => {
@@ -626,7 +627,7 @@ async function serversPage() {
     return mk("div", { className: "sc" },
       mk("div", { className: "ban", style: url ? `background-image:url(${url})` : "" }, mk("div", { className: "mid" }, url ? mk("img", { src: url, alt: "" }) : mk("span", { textContent: g.name.slice(0, 1).toUpperCase() }))),
       mk("div", { className: "sinfo" }, mk("div", { className: "grow" }, mk("div", { className: "bold", style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap", textContent: g.name }), mk("div", { className: "mute small", textContent: g.kind === "manage" ? (ROLE[g.role] || "管理員") : "尚未加入機器人" })),
-        g.kind === "manage" ? mk("a", { className: "btn", href: `#/g/${g.id}/overview`, textContent: "前往" }) : mk("a", { className: "btn gray", href: g.url, textContent: "邀請" })));
+        g.kind === "manage" ? mk("a", { className: "btn", href: `#/g/${g.id}/overview`, textContent: L("前往") }) : mk("a", { className: "btn gray", href: g.url, textContent: "邀請" })));
   };
   const draw = () => {
     const all = [...d.manage.map(g => ({ ...g, kind: "manage" })), ...d.invite.map(g => ({ ...g, kind: "invite" }))];
@@ -638,7 +639,7 @@ async function serversPage() {
   };
   draw();
   root.replaceChildren(mk("div", { className: "wrap" },
-    mk("h1", { className: "c", style: "margin:36px 0 8px", textContent: "選擇伺服器" }),
+    mk("h1", { className: "c", style: "margin:36px 0 8px", textContent: L("選擇伺服器") }),
     mk("p", { className: "c mute", textContent: `${t("welcomeBack") || "Welcome back"}, ${info.user.name}. ${t("pickServer") || "Pick a server to manage, or invite the bot to a new one."}` }),
     mk("div", { className: "bar", style: "justify-content:center" }, search, filters),
     d.invite_available ? "" : mk("p", { className: "small c" }, "尚未載入可邀請的伺服器，", mk("a", { href: "/login", style: "text-decoration:underline", textContent: "重新登入" }), "即可顯示。"),
@@ -704,7 +705,7 @@ async function overview(id, box) {
     const stats = [["延遲", d.latency === null ? "-" : d.latency + " ms"], ["運行時間", fmtUp(d.uptime)], ["記憶體", d.memory + " MB"], ["成員數", d.members.toLocaleString()]];
     body.replaceChildren(
       mk("div", { className: "statgrid" }, ...stats.map(([t, v]) => mk("div", { className: "card" }, mk("div", { className: "mute small", textContent: t }), mk("div", { className: "v", textContent: v })))),
-      mk("h2", { textContent: "功能狀態" }),
+      mk("h2", { textContent: L("功能狀態") }),
       mk("div", { className: "fgrid" }, ...d.features.map(f => mk("div", { className: "card fc" },
         mk("div", {}, mk("div", { className: "bold", textContent: f.label }), mk("div", { className: "mute small", textContent: f.detail })),
         mk("span", { className: "pill " + f.state, textContent: f.text })))));
@@ -718,7 +719,7 @@ const SETTINGS = [["room", "語音房觸發頻道", "voice"], ["trap", "陷阱�
 const blocks = (...b) => mk("div", { className: "blocks" }, ...b);
 function blk(title, desc, body, opts = {}) {
   return mk("div", { className: "blk" + (opts.wide ? " wide" : "") },
-    mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: title }), desc ? mk("div", { className: "d", textContent: desc }) : ""), opts.toggle || ""),
+    mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: L(title) }), desc ? mk("div", { className: "d", textContent: L(desc) }) : ""), opts.toggle || ""),
     ...[].concat(body));
 }
 const sget = async id => { try { return await api(`/api/guilds/${id}/settings`); } catch (e) { toast(e.message); return null; } };
@@ -971,8 +972,8 @@ async function welcome(id, box, mode = "welcome") {
     } catch (e) { toast(e.message); }
   });
   const welcomeBlocks = [
-    blk("歡迎訊息內容", "新成員加入時發出的訊息，右邊是即時預覽。", mk("div", { className: "split" },
-      mk("div", { className: "form" }, field("歡迎訊息頻道", channel), field("標題（顯示在最上方，旁邊附伺服器圖示）", title), field("內文（支援 Markdown）", body),
+    blk(L("歡迎訊息內容"), "新成員加入時發出的訊息，右邊是即時預覽。", mk("div", { className: "split" },
+      mk("div", { className: "form" }, field(L("歡迎訊息頻道"), channel), field("標題（顯示在最上方，旁邊附伺服器圖示）", title), field("內文（支援 Markdown）", body),
         mk("div", { className: "mute small", textContent: "變數：%user% 提及、%username% 名稱、%guild% 伺服器、%count% 人數、%avatar% 頭像網址" }),
         mk("div", { className: "two" }, field("縮圖", thumb), field("大圖", image)), field("預設顏色（關閉循環時使用）", color),
         mk("label", { className: "switch" }, cycleToggle, "自動循環顏色"),
@@ -986,7 +987,7 @@ async function welcome(id, box, mode = "welcome") {
     blk("訊息內容", "標題與內文，內文支援 Markdown。", mk("div", { className: "form" }, field("標題", srTitle), field("內文", srContent))),
     blk("身分組清單", "最多 15 個，成員按按鈕或選單即可領取或移除。", [field("身分組", list), mk("div", { style: "margin-top:14px" }, send)], { wide: true }),
   ];
-  box.replaceChildren(mode === "selfroles" ? phead("身分組領取", "發出一則按鈕或下拉選單訊息，讓成員自己領取身分組。") : phead("歡迎訊息", "歡迎新成員，並自動分發身分組。", mk("label", { className: "switch" }, "啟用歡迎訊息", master)),
+  box.replaceChildren(mode === "selfroles" ? phead(L("身分組領取"), L("發出一則按鈕或下拉選單訊息，讓成員自己領取身分組。")) : phead(L("歡迎訊息"), L("歡迎新成員，並自動分發身分組。"), mk("label", { className: "switch" }, "啟用歡迎訊息", master)),
     blocks(...(mode === "selfroles" ? selfBlocks : welcomeBlocks)));
 }
 
@@ -1562,6 +1563,83 @@ const T = {
   }
 };
 function t(k) { return LANG_DATA[k] || (T[LANG] && T[LANG][k]) || (T.zh[k]) || k; }
+
+const UI_EN = {
+  "選擇伺服器":"Select a server","搜尋伺服器名稱":"Search server names","全部":"All","已加入":"Joined","可邀請":"Can invite",
+  "前往":"Go","擁有者":"Owner","開發者":"Developer","邀請":"Invite","顯示更多":"Show more",
+  "總覽":"Overview","功能模組":"Modules","歡迎訊息":"Welcome","身分組領取":"Self roles",
+  "抽獎":"Giveaways","投票":"Polls","語音包廂":"Voice rooms","音樂播放":"Music","排程":"Schedule",
+  "陷阱防護":"Trap & punish","票務設定":"Ticket setup","工單管理":"Tickets","成員管理":"Members",
+  "管理工具":"Tools","備份與還原":"Backup","發送訊息":"Send message","操作紀錄":"Audit log",
+  "功能狀態":"Feature status","延遲":"Latency","運行時間":"Uptime","記憶體":"Memory","成員數":"Members",
+  "運作中":"Active","沒有播放":"Not playing","沒有進行中":"None active","啟用":"Enable","設定":"Settings","開啟":"Open","教學":"Guide",
+  "儲存":"Save","測試發送":"Test send","啟用歡迎訊息":"Enable welcome messages",
+  "歡迎訊息內容":"Welcome message content","新成員加入時發出的訊息，右邊是即時預覽。":"Message sent when a member joins. Live preview on the right.",
+  "歡迎訊息頻道":"Welcome channel","標題（顯示在最上方，旁邊附伺服器圖示）":"Title (top of the message, next to the server icon)",
+  "內文（支援 Markdown）":"Body (Markdown supported)","縮圖":"Thumbnail","大圖":"Large image",
+  "預設顏色（關閉循環時使用）":"Default color (when cycle is off)","自動循環顏色":"Auto-cycle colors",
+  "循環色盤（開啟循環時依序使用）":"Color cycle (used in order when enabled)","+ 顏色":"+ Color",
+  "自動分發身分組":"Auto-assign roles","新成員與機器人加入時，自動給予的身分組。":"Roles granted when members or bots join.",
+  "新成員身分組":"Member role","機器人身分組":"Bot role","未設定（不發送歡迎訊息）":"Not set (no welcome message)",
+  "了解更多":"Learn more","免費管理你的 Discord 伺服器":"Manage your Discord server for free",
+  "你的伺服器需要的，都在這裡":"Everything your server needs, in one place",
+  "歡迎訊息、身分組領取、語音包廂、票務與陷阱防護，加上好用的網頁後台。":"Welcome messages, self roles, voice rooms, tickets and trap protection — plus a web dashboard.",
+  "探索教學、文件與指南":"Explore guides, docs and tutorials",
+  "不需打開 Discord 指令提示手冊，直接在這裡找答案。":"Find answers here without digging through Discord commands.",
+  "挑過要使用的功能，點「設定」前往對應頁面。":"Pick a feature, then open Settings on its page.",
+  "機器人的運作狀態與各功能目前是否啟用。":"Bot status and whether each feature is enabled.",
+  "會打招呼的歡迎訊息":"Welcome messages that greet members",
+  "新成員一加入，自動發出你設計的歡迎訊息並分發身分組。標題、內文、顏色與圖片都能在網頁上調整，內文支援 Markdown。":"When someone joins, send your custom welcome and assign roles. Edit title, body, color and images on the web. Markdown supported.",
+  "分類開單的票務系統":"Categorized ticket system",
+  "成員從面板選擇類別、填寫表單，就會建立只有管理人員看得到的私人頻道。處理完關閉，還能匯出對話紀錄。":"Members pick a category and fill a form to open a private staff channel. Close when done and export the transcript.",
+  "加入就有專屬語音房":"Private voice rooms on join",
+  "一個觸發頻道取代一堆固定語音頻道。房主用控制面板管理名稱、人數與權限，沒人時自動清理。":"One trigger channel replaces many static voice channels. Owners manage name, limit and permissions; empty rooms clean up automatically.",
+  "讓成員自己選身分組":"Let members pick their own roles",
+  "用按鈕或下拉選單讓成員自己領取身分組，不需一一手動發。":"Buttons or dropdowns so members claim roles themselves — no manual assigns.",
+  "陷阱頻道自動防護":"Trap channel auto-protection",
+  "在指定的陷阱頻道發言會自動刪訊息並封鎖，發送通告到通告頻道。":"Speaking in the trap channel deletes the message, bans the user, and posts to the announcement channel.",
+  "必備功能":"Essentials","互動":"Engage","語音":"Voice","管理":"Manage",
+  "全部":"All","分":"m","天":"d","小時":"h",
+  "歡迎新成員，並自動分發身分組。":"Greet new members and auto-assign roles.",
+  "發出一則按鈕或下拉選單訊息，讓成員自己領取身分組。":"Post a button or dropdown message so members claim roles themselves.",
+  "挑過要使用的功能，點「設定」前往對應頁面。":"Pick a feature, then open Settings on its page.",
+  "機器人的運作狀態與各功能目前是否啟用。":"Bot status and whether each feature is enabled.",
+  "自動歡迎新成員並分發身分組":"Auto welcome members and assign roles",
+  "按鈕或選單讓成員自己領取身分組":"Buttons or menus for self-assign roles",
+  "建立抽獎，查看參加人數與結果":"Run giveaways and view entries",
+  "建立投票，即時顯示票數與比例":"Run polls with live counts",
+  "加入就建立專屬語音房":"Create a private voice room on join",
+  "貼網址播放，控制暫停、音量與重複":"Play from URL with pause, volume and repeat",
+  "誤觸陷阱頻道自動封鎖並通告":"Auto-ban trap channel and announce",
+  "開票頻道、分類與管理身分組":"Panel channel, categories and staff roles",
+  "查看、關閉、復原或刪除工單":"View, close, restore or delete tickets",
+  "處罰、身分組、白名單與授權":"Punish, roles, allowlist and access",
+  "清理訊息、全服鎖定、移動語音成員":"Purge messages, lock server, move voice members",
+  "下載或還原身分組與頻道結構":"Export or restore roles and channels",
+  "以機器人身份在頻道發送訊息":"Send messages as the bot",
+  "查看從網頁執行的操作":"View actions done from the dashboard",
+  "沒有進行中":"None active",
+  "運作中":"Active",
+  "沒有播放":"Not playing",
+  "已加入":"Joined",
+  "可邀請":"Can invite",
+  "擁有者":"Owner",
+  "開發者":"Developer",
+  "邀請":"Invite",
+  "顯示更多":"Show more",
+  "選項：%avatar% 或圖片網址":"Option: %avatar% or image URL",
+  "變數：%user% 提及、%username% 名稱、%guild% 伺服器、%count% 人數、%avatar% 頭像網址":"Variables: %user% mention, %username%, %guild%, %count%, %avatar%"
+};
+function L(s) {
+  if (!s || typeof s !== "string") return s;
+  if (LANG !== "en" && ACTIVE_LANG !== "en") return s;
+  if (UI_EN[s]) return UI_EN[s];
+  if (LANG_DATA[s]) return LANG_DATA[s];
+  const auto = (LANG_DATA && LANG_DATA.__auto) || {};
+  if (auto[s]) return auto[s];
+  return s;
+}
+
 function toggleLang() {
   localStorage.setItem("sc_lang", LANG === "zh" ? "en" : "zh");
   location.reload();
@@ -1866,7 +1944,11 @@ function renderNav() {
     return wrap;
   };
   const featIcons = { welcome: "smile", selfroles: "tag", voice: "mic", tickets: "ticket", security: "shield", music: "music" };
-  const feats = [[LANG==="en"?"All features":"全部功能", "#/features", "layout"], ...["welcome", "selfroles", "voice", "tickets", "security", "music"].map(s => [ALL.find(p => p.slug === s).title, `#/docs/${s}`, featIcons[s] || "layout"])];
+  const feats = [[LANG==="en"?"All features":"全部功能", "#/features", "layout"], ...["welcome", "selfroles", "voice", "tickets", "security", "music"].map(s => {
+      const p = ALL.find(x => x.slug === s);
+      const title = (LANG==="en" && DOCS_TITLE_EN[s]) ? DOCS_TITLE_EN[s] : (p ? p.title : s);
+      return [title, `#/docs/${s}`, featIcons[s] || "layout"];
+    })];
   const nav = $("nav");
   nav.classList.remove("open");
   const mbtn = mk("button", { className: "mbtn", textContent: "☰", onclick: () => nav.classList.toggle("open") });
@@ -1935,13 +2017,13 @@ const FSECTIONS = [
 
 function fsections() {
   return FSECTIONS.map(([slug, title, desc, vis], i) => mk("section", { className: "fsec" + (i % 2 ? " rev" : ""), style: `--pc:${PAGE_COLOR[slug]}` },
-      mk("div", { className: "ftext" }, mk("span", { className: "ftag", textContent: ALL.find(p => p.slug === slug).title }), mk("h2", { textContent: title }), mk("p", { textContent: desc }),
-        mk("div", { className: "row" }, info.invite ? mk("a", { className: "btn", href: info.invite, textContent: t("invite") }) : "", mk("a", { className: "btn ghost", href: `#/docs/${slug}`, textContent: "了解更多" }))),
+      mk("div", { className: "ftext" }, mk("span", { className: "ftag", textContent: (LANG==="en" && DOCS_TITLE_EN[slug]) ? DOCS_TITLE_EN[slug] : ALL.find(p => p.slug === slug).title }), mk("h2", { textContent: L(title) }), mk("p", { textContent: L(desc) }),
+        mk("div", { className: "row" }, info.invite ? mk("a", { className: "btn", href: info.invite, textContent: t("invite") }) : "", mk("a", { className: "btn ghost", href: `#/docs/${slug}`, textContent: L("了解更多") }))),
       mk("div", { className: "fvis" }, block(vis))));
 }
 
 function ctaBand() {
-  return mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? t("servers") : t("loginDiscord") }));
+  return mk("section", { className: "cta" }, mk("h2", { textContent: L("免費管理你的 Discord 伺服器") }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? t("servers") : t("loginDiscord") }));
 }
 
 function revealAll() {
@@ -1952,7 +2034,7 @@ function revealAll() {
 function featuresPage() {
   const more = [["music", "音樂與朗讀", "貼網址播放音樂，或把文字轉成語音朗讀。"], ["dashboard", "網頁後台", "用 Discord 登入，在瀏覽器裡管理所有設定。"], ["commands", "管理指令", "處罰、身分組、清理訊息、備份等管理指令。"]];
   root.replaceChildren(mk("div", { className: "land" },
-    mk("div", { className: "fhead" }, mk("div", { className: "eyebrow", textContent: t("features") }), mk("h1", { textContent: "你的伺服器需要的，都在這裡" }),
+    mk("div", { className: "fhead" }, mk("div", { className: "eyebrow", textContent: t("features") }), mk("h1", { textContent: L("你的伺服器需要的，都在這裡") }),
       mk("p", { textContent: "歡迎訊息、身分組領取、語音包廂、票務與陷阱防護，加上好用的網頁後台。" }),
       mk("div", { className: "row", style: "justify-content:center" }, info.invite ? mk("a", { className: "btn big", href: info.invite, textContent: t("invite") }) : "", mk("a", { className: "btn ghost big", href: "#/help", textContent: "怎麼使用" }))),
     ...fsections(),
@@ -2055,20 +2137,20 @@ async function modules(id, box) {
   const tabBar = mk("div", { className: "tabs" });
   const grid = mk("div", { className: "mgrid" });
   const draw = () => {
-    tabBar.replaceChildren(...tabs.map(t => mk("button", { className: "tab" + (t === state.tab ? " on" : ""), textContent: t, onclick: () => { state.tab = t; draw(); } })));
+    tabBar.replaceChildren(...tabs.map(t => mk("button", { className: "tab" + (t === state.tab ? " on" : ""), textContent: L(t), onclick: () => { state.tab = t; draw(); } })));
     const cards = MODULES.filter(m => state.tab === "全部" || m[3] === state.tab).map(([slug, name, desc, cat, label, page], i) => {
       const f = label && d.features.find(x => x.label === label);
       const card = mk("div", { className: "card mod mod-card", style: `--c:${PAGE_COLOR[slug]}` },
-        mk("div", { className: "mtop" }, mk("div", { className: "ico" }, icon(ALL.find(p => p.slug === slug).icon)), f ? mk("span", { className: "pill " + f.state, textContent: f.text }) : ""),
-        mk("div", { className: "bold", textContent: name }), mk("div", { className: "mute small", textContent: desc }),
-        mk("div", { className: "row" }, mk("a", { className: "btn sm", href: `#/g/${id}/${page}`, textContent: f ? (f.state === "ok" ? "設定" : "啟用") : "開啟" }), mk("a", { className: "btn ghost sm", href: `#/docs/${slug}`, textContent: "教學" })));
+        mk("div", { className: "mtop" }, mk("div", { className: "ico" }, icon(ALL.find(p => p.slug === slug).icon)), f ? mk("span", { className: "pill " + f.state, textContent: L(f.text) }) : ""),
+        mk("div", { className: "bold", textContent: L(name) }), mk("div", { className: "mute small", textContent: L(desc) }),
+        mk("div", { className: "row" }, mk("a", { className: "btn sm", href: `#/g/${id}/${page}`, textContent: L(f ? (f.state === "ok" ? "設定" : "啟用") : "開啟") }), mk("a", { className: "btn ghost sm", href: `#/docs/${slug}`, textContent: L("教學") })));
       setTimeout(() => card.classList.add("show"), 40 * i);
       return card;
     });
     grid.replaceChildren(...cards);
   };
   draw();
-  box.append(mk("p", { className: "mute", textContent: "挑選要使用的功能，點「設定」前往對應頁面。" }), tabBar, grid);
+  box.append(mk("p", { className: "mute", textContent: L("挑選要使用的功能，點「設定」前往對應頁面。") }), tabBar, grid);
 }
 
 function route() {
