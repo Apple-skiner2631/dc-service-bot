@@ -470,17 +470,19 @@ let ACTIVE_LANG = LANG;
 let LANG_DATA = {};
 const AUTO_TRANSLATIONS = () => LANG_DATA.__auto || {};
 function tx(s) {
-  if ((ACTIVE_LANG !== "en" && LANG !== "en") || typeof s !== "string" || !s) return s;
+  if (typeof s !== "string" || !s) return s;
+  if (ACTIVE_LANG !== "en" && LANG !== "en") return s;
   if (typeof UI_EN !== "undefined" && UI_EN[s]) return UI_EN[s];
-  if (LANG_DATA[s]) return LANG_DATA[s];
-  const auto = (LANG_DATA.__auto || {});
+  if (LANG_DATA && LANG_DATA[s]) return LANG_DATA[s];
+  const auto = (LANG_DATA && LANG_DATA.__auto) || {};
   if (auto[s]) return auto[s];
   return s;
 }
 const translateValue = value => {
-  if (typeof value !== "string" || ACTIVE_LANG !== "en") return value;
-  if (LANG_DATA[value]) return LANG_DATA[value];
-  const auto = (LANG_DATA.__auto || {});
+  if (typeof value !== "string" || (ACTIVE_LANG !== "en" && typeof LANG !== "undefined" && LANG !== "en")) return value;
+  if (typeof UI_EN !== "undefined" && UI_EN[value]) return UI_EN[value];
+  if (LANG_DATA && LANG_DATA[value]) return LANG_DATA[value];
+  const auto = (LANG_DATA && LANG_DATA.__auto) || {};
   if (auto[value]) return auto[value];
   return value;
 };
@@ -521,10 +523,11 @@ async function api(path, body, method) {
   } else if (method === "DELETE") {
     options.method = "DELETE";
   }
-  const res = await fetch(path, options);
+  const sep = path.includes("?") ? "&" : "?";
+  const res = await fetch(path + sep + "lang=" + encodeURIComponent(LANG || "zh"), options);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) { info.user = null; route(); }
-  if (!res.ok) throw new Error(data.error || "請求失敗");
+  if (!res.ok) throw new Error(data.error || (LANG==="en"?"Request failed":"請求失敗"));
   return data;
 }
 
@@ -1019,9 +1022,9 @@ async function members(id, box) {
       const left = Math.max(0, Math.floor((m.timeout_until * 1000 - Date.now()) / 60000));
       active.push(mk("div", { className: "card", style: "background:#2a1a1a;border:1px solid #ed4245;margin-bottom:8px;padding:10px" },
         mk("div", { className: "bold", textContent: "生效中的懲罰：禁言" }),
-        mk("div", { className: "mute small", textContent: `剩餘約 ${left} 分鐘（至 ${new Date(m.timeout_until * 1000).toLocaleString()}）` }),
+        mk("div", { className: "mute small", textContent: `${L("剩餘約")} ${left} ${L("分鐘（至")} ${new Date(m.timeout_until * 1000).toLocaleString()}）` }),
         mk("div", { style: "margin-top:8px" }, btn("取消禁言", "danger sm", async () => {
-          if (!confirm(`確定解除 ${m.display} 的禁言？`)) return;
+          if (!confirm(`${L("確定解除")} ${m.display} ${L("的禁言？")}`)) return;
           try { await api(`/api/guilds/${id}/untimeout`, { member_id: m.id }); toast("已解除禁言"); load(); } catch (e) { toast(e.message); }
         }))));
     }
@@ -1043,9 +1046,9 @@ async function members(id, box) {
   };
   const banRow = b => {
     const body = mk("div", { className: "form" },
-      mk("div", { className: "mute small", textContent: b.reason ? `原因：${b.reason}` : "沒有紀錄原因" }),
+      mk("div", { className: "mute small", textContent: b.reason ? `${L("原因：")}${b.reason}` : "沒有紀錄原因" }),
       mk("div", {}, btn("解除封鎖", "danger sm", async () => {
-        if (!confirm(`確定解除封鎖 ${b.display}？`)) return;
+        if (!confirm(`${L("確定解除封鎖")} ${b.display}?`)) return;
         try { await api(`/api/guilds/${id}/unban`, { user_id: b.id }); toast("已解除封鎖"); load(); } catch (e) { toast(e.message); }
       })));
     return acc(b.display, `@${b.name}　${b.id}`, body, { lead: avatar(b.display, b.avatar, 36, true) });
@@ -1086,11 +1089,11 @@ async function tickets(id, box) {
     list.replaceChildren(...(items.length ? items.map(r => {
       const mid = mk("input", { placeholder: "成員 ID 或 @ 提及後的數字", maxLength: 30 });
       return mk("div", { className: "card tk" },
-        mk("div", { className: "grow" }, mk("div", { className: "bold", textContent: `#${r.name}` }), mk("div", { className: "mute small", textContent: `開單者：${r.opener || "未知"}　${new Date(r.created * 1000).toLocaleString()}` })),
+        mk("div", { className: "grow" }, mk("div", { className: "bold", textContent: `#${r.name}` }), mk("div", { className: "mute small", textContent: `${L("開單者：")}${r.opener || "未知"}　${new Date(r.created * 1000).toLocaleString()}` })),
         mk("span", { className: "pill " + (r.state === "pending" ? "warn" : "ok"), textContent: r.state === "pending" ? "待處理" : "已處理" }),
         mk("div", { className: "row", style: "width:100%;margin-top:8px;gap:8px;flex-wrap:wrap" },
           r.state === "pending" ? btn("關閉", "sm", () => act(r, "close")) : btn("復原", "sm", () => act(r, "reopen")),
-          btn("刪除", "danger sm", () => { if (confirm(`確定要刪除 #${r.name} 嗎？無法復原。`)) act(r, "delete"); }),
+          btn("刪除", "danger sm", () => { if (confirm(`${L("確定要刪除")} #${r.name}? ${L("無法復原。")}`)) act(r, "delete"); }),
           mid,
           btn("加入成員", "ghost sm", () => { const v = mid.value.replace(/\D/g, ""); if (!v) return toast("請輸入成員 ID"); act(r, "add", { member_id: v }); }),
           btn("移出成員", "ghost sm", () => { const v = mid.value.replace(/\D/g, ""); if (!v) return toast("請輸入成員 ID"); act(r, "remove", { member_id: v }); })
@@ -1157,7 +1160,7 @@ async function music(id, box) {
       ui.fill = null;
       now.replaceChildren(
         mk("div", { className: "mute", textContent: "目前沒有播放。" }),
-        mk("div", { className: "mute small", textContent: st.voice ? `機器人在語音頻道：${st.voice}` : "機器人目前不在語音頻道" }),
+        mk("div", { className: "mute small", textContent: st.voice ? `${L("機器人在語音頻道：")}${st.voice}` : "機器人目前不在語音頻道" }),
         st.voice ? mk("div", {}, btn("離開語音頻道", "ghost sm", leave)) : "");
       return;
     }
@@ -1272,7 +1275,7 @@ async function schedule(id, box) {
     list.replaceChildren(...jobs.map((j, idx) => {
       const body = mk("div", { className: "form" },
         mk("div", { className: "mute small", textContent: `類型：${typeNames[j.type] || j.type}　Cron：${j.cron || "（單次）"}　下次：${fmt(j.next_run || j.run_at)}` }),
-        mk("div", { className: "mute small", textContent: j.last_error ? `上次錯誤：${j.last_error}` : (j.last_run ? `上次執行：${fmt(j.last_run)}` : "尚未執行") }),
+        mk("div", { className: "mute small", textContent: j.last_error ? `${L("上次錯誤：")}${j.last_error}` : (j.last_run ? `${L("上次執行：")}${fmt(j.last_run)}` : "尚未執行") }),
         mk("div", { className: "row", style: "gap:8px;flex-wrap:wrap" },
           btn(j.enabled ? "暫停" : "啟用", "ghost sm", async () => {
             try { await api(`/api/guilds/${id}/schedules/${j.id}`, { enabled: !j.enabled }, "PATCH"); toast("已更新"); load(); } catch (e) { toast(e.message); }
@@ -1437,7 +1440,7 @@ async function backup(id, box) {
     if (!j) { status.replaceChildren(mk("div", { className: "mute", textContent: "目前沒有還原紀錄。" })); return; }
     const pct = j.total ? Math.round(j.done * 100 / j.total) : 0;
     status.replaceChildren(
-      mk("div", { className: "bold", textContent: j.running ? `還原中… ${j.done} / ${j.total}` : j.error ? "還原失敗" : "還原完成" }),
+      mk("div", { className: "bold", textContent: j.running ? `${L("還原中…")} ${j.done} / ${j.total}` : j.error ? "還原失敗" : "還原完成" }),
       mk("div", { className: "prog" }, mk("i", { style: `width:${j.running ? pct : 100}%` })),
       mk("div", { className: "small " + (j.error ? "err" : "mute"), textContent: j.error ? j.error : `新增 ${j.roles} 個身分組、${j.channels} 個頻道${j.failed ? `，${j.failed} 項失敗（可能是權限或數量上限）` : ""}` }));
     if (!j.running) go.disabled = !data;
@@ -1582,6 +1585,8 @@ const UI_EN = {
   "⚙️ 頻道設定": "⚙️ Channel settings",
   "一個觸發頻道取代一堆固定語音頻道。房主用控制面板管理名稱、人數與權限，沒人時自動清理。": "One trigger channel replaces many static voice channels. Owners manage name, limit and permissions; empty rooms clean up automatically.",
   "一般": "General",
+  "上次執行：": "Last run: ",
+  "上次錯誤：": "Last error: ",
   "下拉選單 ▾": "Dropdown ▾",
   "下載": "Download",
   "下載或還原身分組與頻道結構": "Export or restore roles and channels",
@@ -1591,10 +1596,14 @@ const UI_EN = {
   "中獎人數": "Winners",
   "了解更多": "Learn more",
   "互動": "Engage",
+  "五個欄位，依序是：分、時、日、月、週。時間以台北時區為準。\\\\n\\\\n- `0 9 * * *` 每天早上 9 點\\\\n- `0 */6 * * *` 每 6 小時\\\\n- `30 18 * * 5` 每週五 18:30\\\\n- `*/15 * * * *` 每 15 分鐘": "Five fields, in order: minute, hour, day of month, month, day of week. Times use Taipei timezone.\\n\\n- `0 9 * * *` every day at 09:00\\n- `0 */6 * * *` every 6 hours\\n- `30 18 * * 5` every Friday at 18:30\\n- `*/15 * * * *` every 15 minutes",
   "五個欄位：分　時　日　月　週（0＝週日 … 6＝週六）": "Five fields: min hour day month weekday (0=Sun … 6=Sat)",
+  "人）": " members)",
   "今天 18:04": "Today 18:04",
   "以機器人身份在頻道發送訊息": "Send messages as the bot",
   "你的伺服器需要的，都在這裡": "Everything your server needs, in one place",
+  "個身分組、": " roles, ",
+  "個頻道": " channels",
   "停止播放": "Stop",
   "備份與還原": "Backup",
   "儲存": "Save",
@@ -1605,6 +1614,7 @@ const UI_EN = {
   "分": "m",
   "分 時 日 月 週  例如 0 9 * * 1-5": "min hour day month weekday  e.g. 0 9 * * 1-5",
   "分鐘": "Minutes",
+  "分鐘（至": "min (until",
   "分類與頻道（文字／語音），含主題、慢速模式、位元率等": "Categories & channels (text/voice), including topic, slowmode, bitrate",
   "分類開單的票務系統": "Categorized ticket system",
   "刪除訊息": "Delete message",
@@ -1612,6 +1622,7 @@ const UI_EN = {
   "前往": "Go",
   "前往使用教學": "Open the guide",
   "前往成員管理": "Go to members",
+  "剩餘約": "About",
   "功能": "Features",
   "功能教學": "Feature guides",
   "功能模組": "Modules",
@@ -1624,6 +1635,7 @@ const UI_EN = {
   "匯出紀錄": "Export transcript",
   "即時預覽": "Live preview",
   "原因（選填）": "Reason (optional)",
+  "原因：": "Reason: ",
   "參考": "Reference",
   "取消": "Cancel",
   "只刪除包含此關鍵字的訊息（選填）": "Only delete messages containing this keyword (optional)",
@@ -1715,6 +1727,7 @@ const UI_EN = {
   "查看從網頁執行的操作": "View actions done from the dashboard",
   "查看教學": "View guide",
   "標題（顯示在最上方，旁邊附伺服器圖示）": "Title (top of the message, next to the server icon)",
+  "機器人在語音頻道：": "Bot in voice: ",
   "機器人日誌": "Bot logs",
   "機器人的運作狀態與各功能目前是否啟用。": "Bot status and whether each feature is enabled.",
   "機器人身分組": "Bot role",
@@ -1736,6 +1749,7 @@ const UI_EN = {
   "活動通知": "Events",
   "清理訊息、全服鎖定、移動語音成員": "Purge messages, lock server, move voice members",
   "測試發送": "Test send",
+  "無法復原。": "This cannot be undone.",
   "熱門文章": "Popular articles",
   "獎品": "Prize",
   "生效中的懲罰：禁言": "Active punishment: timeout",
@@ -1747,6 +1761,7 @@ const UI_EN = {
   "登出": "Log out",
   "發出一則按鈕或下拉選單訊息，讓成員自己領取身分組。": "Post a button or dropdown so members claim roles themselves.",
   "發送訊息": "Send message",
+  "的禁言？": "?",
   "目前沒有封鎖中的使用者。": "No banned users.",
   "目前沒有工單。": "No tickets.",
   "目前沒有播放。": "Nothing playing.",
@@ -1754,6 +1769,9 @@ const UI_EN = {
   "目前沒有還原紀錄。": "No restore history.",
   "目標頻道": "Target channel",
   "確定": "Confirm",
+  "確定要刪除": "Delete",
+  "確定解除": "Remove timeout for",
+  "確定解除封鎖": "Unban",
   "票務設定": "Ticket setup",
   "禁言時長（分鐘）": "Timeout (minutes)",
   "私人頻道": "Private channel",
@@ -1819,6 +1837,7 @@ const UI_EN = {
   "邀請": "Invite",
   "邀請到我的伺服器": "Invite to my server",
   "邀請機器人": "Invite bot",
+  "還原中…": "Restoring…",
   "還有更多": "And more",
   "還沒有投票。": "No polls yet.",
   "還沒有抽獎。": "No giveaways yet.",
@@ -1829,6 +1848,7 @@ const UI_EN = {
   "重新登入": "Log in again",
   "重複": "Repeat",
   "開啟": "Open",
+  "開單者：": "Opened by: ",
   "開始使用": "Get started",
   "開始還原": "Start restore",
   "開發者": "Developer",
@@ -1849,8 +1869,8 @@ const UI_EN = {
   "頻道權限覆寫（身分組與成員覆寫）": "Permission overwrites (role and member)",
   "頻道設定": "Channel settings",
   "顯示更多": "Show more",
+  "，": ", ",
   "🔒 頻道權限": "🔒 Channel permissions",
-  "五個欄位，依序是：分、時、日、月、週。時間以台北時區為準。\\n\\n- `0 9 * * *` 每天早上 9 點\\n- `0 */6 * * *` 每 6 小時\\n- `30 18 * * 5` 每週五 18:30\\n- `*/15 * * * *` 每 15 分鐘": "Five fields, in order: minute, hour, day of month, month, day of week. Times use Taipei timezone.\n\n- `0 9 * * *` every day at 09:00\n- `0 */6 * * *` every 6 hours\n- `30 18 * * 5` every Friday at 18:30\n- `*/15 * * * *` every 15 minutes",
 };
 
 function L(s) {
@@ -1978,6 +1998,8 @@ const DOCS = [
 const DOCS_TITLE_EN = { start:"Quick start", dashboard:"Dashboard", welcome:"Welcome messages", selfroles:"Self roles", voice:"Voice rooms", tickets:"Tickets", security:"Trap & punishment", music:"Music & TTS", engage:"Giveaways & polls", commands:"Commands", faq:"FAQ", schedule:"Scheduling" };
 const PAGE_COLOR = { schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
 const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽。", faq: "遇到問題先看這裡。" };
+const PAGE_DESC_EN = { schedule: "Automate messages, end giveaways/polls, backups and roles with Cron or a one-time time.", engage: "Create giveaways and polls and view their status.", start: "From invite to first setup in about five minutes.", dashboard: "Manage your server in the browser.", welcome: "Custom welcome messages and auto role assignment.", selfroles: "Let members claim roles with buttons or menus.", voice: "Join a trigger channel to get a private voice room.", tickets: "Open, handle and close tickets by category.", security: "Trap channel protection and punish commands.", music: "Play music and text-to-speech.", commands: "Full command list.", faq: "Start here when something goes wrong." };
+
 const colored = p => {
   const wrap = document.createElement("span");
   wrap.className = "nav-ico";
@@ -2398,6 +2420,10 @@ window.onhashchange = route;
 (async () => {
   ACTIVE_LANG = LANG;
   try { LANG_DATA = await (await fetch(`/static/lang/${LANG}.json`, { cache: "no-store" })).json(); } catch (e) { LANG_DATA = {}; }
+  if (LANG === "en" && typeof UI_EN !== "undefined") {
+    LANG_DATA.__auto = Object.assign({}, UI_EN, LANG_DATA.__auto || {});
+  }
+  ACTIVE_LANG = LANG;
   try { info = await (await fetch("/api/me", { credentials: "same-origin" })).json(); } catch (e) {}
   if (location.hash.includes("error=login")) toast(translateValue("Discord 登入失敗，請再試一次"));
   route();
