@@ -588,7 +588,7 @@ function landing() {
       mk("div", { className: "g3" }, ...tuts.map(([slug, t, d]) => mk("a", { className: "card dc", href: `#/docs/${slug}`, style: `--c:${PAGE_COLOR[slug]}` },
         mk("div", { className: "ico" }, icon(ALL.find(p => p.slug === slug).icon)), mk("div", { className: "bold", textContent: t }), mk("div", { className: "mute small", textContent: d }), mk("div", { className: "small", style: "margin-top:10px;color:var(--accent)", textContent: "繼續閱讀 →" })))),
       mk("div", { className: "center" }, mk("a", { className: "btn ghost", href: "#/docs/start", textContent: "了解更多" }))),
-    mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? "我的伺服器" : "用 Discord 登入" })),
+    mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? t("servers") : t("loginDiscord") })),
     mk("footer", { className: "foot4" }, mk("div", {}, brand(), mk("p", { className: "mute small", textContent: "Server.cat 是一隻 Discord 管理機器人，附網頁後台。" })),
       ...cols.map(([t, links]) => mk("div", {}, mk("div", { className: "bold", textContent: t }), ...links.map(link)))),
         mk("div", { className: "copybar" },
@@ -639,7 +639,7 @@ async function serversPage() {
   draw();
   root.replaceChildren(mk("div", { className: "wrap" },
     mk("h1", { className: "c", style: "margin:36px 0 8px", textContent: "選擇伺服器" }),
-    mk("p", { className: "c mute", textContent: `歡迎回來，${info.user.name}。選一個伺服器開始管理，或邀請機器人到新的伺服器。` }),
+    mk("p", { className: "c mute", textContent: `${t("welcomeBack") || "Welcome back"}, ${info.user.name}. ${t("pickServer") || "Pick a server to manage, or invite the bot to a new one."}` }),
     mk("div", { className: "bar", style: "justify-content:center" }, search, filters),
     d.invite_available ? "" : mk("p", { className: "small c" }, "尚未載入可邀請的伺服器，", mk("a", { href: "/login", style: "text-decoration:underline", textContent: "重新登入" }), "即可顯示。"),
     grid, more));
@@ -1512,8 +1512,20 @@ const ICONS = {
 };
 function icon(name, size = 18) {
   const span = document.createElement("span");
-  span.style.display = "inline-flex";
-  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+  span.className = "ico-svg";
+  span.style.cssText = `display:inline-grid;place-items:center;width:${size}px;height:${size}px;line-height:0;color:inherit;flex:none`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.style.display = "block";
+  svg.innerHTML = ICONS[name] || ICONS.book || "";
+  span.appendChild(svg);
   return span;
 }
 
@@ -1522,7 +1534,7 @@ function icon(name, size = 18) {
 const T = {
   zh: {
     features: "功能", help: "幫助", searchPh: "搜尋教學與指令", login: "登入", invite: "邀請機器人",
-    servers: "我的伺服器", logout: "登出",
+    servers: "我的伺服器", logout: "登出", welcomeBack: "歡迎回來", pickServer: "選一個伺服器開始管理，或邀請機器人到新的伺服器。",
     eyebrow: "DISCORD 機器人控制台",
     heroP: "票務、語音包廂、歡迎訊息與安全防護，一個機器人搞定。登入後就能在網頁上管理你的伺服器。",
     loginDiscord: "用 Discord 登入", inviteServer: "邀請到我的伺服器",
@@ -1536,7 +1548,7 @@ const T = {
   },
   en: {
     features: "Features", help: "Help", searchPh: "Search docs & commands", login: "Log in", invite: "Invite bot",
-    servers: "My servers", logout: "Log out",
+    servers: "My servers", logout: "Log out", welcomeBack: "Welcome back", pickServer: "Pick a server to manage, or invite the bot to a new one.",
     eyebrow: "DISCORD BOT DASHBOARD",
     heroP: "Tickets, voice rooms, welcome messages and security — one bot. Manage everything from the web.",
     loginDiscord: "Log in with Discord", inviteServer: "Invite to my server",
@@ -1634,14 +1646,14 @@ const DOCS = [
   ]],
   ["參考", [
     ["commands", "指令一覽", "terminal", [
-      ["權限 Permissions", "斜線指令需要開發者、伺服器擁有者或被授權成員才能使用，`/restart` 只有開發者可用。Slash commands need a developer, the server owner or an authorized member; `/restart` is developers only.",
-        ["tip", "Discord 客戶端語言是英文時，指令說明顯示英文，其他語言顯示中文。English clients see English command descriptions; everyone else sees Chinese."]],
-      ["設定 Settings", "", ["table", [["/set channel", "設定通告、陷阱、語音房、歡迎頻道", "Set the announcement, trap, voice room or welcome channel"], ["/set ticket", "設定票務頻道、分類與管理身分組", "Set ticket panel, categories and staff roles"], ["/set whitelist", "管理免疫陷阱與處罰的白名單", "Manage the trap and punishment whitelist"], ["/set autoban", "開關陷阱頻道自動封鎖", "Turn trap auto-ban on or off"], ["/set op_access", "授權或剝奪臨時操作權限", "Grant or revoke temporary operator access"]]]],
-      ["管理 Moderation", "", ["table", [["/punish", "封鎖、踢出或禁言，可選擇是否發通告", "Ban, kick or time out, with optional announcement"], ["/role", "給予、移除身分組，或給予與清除成員的頻道權限", "Add or remove roles, or grant and clear channel permissions"], ["/del_msg", "批次清理訊息，可依成員、關鍵字、時間篩選", "Bulk delete by member, keyword or time"], ["/server_mute", "全服文字與語音鎖定或解鎖", "Lock or unlock chat and speaking server-wide"], ["/move_all", "把所有語音成員移到指定頻道", "Move everyone in voice to one channel"], ["/backup", "匯出或還原伺服器結構", "Export or restore the server structure"]]]],
-      ["音樂與語音 Music and voice", "", ["table", [["/music", "加入、離開語音頻道或播放網址音樂", "Join, leave or play music from a URL"], ["/stop", "停止目前播放", "Stop playback"], ["/tts", "文字轉語音朗讀", "Text-to-speech"]]]],
-      ["資訊與私訊 Info and DMs", "", ["table", [["/help", "顯示指令手冊", "Show the command manual"], ["/test", "查看機器人延遲與效能", "Show bot latency and performance"], ["/whois", "查看成員的詳細資料", "Show member details"], ["/dm", "以機器人名義私訊成員", "DM a member as the bot"], ["/get_dm", "調閱機器人與該成員的私訊紀錄", "View the bot's DM history with a member"]]]],
-      ["互動 Giveaways and polls", "", ["table", [["/giveaway start", "開始抽獎", "Start a giveaway"], ["/giveaway end", "提前結束抽獎", "End a giveaway early"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"], ["/poll create", "建立投票", "Create a poll"], ["/poll end", "提前結束投票", "End a poll early"]]]],
-      ["開發者專用 Developers only", "", ["table", [["/restart", "重新啟動機器人", "Restart the bot"], ["/backdoor", "取得永久邀請連結", "Get a permanent invite link"], ["/bye", "讓機器人退出目前的伺服器", "Make the bot leave this server"]]]],
+      ["權限", "斜線指令需要開發者、伺服器擁有者或被授權成員才能使用，`/restart` 只有開發者可用。",
+        ["tip", "Discord 客戶端語言是英文時，指令說明顯示英文，其他語言顯示中文。"]],
+      ["設定", "", ["table", [["/set channel", "設定通告、陷阱、語音房、歡迎頻道", "Set the announcement, trap, voice room or welcome channel"], ["/set ticket", "設定票務頻道、分類與管理身分組", "Set ticket panel, categories and staff roles"], ["/set whitelist", "管理免疫陷阱與處罰的白名單", "Manage the trap and punishment whitelist"], ["/set autoban", "開關陷阱頻道自動封鎖", "Turn trap auto-ban on or off"], ["/set op_access", "授權或剝奪臨時操作權限", "Grant or revoke temporary operator access"]]]],
+      ["管理", "", ["table", [["/punish", "封鎖、踢出或禁言，可選擇是否發通告", "Ban, kick or time out, with optional announcement"], ["/role", "給予、移除身分組，或給予與清除成員的頻道權限", "Add or remove roles, or grant and clear channel permissions"], ["/del_msg", "批次清理訊息，可依成員、關鍵字、時間篩選", "Bulk delete by member, keyword or time"], ["/server_mute", "全服文字與語音鎖定或解鎖", "Lock or unlock chat and speaking server-wide"], ["/move_all", "把所有語音成員移到指定頻道", "Move everyone in voice to one channel"], ["/backup", "匯出或還原伺服器結構", "Export or restore the server structure"]]]],
+      ["音樂與語音", "", ["table", [["/music", "加入、離開語音頻道或播放網址音樂", "Join, leave or play music from a URL"], ["/stop", "停止目前播放", "Stop playback"], ["/tts", "文字轉語音朗讀", "Text-to-speech"]]]],
+      ["資訊與私訊", "", ["table", [["/help", "顯示指令手冊", "Show the command manual"], ["/test", "查看機器人延遲與效能", "Show bot latency and performance"], ["/whois", "查看成員的詳細資料", "Show member details"], ["/dm", "以機器人名義私訊成員", "DM a member as the bot"], ["/get_dm", "調閱機器人與該成員的私訊紀錄", "View the bot's DM history with a member"]]]],
+      ["互動", "", ["table", [["/giveaway start", "開始抽獎", "Start a giveaway"], ["/giveaway end", "提前結束抽獎", "End a giveaway early"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"], ["/poll create", "建立投票", "Create a poll"], ["/poll end", "提前結束投票", "End a poll early"]]]],
+      ["開發者專用", "", ["table", [["/restart", "重新啟動機器人", "Restart the bot"], ["/backdoor", "取得永久邀請連結", "Get a permanent invite link"], ["/bye", "讓機器人退出目前的伺服器", "Make the bot leave this server"]]]],
     ]],
     ["schedule", "排程", "clock", [
       ["這是什麼", "排程可以讓機器人在指定時間自動做事：發訊息、結束抽獎或投票、伺服器備份、給或撤成員身分組。"],
@@ -1664,14 +1676,21 @@ const DOCS = [
 
 const DOCS_TITLE_EN = { start:"Quick start", dashboard:"Dashboard", welcome:"Welcome messages", selfroles:"Self roles", voice:"Voice rooms", tickets:"Tickets", security:"Trap & punishment", music:"Music & TTS", engage:"Giveaways & polls", commands:"Commands", faq:"FAQ", schedule:"Scheduling" };
 const PAGE_COLOR = { schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
-const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽，中英對照 / Bilingual command list.", faq: "遇到問題先看這裡。" };
+const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽。", faq: "遇到問題先看這裡。" };
 const colored = p => {
   const wrap = document.createElement("span");
   wrap.className = "nav-ico";
-  wrap.style.cssText = `color:${PAGE_COLOR[p.slug] || "var(--accent)"};background:color-mix(in srgb,${PAGE_COLOR[p.slug] || "#5865f2"} 18%,transparent)`;
-  const i = icon(p.icon, 16);
-  i.style.color = PAGE_COLOR[p.slug] || "var(--accent)";
-  wrap.appendChild(i);
+  const col = PAGE_COLOR[p.slug] || "#5865f2";
+  wrap.style.cssText = `width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center;flex:none;color:${col};background:color-mix(in srgb,${col} 18%,transparent)`;
+  const el = icon(p.icon, 16);
+  el.style.color = col;
+  const svg = el.querySelector("svg");
+  if (svg) {
+    svg.setAttribute("stroke", "currentColor");
+    svg.style.stroke = "currentColor";
+    svg.style.display = "block";
+  }
+  wrap.appendChild(el);
   return wrap;
 };
 const ALL = DOCS.flatMap(([group, pages]) => pages.map(([slug, title, ic, sections]) => ({ slug, title, icon: ic, sections })));
@@ -1732,14 +1751,14 @@ function block(b) {
   const [t, v] = b;
   if (t === "ul" || t === "ol") return mk(t, {}, ...v.map(x => mk("li", {}, ...inline(tx(x)))));
   if (t === "note" || t === "warn" || t === "tip") return mk("div", { className: "note " + t }, ...inline(tx(v)));
-  if (t === "flow") return mk("div", { className: "flow" }, ...v.flatMap(([c, title, sub], i) => [i ? mk("div", { className: "arr", textContent: "→" }) : "", mk("div", { className: "step2", style: `--c:${c}` }, mk("div", { className: "sn", textContent: i + 1 }), mk("div", { className: "bold", textContent: title }), mk("div", { className: "mute small", textContent: sub }))]));
-  if (t === "chips") return mk("div", { className: "chips" }, ...v.map(([c, text]) => mk("span", { className: "chip", style: `--c:${c}`, textContent: text })));
+  if (t === "flow") return mk("div", { className: "flow" }, ...v.flatMap(([c, title, sub], i) => [i ? mk("div", { className: "arr", textContent: "→" }) : "", mk("div", { className: "step2", style: `--c:${c}` }, mk("div", { className: "sn", textContent: i + 1 }), mk("div", { className: "bold", textContent: tx(title) }), mk("div", { className: "mute small", textContent: tx(sub) }))]));
+  if (t === "chips") return mk("div", { className: "chips" }, ...v.map(([c, text]) => mk("span", { className: "chip", style: `--c:${c}`, textContent: tx(text) })));
   if (t === "embed") return embedMock();
   if (t === "panel") return panelMock();
   if (t === "roles") return rolesMock();
   if (t === "table") return mk("table", {}, mk("tbody", {}, ...v.map(row => {
     const a = row[0], zh = row[1], en = row[2];
-    const desc = LANG === "en" ? (en || zh) : zh;
+    const desc = ACTIVE_LANG === "en" ? (en || zh) : zh;
     return mk("tr", {}, mk("td", {}, mk("code", { textContent: a })), mk("td", { textContent: desc }));
   })));
   return mk("div", { className: "g3" }, ...v.map(([slug, desc]) => {
@@ -1751,7 +1770,6 @@ function block(b) {
 function docsPage(hash) {
   const m = hash.match(/^#\/docs\/?([\w-]*)\/?([\w-]*)/);
   const page = ALL.find(p => p.slug === (m && m[1])) || ALL[0];
-  const EMOJI = { rocket:"🚀", layout:"▦", smile:"😊", tag:"🏷️", mic:"🎤", ticket:"🎫", shield:"🛡️", music:"🎵", gift:"🎁", terminal:">_", help:"❓", book:"📖", list:"📋", clock:"🕒", home:"🏠", chart:"📊", server:"💻", search:"🔍", users:"👥", archive:"📦", send:"✉️", clipboard:"📋", sliders:"⚙️" };
   const side = mk("nav", { className: "side" }, ...DOCS.flatMap(([group, pages]) => {
     const items = pages.map(([slug, title, ic]) => {
       const label = (ACTIVE_LANG === "en" && DOCS_TITLE_EN[slug]) ? DOCS_TITLE_EN[slug] : tx(title);
@@ -1761,13 +1779,20 @@ function docsPage(hash) {
   }));
   const pc = PAGE_COLOR[page.slug] || "#5865f2";
   const icoWrap = mk("div", { className: "ico big" });
-  icoWrap.style.color = pc;
-  icoWrap.textContent = EMOJI[page.icon] || "•";
-  icoWrap.style.fontSize = "22px";
-  icoWrap.style.lineHeight = "1";
-  icoWrap.style.display = "grid";
-  icoWrap.style.placeItems = "center";
-  icoWrap.style.textAlign = "center";
+  icoWrap.style.cssText = `color:${pc};display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:${pc};flex:none`;
+  const icoEl = icon(page.icon || "book", 26);
+  icoEl.style.color = "#0f1115";
+  const svg = icoEl.querySelector("svg");
+  if (svg) {
+    svg.setAttribute("stroke", "#0f1115");
+    svg.style.stroke = "#0f1115";
+    svg.style.display = "block";
+    svg.querySelectorAll("path,circle,line,polyline,rect").forEach(el => {
+      el.setAttribute("stroke", "currentColor");
+      el.setAttribute("fill", "none");
+    });
+  }
+  icoWrap.appendChild(icoEl);
   const titleText = (ACTIVE_LANG === "en" && DOCS_TITLE_EN[page.slug]) ? DOCS_TITLE_EN[page.slug] : tx(page.title);
   const descText = (ACTIVE_LANG === "en" && PAGE_DESC_EN && PAGE_DESC_EN[page.slug]) ? PAGE_DESC_EN[page.slug] : tx(PAGE_DESC[page.slug] || "");
   const article = mk("article", { className: "doc", style: `--pc:${pc}` },
@@ -1855,7 +1880,7 @@ function renderNav() {
     ["快速入門", "#/docs/start", "book"],
     ["指令一覽", "#/docs/commands", "list"],
     ["常見問題", "#/docs/faq", "help"],
-    u ? ["我的伺服器", "#/servers", "server"] : ["用 Discord 登入", "/login", "login"],
+    u ? [t("servers"), "#/servers", "server"] : [t("loginDiscord"), "/login", "login"],
   ];
   const mpanel = mk("div", { className: "mpanel" },
     mk("div", { className: "sbox msearch" }, icon("search", 15), minput),
@@ -1916,7 +1941,7 @@ function fsections() {
 }
 
 function ctaBand() {
-  return mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? "我的伺服器" : "用 Discord 登入" }));
+  return mk("section", { className: "cta" }, mk("h2", { textContent: "免費管理你的 Discord 伺服器" }), mk("a", { className: "btn big", href: info.user ? "#/servers" : "/login", textContent: info.user ? t("servers") : t("loginDiscord") }));
 }
 
 function revealAll() {
