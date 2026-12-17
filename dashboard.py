@@ -1235,11 +1235,28 @@ h1{{font-size:1.45rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}
 <a class="btn" href="{DASHBOARD_URL}">打開控制台</a></div>
 <div class="foot">Server.cat · 每 15 秒自動更新</div></div></body></html>"""
 
+
+    def _pub_lang():
+        from flask import request
+        q = (request.args.get("lang") or "").lower()
+        if q in ("en", "zh"):
+            return q
+        c = (request.cookies.get("sc_lang") or "").lower()
+        if c in ("en", "zh"):
+            return c
+        return "zh"
+
+    def _pub_t(lang, zh, en):
+        return en if lang == "en" else zh
+
     @app.get("/public/giveaway/<int:guild_id>/<int:message_id>")
     def public_giveaway(guild_id, message_id):
+        from flask import make_response
+        lang = _pub_lang()
+        T = lambda zh, en: _pub_t(lang, zh, en)
         g = next((x for x in bot.giveaways_db.get(guild_id, []) if x["id"] == message_id), None)
         if not g:
-            return _public_html("找不到抽獎", "<div class='card'><h1>找不到這個抽獎</h1><p class='mute'>可能已刪除或連結錯誤。</p></div>"), 404
+            return _public_html(T("找不到抽獎", "Giveaway not found"), f"<div class='card'><h1>{T('找不到這個抽獎','Giveaway not found')}</h1><p class='mute'>{T('可能已刪除或連結錯誤。','It may have been deleted or the link is wrong.')}</p></div>"), 404
         guild = bot.get_guild(guild_id)
         host = guild.get_member(g["host"]) if guild else None
         host_name = host.display_name if host else f"ID {g['host']}"
@@ -1247,73 +1264,110 @@ h1{{font-size:1.45rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}
         winners_html = ""
         for uid in g.get("winner_ids") or []:
             m = guild.get_member(uid) if guild else None
-            name = m.display_name if m else f"使用者 {uid}"
+            name = m.display_name if m else T(f"使用者 {uid}", f"User {uid}")
             av = str(m.display_avatar.url) if m else ""
             winners_html += f"<div class='winner'><img src='{av}' alt='' onerror=\"this.style.display='none'\"><div><b>{name}</b><div class='mute'>ID: {uid}</div></div></div>"
         if not winners_html and g.get("ended"):
-            winners_html = "<p class='mute'>沒有中獎者</p>"
+            winners_html = f"<p class='mute'>{T('沒有中獎者','No winners')}</p>"
         ends = g.get("ends_at") or 0
-        status = "已結束" if g.get("ended") else "進行中"
+        status = T("已結束", "Ended") if g.get("ended") else T("進行中", "Live")
         entries = list(g.get("entries") or [])
         entries_html = ""
         for uid in entries[:80]:
             m = guild.get_member(uid) if guild else None
-            name = m.display_name if m else f"使用者 {uid}"
+            name = m.display_name if m else T(f"使用者 {uid}", f"User {uid}")
             uname = m.name if m else str(uid)
             av = str(m.display_avatar.url) if m else ""
             entries_html += f"<div class='entry'><img src='{av}' alt='' onerror=\"this.style.display='none'\"><div><b>{name}</b><div class='mute'>@{uname} · ID {uid}</div></div></div>"
         if not entries_html:
-            entries_html = "<p class='mute'>還沒有人參加</p>"
+            entries_html = f"<p class='mute'>{T('還沒有人參加','No entries yet')}</p>"
         elif len(entries) > 80:
-            entries_html += f"<p class='mute'>…還有 {len(entries) - 80} 人</p>"
-        countdown = f"<script>const e={ends}*1000;function t(){{const d=e-Date.now();const el=document.getElementById('cd');if(!el)return;if(d<=0){{el.textContent='已結束';return}}const s=Math.floor(d/1000)%60,m=Math.floor(d/60000)%60,h=Math.floor(d/3600000)%24,dy=Math.floor(d/86400000);el.textContent=(dy?dy+'天 ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}}t();setInterval(t,1000)</script>" if ends and not g.get("ended") else ""
-        host_block = f"<div style='display:flex;align-items:center;gap:10px;margin:8px 0 4px'><img src='{host_avatar}' width='36' height='36' style='border-radius:50%' onerror=\"this.style.display='none'\"><div><b>{host_name}</b><div class='mute'>主辦 · ID {g.get('host','')}</div></div></div>" if host_avatar else f"<div class='mute'>主辦：{host_name}</div>"
+            more = len(entries) - 80
+            entries_html += f"<p class='mute'>…{T(f'還有 {more} 人', f'and {more} more')}</p>"
+        ended_label = T("已結束", "Ended")
+        day_unit = T("天 ", "d ")
+        countdown = ""
+        if ends and not g.get("ended"):
+            countdown = (
+                f"<script>const e={ends}*1000;function t(){{const d=e-Date.now();const el=document.getElementById('cd');"
+                f"if(!el)return;if(d<=0){{el.textContent='{ended_label}';return}}"
+                f"const s=Math.floor(d/1000)%60,m=Math.floor(d/60000)%60,h=Math.floor(d/3600000)%24,dy=Math.floor(d/86400000);"
+                f"el.textContent=(dy?dy+'{day_unit}':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}}"
+                f"t();setInterval(t,1000)</script>"
+            )
+        host_block = ""
+        if host_avatar or host_name:
+            host_block = (
+                f"<div style='display:flex;align-items:center;gap:10px;margin:8px 0 4px'>"
+                f"<img src='{host_avatar}' width='36' height='36' style='border-radius:50%' onerror=\"this.style.display='none'\">"
+                f"<div><b>{host_name}</b><div class='mute'>{T('主辦','Host')} · ID {g['host']}</div></div></div>"
+            )
+        other = "en" if lang == "zh" else "zh"
+        other_label = "English" if lang == "zh" else "中文"
+        prize = g.get("prize", "")
+        winners_n = g.get("winners", 1)
+        winners_card = ""
+        if g.get("ended"):
+            winners_card = f"<div class='card'><h1>🏆 {T('中獎者','Winners')}</h1>{winners_html}</div>"
         body = f"""
+<div style="text-align:right;margin-bottom:10px"><a class="btn" href="?lang={other}" style="text-decoration:none">{other_label}</a></div>
 <div class="card">
   <span class="pill">{status}</span>
-  <h1 style="margin-top:10px">🎉 {g.get('prize','抽獎')}</h1>
+  <h1 style="margin-top:10px">🎉 {prize}</h1>
   {host_block}
-  <div class="row">
-    <div class="stat"><span class="mute">參加人數</span><b id="cnt">{len(entries)}</b></div>
-    <div class="stat"><span class="mute">中獎名額</span><b>{g.get('winners',1)}</b></div>
-    <div class="stat"><span class="mute">倒數</span><b id="cd">{'—' if not g.get('ended') else '已結束'}</b></div>
+  <div class="stats">
+    <div class="stat"><span class="mute">{T('參加人數','Entries')}</span><b id="cnt">{len(entries)}</b></div>
+    <div class="stat"><span class="mute">{T('中獎名額','Winners')}</span><b>{winners_n}</b></div>
+    <div class="stat"><span class="mute">{T('倒數','Countdown')}</span><b id="cd">{'—' if not g.get('ended') else ended_label}</b></div>
   </div>
   {countdown}
 </div>
-{"<div class='card'><h1>🏆 中獎者</h1>"+winners_html+"</div>" if g.get("ended") else ""}
-<div class="card"><h1>參加者（{len(entries)}）</h1>{entries_html}</div>
-<div class="card"><p class="mute">分享連結</p><input id="share" value="{DASHBOARD_URL}/public/giveaway/{guild_id}/{message_id}" readonly style="width:100%;padding:10px;border-radius:8px;border:1px solid #2a2d3a;background:#12141c;color:#fff;margin:8px 0 12px"><br>
-<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value);this.textContent='已複製'">複製連結</button>
-<p class="mute" style="margin-top:12px">請到 Discord 訊息按「參加」按鈕加入抽獎。此頁每 15 秒自動更新人數與狀態。</p></div>
+{winners_card}
+<div class="card"><h1>{T(f'參加者（{len(entries)}）', f'Entrants ({len(entries)})')}</h1>{entries_html}</div>
+<div class="card"><p class="mute">{T('分享連結','Share link')}</p>
+<input id="share" value="{DASHBOARD_URL}/public/giveaway/{guild_id}/{message_id}?lang={lang}" readonly style="width:100%;padding:10px;border-radius:8px;border:1px solid #2a2d3a;background:#12141c;color:#fff;margin:8px 0 12px"><br>
+<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value);this.textContent='{T('已複製','Copied')}'">{T('複製連結','Copy link')}</button>
+<p class="mute" style="margin-top:12px">{T('請到 Discord 訊息按「參加」按鈕加入抽獎。此頁每 15 秒自動更新人數與狀態。','Enter from the Discord message button. This page refreshes every 15 seconds.')}</p></div>
 """
-        return _public_html(g.get("prize", "抽獎"), body, theme="giveaway")
+        resp = make_response(_public_html(prize or T("抽獎", "Giveaway"), body, theme="giveaway"))
+        resp.set_cookie("sc_lang", lang, max_age=365 * 24 * 3600, samesite="Lax")
+        return resp
 
     @app.get("/public/poll/<int:guild_id>/<int:message_id>")
     def public_poll(guild_id, message_id):
+        from flask import make_response
+        lang = _pub_lang()
+        T = lambda zh, en: _pub_t(lang, zh, en)
         p = next((x for x in bot.polls_db.get(guild_id, []) if x["id"] == message_id), None)
         if not p:
-            return _public_html("找不到投票", "<div class='card'><h1>找不到這個投票</h1></div>"), 404
+            return _public_html(T("找不到投票", "Poll not found"), f"<div class='card'><h1>{T('找不到這個投票','Poll not found')}</h1></div>"), 404
         from cogs.engage import poll_counts
         counts = poll_counts(p)
         total = sum(counts) or 1
         bars = ""
         for opt, c in zip(p.get("options") or [], counts):
             pct = round(100 * c / total)
-            bars += f"<div style='margin:10px 0'><div><b>{opt}</b> <span class='mute'>{c} 票（{pct}%）</span></div><div class='bar'><i style='width:{pct}%'></i></div></div>"
-        ends = p.get("ends_at") or 0
-        status = "已結束" if p.get("ended") else "進行中"
+            bars += f"<div style='margin:10px 0'><div><b>{opt}</b> <span class='mute'>{c} {T('票','votes')}（{pct}%）</span></div><div class='bar'><i style='width:{pct}%'></i></div></div>"
+        status = T("已結束", "Ended") if p.get("ended") else T("進行中", "Live")
+        mode = T("可複選", "Multiple") if p.get("multiple") else T("單選", "Single")
+        other = "en" if lang == "zh" else "zh"
+        other_label = "English" if lang == "zh" else "中文"
+        q = p.get("question", "")
         body = f"""
+<div style="text-align:right;margin-bottom:10px"><a class="btn" href="?lang={other}" style="text-decoration:none">{other_label}</a></div>
 <div class="card">
-  <span class="pill">{status} · {'可複選' if p.get('multiple') else '單選'} · 匿名</span>
-  <h1 style="margin-top:10px">📊 {p.get('question','投票')}</h1>
-  <p class="mute">投票人數：{len(p.get('votes') or {})}（不公開個別投票者）</p>
+  <span class="pill">{status} · {mode} · {T('匿名','Anonymous')}</span>
+  <h1 style="margin-top:10px">📊 {q}</h1>
+  <p class="mute">{T('投票人數','Voters')}：{len(p.get('votes') or {})}（{T('不公開個別投票者','individual votes are private')}）</p>
   {bars}
 </div>
-<div class="card"><p class="mute">請到 Discord 訊息按按鈕投票。此頁僅顯示統計，每 15 秒自動更新。</p>
-<input id="share" value="{DASHBOARD_URL}/public/poll/{guild_id}/{message_id}" readonly style="width:100%;padding:10px;border-radius:8px;border:1px solid #2a2d3a;background:#12141c;color:#fff;margin:8px 0 12px"><br>
-<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value);this.textContent='已複製'">複製連結</button></div>
+<div class="card"><p class="mute">{T('請到 Discord 訊息按按鈕投票。此頁僅顯示統計，每 15 秒自動更新。','Vote on the Discord message. This page shows stats only and refreshes every 15 seconds.')}</p>
+<input id="share" value="{DASHBOARD_URL}/public/poll/{guild_id}/{message_id}?lang={lang}" readonly style="width:100%;padding:10px;border-radius:8px;border:1px solid #2a2d3a;background:#12141c;color:#fff;margin:8px 0 12px"><br>
+<button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('share').value);this.textContent='{T('已複製','Copied')}'">{T('複製連結','Copy link')}</button></div>
 """
-        return _public_html(p.get("question", "投票"), body, theme="poll")
+        resp = make_response(_public_html(q or T("投票", "Poll"), body, theme="poll"))
+        resp.set_cookie("sc_lang", lang, max_age=365 * 24 * 3600, samesite="Lax")
+        return resp
 
     @app.post("/api/guilds/<guild_id>/tts")
     @guarded
