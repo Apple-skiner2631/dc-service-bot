@@ -387,6 +387,21 @@ class ServiceBot(commands.Bot):
     async def on_ready(self):
         logging.info(f"機器人已登入: {self.user} (ID: {self.user.id})，所在伺服器數: {len(self.guilds)}")
 
+        # Rich Presence style status (bot presence — buttons require Discord Social/Game SDK, not available on bot accounts)
+        try:
+            site = (os.environ.get("DASHBOARD_URL") or "https://server-cat-2631.onrender.com").rstrip("/")
+            activity = discord.Activity(
+                type=discord.ActivityType.playing,
+                name="Server.cat",
+                details="👋 Pet Pet",
+                state="😺 Meow ~",
+                timestamps={"start": int(__import__("time").time())},
+            )
+            await self.change_presence(status=discord.Status.online, activity=activity)
+            logging.info(f"Presence set: Playing Server.cat ({site})")
+        except Exception:
+            logging.exception("設定 Presence 失敗")
+
         if os.environ.get("CLEAN_GUILD_COMMANDS") == "1" and not self.guild_cleanup_done:
             self.guild_cleanup_done = True
             for guild in self.guilds:
