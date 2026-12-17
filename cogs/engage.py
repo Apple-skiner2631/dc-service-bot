@@ -3,6 +3,7 @@ import random
 import time
 
 import discord
+from translator import tr, is_en_locale
 from discord import app_commands, ui
 from discord.ext import commands, tasks
 
@@ -27,7 +28,7 @@ def _dash_base() -> str:
     return (os.environ.get("DASHBOARD_URL") or "").rstrip("/")
 
 
-def poll_embed(p) -> discord.Embed:
+def poll_embed(p, locale=None) -> discord.Embed:
     counts = poll_counts(p)
     voters = len(p["votes"])
     lines = []
@@ -36,48 +37,49 @@ def poll_embed(p) -> discord.Embed:
         filled = round(pct * 10)
         lines.append(f"**{i + 1}. {opt}**\n{'█' * filled}{'░' * (10 - filled)} {c} ({pct:.0%})")
     color = 0x95A5A6 if p["ended"] else 0x5865F2
+    en = is_en_locale(locale)
     if p["ended"]:
         embed = discord.Embed(title=f"📊 {p['question']}"[:256], description="\n\n".join(lines), color=color)
-        embed.add_field(name="Status", value="Ended", inline=True)
-        embed.add_field(name="Voters", value=str(voters), inline=True)
-        embed.set_footer(text=f"{'Multiple choice' if p['multiple'] else 'Single choice'} · Ended")
+        embed.add_field(name=tr(locale, "狀態", "Status"), value=tr(locale, "已結束", "Ended"), inline=True)
+        embed.add_field(name=tr(locale, "投票人數", "Voters"), value=str(voters), inline=True)
+        embed.set_footer(text=tr(locale, f"{'可複選' if p['multiple'] else '單選'} ｜ 已結束", f"{'Multiple choice' if p['multiple'] else 'Single choice'} · Ended"))
     else:
         embed = discord.Embed(title=f"📊 {p['question']}"[:256], description="\n\n".join(lines), color=color)
         if p["ends_at"]:
-            embed.add_field(name="Time left", value=f"<t:{p['ends_at']}:R>", inline=True)
+            embed.add_field(name=tr(locale, "剩餘時間", "Time left"), value=f"<t:{p['ends_at']}:R>", inline=True)
         else:
-            embed.add_field(name="Time left", value="Manual end", inline=True)
-        embed.add_field(name="Voters", value=str(voters), inline=True)
-        embed.add_field(name="Mode", value="Multiple" if p["multiple"] else "Single", inline=True)
+            embed.add_field(name=tr(locale, "剩餘時間", "Time left"), value=tr(locale, "手動結束", "Manual end"), inline=True)
+        embed.add_field(name=tr(locale, "投票人數", "Voters"), value=str(voters), inline=True)
+        embed.add_field(name=tr(locale, "模式", "Mode"), value=tr(locale, "可複選" if p["multiple"] else "單選", "Multiple" if p["multiple"] else "Single"), inline=True)
         if p["ends_at"]:
-            embed.set_footer(text=f"Ends <t:{p['ends_at']}:f>")
+            embed.set_footer(text=tr(locale, f"結束於 <t:{p['ends_at']}:f>", f"Ends <t:{p['ends_at']}:f>"))
         else:
-            embed.set_footer(text="Manual end")
+            embed.set_footer(text=tr(locale, "手動結束", "Manual end"))
     return embed
 
 
-def gw_embed(g) -> discord.Embed:
+def gw_embed(g, locale=None) -> discord.Embed:
     if g["ended"]:
-        winners = ", ".join(f"<@{u}>" for u in g["winner_ids"]) or "No eligible entrants"
+        winners = (", " if is_en_locale(locale) else "、").join(f"<@{u}>" for u in g["winner_ids"]) or tr(locale, "沒有符合資格的參加者", "No eligible entrants")
         embed = discord.Embed(
-            title="🎊 Giveaway ended",
-            description=f"**{g['prize']}**\n\n**Winners**\n{winners}",
+            title=tr(locale, "🎊 已結束！", "🎊 Giveaway ended"),
+            description=f"**{g['prize']}**\n\n**{tr(locale, '中獎者', 'Winners')}**\n{winners}",
             color=0x95A5A6,
         )
-        embed.add_field(name="Entries", value=str(len(g["entries"])), inline=True)
-        embed.add_field(name="Winners", value=str(g["winners"]), inline=True)
-        embed.set_footer(text=f"{g['winners']} winner(s) · Ended")
+        embed.add_field(name=tr(locale, "參加人數", "Entries"), value=str(len(g["entries"])), inline=True)
+        embed.add_field(name=tr(locale, "中獎名額", "Winners"), value=str(g["winners"]), inline=True)
+        embed.set_footer(text=tr(locale, f"{g['winners']} 位中獎者 ｜ 已結束", f"{g['winners']} winner(s) · Ended"))
         return embed
-    extra = f"\n**Required role:** <@&{g['role']}>" if g.get("role") else ""
+    extra = ("\n**" + tr(locale, "限定身分組", "Required role") + f"**: <@&{g['role']}>") if g.get("role") else ""
     embed = discord.Embed(
         title=f"🎉 {g['prize']}"[:256],
-        description=f"Click the button below to enter!{extra}",
+        description=tr(locale, "按下方按鈕參加！", "Click the button below to enter!") + extra,
         color=0x57F287,
     )
-    embed.add_field(name="Time left", value=f"<t:{g['ends_at']}:R>", inline=True)
-    embed.add_field(name="Hosted by", value=f"<@{g['host']}>", inline=True)
-    embed.add_field(name="Winners", value=str(g["winners"]), inline=True)
-    embed.set_footer(text=f"{g['winners']} winner(s) · Ends <t:{g['ends_at']}:f> · {len(g['entries'])} entered")
+    embed.add_field(name=tr(locale, "剩餘時間", "Time left"), value=f"<t:{g['ends_at']}:R>", inline=True)
+    embed.add_field(name=tr(locale, "主辦人", "Hosted by"), value=f"<@{g['host']}>", inline=True)
+    embed.add_field(name=tr(locale, "中獎名額", "Winners"), value=str(g["winners"]), inline=True)
+    embed.set_footer(text=tr(locale, f"{g['winners']} 位中獎者 ｜ 結束於 <t:{g['ends_at']}:f> ｜ 已有 {len(g['entries'])} 人參加", f"{g['winners']} winner(s) · Ends <t:{g['ends_at']}:f> · {len(g['entries'])} entered"))
     return embed
 
 
@@ -112,13 +114,13 @@ class GiveawayView(ui.View):
         base = _dash_base()
         if base and guild_id and message_id:
             self.add_item(ui.Button(
-                label="View giveaway",
+                label="View",
                 style=discord.ButtonStyle.link,
                 url=f"{base}/public/giveaway/{guild_id}/{message_id}",
                 row=0,
             ))
 
-    @ui.button(label="🎉 Enter", style=discord.ButtonStyle.success, custom_id="gw:join", row=0)
+    @ui.button(label="🎉 Enter / 參加", style=discord.ButtonStyle.success, custom_id="gw:join", row=0)
     async def join(self, interaction: discord.Interaction, button: ui.Button):
         await interaction.client.get_cog("Engage").join(interaction)
 
@@ -158,7 +160,7 @@ class Engage(commands.Cog):
     async def vote(self, interaction: discord.Interaction, index: int):
         p = self.find(self.bot.polls_db, interaction.guild_id, interaction.message.id)
         if not p or p["ended"]:
-            return await interaction.response.send_message("❌ 這個投票已經結束。", ephemeral=True)
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 這個投票已經結束。", "❌ This poll has ended."), ephemeral=True)
         uid = str(interaction.user.id)
         current = set(p["votes"].get(uid, []))
         if p["multiple"]:
@@ -170,25 +172,25 @@ class Engage(commands.Cog):
         else:
             p["votes"].pop(uid, None)
         self.bot.request_save()
-        await interaction.response.edit_message(embed=poll_embed(p))
+        await interaction.response.edit_message(embed=poll_embed(p, interaction.locale))
 
     async def join(self, interaction: discord.Interaction):
         g = self.find(self.bot.giveaways_db, interaction.guild_id, interaction.message.id)
         if not g or g["ended"]:
-            return await interaction.response.send_message("❌ 這個抽獎已經結束。", ephemeral=True)
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 這個抽獎已經結束。", "❌ This giveaway has ended."), ephemeral=True)
         if g["role"] and not any(r.id == g["role"] for r in interaction.user.roles):
-            return await interaction.response.send_message("❌ 你沒有參加資格（需要指定的身分組）。", ephemeral=True)
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 你沒有參加資格（需要指定的身分組）。", "❌ You are not eligible (required role missing)."), ephemeral=True)
         uid = interaction.user.id
         if uid in g["entries"]:
             g["entries"].remove(uid)
-            text = "已退出抽獎。"
+            text = tr(interaction.locale, "已退出抽獎。", "You left the giveaway.")
         else:
             g["entries"].append(uid)
-            text = "✅ 已成功參加抽獎！"
+            text = tr(interaction.locale, "✅ 已成功參加抽獎！", "✅ You entered the giveaway!")
         self.bot.request_save()
         await interaction.response.send_message(text, ephemeral=True)
         try:
-            await interaction.message.edit(embed=gw_embed(g))
+            await interaction.message.edit(embed=gw_embed(g, interaction.locale))
         except discord.HTTPException:
             pass
 
@@ -246,7 +248,7 @@ class Engage(commands.Cog):
         channel = guild.get_channel(g["channel"])
         if channel:
             mentions = "、".join(f"<@{u}>" for u in winners)
-            text = f"🎉 恭喜 {mentions}！獲得 **{g['prize']}**" if winners else f"😢 **{g['prize']}** 沒有符合資格的參加者。"
+            text = f"🎉 {mentions} · **{g['prize']}**" if winners else f"😢 **{g['prize']}** — no entrants / 沒有符合資格的參加者"
             try:
                 await channel.send(text, allowed_mentions=discord.AllowedMentions(users=True))
             except discord.HTTPException:
@@ -281,19 +283,19 @@ class Engage(commands.Cog):
     @app_commands.describe(question="投票題目", options="2 到 10 個選項，用 | 分隔", minutes="幾分鐘後結束，0 為手動結束", multiple="是否可複選")
     async def poll_create(self, interaction: discord.Interaction, question: str, options: str, minutes: app_commands.Range[int, 0, 43200] = 60, multiple: bool = False):
         if not self.allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Permission denied."), ephemeral=True)
         items = [o.strip() for o in options.split("|") if o.strip()]
         if not 2 <= len(items) <= MAX_OPTIONS:
             return await interaction.response.send_message("❌ 請提供 2 到 10 個選項，用 | 分隔。", ephemeral=True)
         await interaction.response.defer(ephemeral=True)
         await self.create_poll(interaction.guild, interaction.channel, question, items, minutes, multiple)
-        await interaction.followup.send("✅ 投票已建立。", ephemeral=True)
+        await interaction.followup.send(tr(interaction.locale, "✅ 投票已建立。", "✅ Poll created."), ephemeral=True)
 
     @poll_group.command(name="end", description="提前結束投票")
     @app_commands.describe(message_id="投票訊息 ID")
     async def poll_end(self, interaction: discord.Interaction, message_id: str):
         if not self.allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Permission denied."), ephemeral=True)
         p = self.find(self.bot.polls_db, interaction.guild_id, int(message_id)) if message_id.isdigit() else None
         if not p or p["ended"]:
             return await interaction.response.send_message("❌ 找不到進行中的投票。", ephemeral=True)
@@ -305,7 +307,7 @@ class Engage(commands.Cog):
     @app_commands.describe(prize="獎品", minutes="幾分鐘後結束", winners="中獎人數", role="限定參加的身分組（選填）")
     async def giveaway_start(self, interaction: discord.Interaction, prize: str, minutes: app_commands.Range[int, 1, 43200] = 60, winners: app_commands.Range[int, 1, 20] = 1, role: discord.Role = None):
         if not self.allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Permission denied."), ephemeral=True)
         await interaction.response.defer(ephemeral=True)
         await self.create_giveaway(interaction.guild, interaction.channel, prize, winners, minutes, interaction.user.id, role.id if role else 0)
         await interaction.followup.send("✅ 抽獎已開始。", ephemeral=True)
@@ -314,7 +316,7 @@ class Engage(commands.Cog):
     @app_commands.describe(message_id="抽獎訊息 ID")
     async def giveaway_end(self, interaction: discord.Interaction, message_id: str):
         if not self.allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Permission denied."), ephemeral=True)
         g = self.find(self.bot.giveaways_db, interaction.guild_id, int(message_id)) if message_id.isdigit() else None
         if not g or g["ended"]:
             return await interaction.response.send_message("❌ 找不到進行中的抽獎。", ephemeral=True)
@@ -326,7 +328,7 @@ class Engage(commands.Cog):
     @app_commands.describe(message_id="抽獎訊息 ID")
     async def giveaway_reroll(self, interaction: discord.Interaction, message_id: str):
         if not self.allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Permission denied."), ephemeral=True)
         g = self.find(self.bot.giveaways_db, interaction.guild_id, int(message_id)) if message_id.isdigit() else None
         if not g or not g["ended"]:
             return await interaction.response.send_message("❌ 找不到已結束的抽獎。", ephemeral=True)
