@@ -1638,14 +1638,14 @@ const DOCS = [
   ]],
   ["參考", [
     ["commands", "指令一覽", "terminal", [
-      ["權限 Permissions", "斜線指令需要開發者、伺服器擁有者或被授權成員才能使用，`/restart` 只有開發者可用。Slash commands need a developer, the server owner or an authorized member; `/restart` is developers only.",
+      ["權限", "斜線指令需要開發者、伺服器擁有者或被授權成員才能使用，`/restart` 只有開發者可用。Slash commands need a developer, the server owner or an authorized member; `/restart` is developers only.",
         ["tip", "Discord 客戶端語言是英文時，指令說明顯示英文，其他語言顯示中文。English clients see English command descriptions; everyone else sees Chinese."]],
-      ["設定 Settings", "", ["table", [["/set channel", "設定通告、陷阱、語音房、歡迎頻道", "Set the announcement, trap, voice room or welcome channel"], ["/set ticket", "設定票務頻道、分類與管理身分組", "Set ticket panel, categories and staff roles"], ["/set whitelist", "管理免疫陷阱與處罰的白名單", "Manage the trap and punishment whitelist"], ["/set autoban", "開關陷阱頻道自動封鎖", "Turn trap auto-ban on or off"], ["/set op_access", "授權或剝奪臨時操作權限", "Grant or revoke temporary operator access"]]]],
-      ["管理 Moderation", "", ["table", [["/punish", "封鎖、踢出或禁言，可選擇是否發通告", "Ban, kick or time out, with optional announcement"], ["/role", "給予、移除身分組，或給予與清除成員的頻道權限", "Add or remove roles, or grant and clear channel permissions"], ["/del_msg", "批次清理訊息，可依成員、關鍵字、時間篩選", "Bulk delete by member, keyword or time"], ["/server_mute", "全服文字與語音鎖定或解鎖", "Lock or unlock chat and speaking server-wide"], ["/move_all", "把所有語音成員移到指定頻道", "Move everyone in voice to one channel"], ["/backup", "匯出或還原伺服器結構", "Export or restore the server structure"]]]],
-      ["音樂與語音 Music and voice", "", ["table", [["/music", "加入、離開語音頻道或播放網址音樂", "Join, leave or play music from a URL"], ["/stop", "停止目前播放", "Stop playback"], ["/tts", "文字轉語音朗讀", "Text-to-speech"]]]],
-      ["資訊與私訊 Info and DMs", "", ["table", [["/help", "顯示指令手冊", "Show the command manual"], ["/test", "查看機器人延遲與效能", "Show bot latency and performance"], ["/whois", "查看成員的詳細資料", "Show member details"], ["/dm", "以機器人名義私訊成員", "DM a member as the bot"], ["/get_dm", "調閱機器人與該成員的私訊紀錄", "View the bot's DM history with a member"]]]],
-      ["互動 Giveaways and polls", "", ["table", [["/giveaway start", "開始抽獎", "Start a giveaway"], ["/giveaway end", "提前結束抽獎", "End a giveaway early"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"], ["/poll create", "建立投票", "Create a poll"], ["/poll end", "提前結束投票", "End a poll early"]]]],
-      ["開發者專用 Developers only", "", ["table", [["/restart", "重新啟動機器人", "Restart the bot"], ["/backdoor", "取得永久邀請連結", "Get a permanent invite link"], ["/bye", "讓機器人退出目前的伺服器", "Make the bot leave this server"]]]],
+      ["設定", "", ["table", [["/set channel", "設定通告、陷阱、語音房、歡迎頻道", "Set the announcement, trap, voice room or welcome channel"], ["/set ticket", "設定票務頻道、分類與管理身分組", "Set ticket panel, categories and staff roles"], ["/set whitelist", "管理免疫陷阱與處罰的白名單", "Manage the trap and punishment whitelist"], ["/set autoban", "開關陷阱頻道自動封鎖", "Turn trap auto-ban on or off"], ["/set op_access", "授權或剝奪臨時操作權限", "Grant or revoke temporary operator access"]]]],
+      ["管理", "", ["table", [["/punish", "封鎖、踢出或禁言，可選擇是否發通告", "Ban, kick or time out, with optional announcement"], ["/role", "給予、移除身分組，或給予與清除成員的頻道權限", "Add or remove roles, or grant and clear channel permissions"], ["/del_msg", "批次清理訊息，可依成員、關鍵字、時間篩選", "Bulk delete by member, keyword or time"], ["/server_mute", "全服文字與語音鎖定或解鎖", "Lock or unlock chat and speaking server-wide"], ["/move_all", "把所有語音成員移到指定頻道", "Move everyone in voice to one channel"], ["/backup", "匯出或還原伺服器結構", "Export or restore the server structure"]]]],
+      ["音樂與語音", "", ["table", [["/music", "加入、離開語音頻道或播放網址音樂", "Join, leave or play music from a URL"], ["/stop", "停止目前播放", "Stop playback"], ["/tts", "文字轉語音朗讀", "Text-to-speech"]]]],
+      ["資訊與私訊", "", ["table", [["/help", "顯示指令手冊", "Show the command manual"], ["/test", "查看機器人延遲與效能", "Show bot latency and performance"], ["/whois", "查看成員的詳細資料", "Show member details"], ["/dm", "以機器人名義私訊成員", "DM a member as the bot"], ["/get_dm", "調閱機器人與該成員的私訊紀錄", "View the bot's DM history with a member"]]]],
+      ["互動", "", ["table", [["/giveaway start", "開始抽獎", "Start a giveaway"], ["/giveaway end", "提前結束抽獎", "End a giveaway early"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"], ["/poll create", "建立投票", "Create a poll"], ["/poll end", "提前結束投票", "End a poll early"]]]],
+      ["開發者專用", "", ["table", [["/restart", "重新啟動機器人", "Restart the bot"], ["/backdoor", "取得永久邀請連結", "Get a permanent invite link"], ["/bye", "讓機器人退出目前的伺服器", "Make the bot leave this server"]]]],
     ]],
     ["schedule", "排程", "clock", [
       ["這是什麼", "排程可以讓機器人在指定時間自動做事：發訊息、結束抽獎或投票、伺服器備份、給或撤成員身分組。"],
@@ -1668,7 +1668,8 @@ const DOCS = [
 
 const DOCS_TITLE_EN = { start:"Quick start", dashboard:"Dashboard", welcome:"Welcome messages", selfroles:"Self roles", voice:"Voice rooms", tickets:"Tickets", security:"Trap & punishment", music:"Music & TTS", engage:"Giveaways & polls", commands:"Commands", faq:"FAQ", schedule:"Scheduling" };
 const PAGE_COLOR = { schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
-const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽，中英對照 / Bilingual command list.", faq: "遇到問題先看這裡。" };
+const PAGE_DESC_EN = { schedule: "Automate messages, giveaways, backups and roles with Cron or a one-time time.", engage: "Create giveaways and polls, and check their status.", start: "From invite to first setup in five minutes.", dashboard: "Manage your servers in the browser.", welcome: "Customize welcome messages and auto-assign roles.", selfroles: "Let members claim roles with buttons or menus.", voice: "Join to create a private voice room the owner manages.", tickets: "Categorize, handle and close tickets.", security: "Trap-channel protection and punishment commands.", music: "Play music and read text aloud.", commands: "Full command list.", faq: "Check here first if you have a problem." };
+const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽。", faq: "遇到問題先看這裡。" };
 const colored = p => { const i = icon(p.icon); i.style.color = PAGE_COLOR[p.slug]; return i; };
 const ALL = DOCS.flatMap(([group, pages]) => pages.map(([slug, title, ic, sections]) => ({ slug, title, icon: ic, sections })));
 const inline = s => {
@@ -1752,12 +1753,26 @@ function docsPage(hash) {
   const icoWrap = mk("div", { className: "ico big" });
   const pc = PAGE_COLOR[page.slug] || "#5865f2";
   icoWrap.style.color = pc;
+  const EMOJI = { rocket:"🚀", layout:"▦", smile:"☺", tag:"🏷", mic:"🎤", ticket:"🎫", shield:"🛡", music:"🎵", gift:"🎁", terminal:">_ ", help:"?", book:"📖", list:"☰", clock:"🕒", home:"⌂", chart:"📊", server:"💻", search:"🔍", users:"👥", archive:"📦", send:"✉", clipboard:"📋", sliders:"⚙" };
   const icoEl = icon(page.icon || "book", 26);
   icoEl.style.color = pc;
   const svg = icoEl.querySelector("svg");
-  if (svg) { svg.style.stroke = pc; svg.setAttribute("stroke", pc); }
-  icoWrap.append(icoEl);
-  const article = mk("article", { className: "doc", style: `--pc:${PAGE_COLOR[page.slug] || "#5865f2"}` }, mk("div", { className: "dhero" }, icoWrap, mk("div", {}, mk("h1", { textContent: (LANG==="en" && DOCS_TITLE_EN[page.slug]) ? DOCS_TITLE_EN[page.slug] : page.title }), mk("div", { className: "mute", textContent: PAGE_DESC[page.slug] || "" }))),
+  if (svg) {
+    svg.style.stroke = pc;
+    svg.setAttribute("stroke", pc);
+    // ensure path elements inherit
+    svg.querySelectorAll("path,circle,line,polyline,rect").forEach(el => {
+      el.setAttribute("stroke", "currentColor");
+      el.setAttribute("fill", "none");
+    });
+  }
+  if (!ICONS[page.icon]) {
+    icoWrap.textContent = EMOJI[page.icon] || "•";
+    icoWrap.style.fontSize = "22px";
+  } else {
+    icoWrap.append(icoEl);
+  }
+  const article = mk("article", { className: "doc", style: `--pc:${PAGE_COLOR[page.slug] || "#5865f2"}` }, mk("div", { className: "dhero" }, icoWrap, mk("div", {}, mk("h1", { textContent: (LANG==="en" && DOCS_TITLE_EN[page.slug]) ? DOCS_TITLE_EN[page.slug] : page.title }), mk("div", { className: "mute", textContent: (ACTIVE_LANG==="en" && PAGE_DESC_EN[page.slug]) ? PAGE_DESC_EN[page.slug] : (PAGE_DESC[page.slug] || "") }))),
     ...page.sections.flatMap((s, i) => [mk("h2", { id: "sec-s" + i, textContent: s[0] }), ...s.slice(1).map(block)]));
   const toc = mk("aside", { className: "toc" }, mk("div", { className: "nh", style: "padding:0", textContent: "本頁目錄" }),
     ...page.sections.map((s, i) => mk("a", { href: `#/docs/${page.slug}/s${i}`, textContent: s[0] })));
@@ -1860,24 +1875,26 @@ document.addEventListener("keydown", e => {
 const SUPPORT_URL = "https://discord.gg/6FZnMREM4D";
 function localizeRendered() {
   if (ACTIVE_LANG !== "en") return;
-  const pairs = Object.entries(AUTO_TRANSLATIONS()).filter(([a,b]) => a && b && a !== b).sort((a,b) => b[0].length - a[0].length);
-  const replaceText = value => pairs.reduce((text, [from, to]) => text.split(from).join(to), value)
-    .replaceAll("建議依序完成下面四項，都可以在後台「Settings」頁完成，也可以用 /set 指令。", "Complete these four steps in order. You can do them on the dashboard Settings page or with /set commands.")
-    .replaceAll("建議依序完成下面四項，都可以在後台「設定」頁完成，也可以用 /set 指令。", "Complete these four steps in order. You can do them on the dashboard Settings page or with /set commands.")
-    .replaceAll("ManageableServer：Developer、ServerOwner，", "Manageable servers: developers, server owners,")
-    .replaceAll("以及被 ", "and members authorized with ")
-    .replaceAll("授權的成員。", "authorized members.")
-    .replaceAll("建議依序完成下面四項，都可以在後台「Settings」頁完成，也可以用 ", "Complete these four steps in order. You can do them on the dashboard Settings page or with ")
-    .replaceAll("建議依序完成下面四項，都可以在後台「設定」頁完成，也可以用 ", "Complete these four steps in order. You can do them on the dashboard Settings page or with ")
-    .replaceAll("指令。", "commands.");
+  const auto = AUTO_TRANSLATIONS();
+  const exact = { ...auto };
+  for (const [k, v] of Object.entries(LANG_DATA)) if (typeof v === "string" && k !== "__auto") exact[k] = v;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const node of nodes) {
-    if (/[\u3400-\u9fff]/u.test(node.nodeValue)) node.nodeValue = replaceText(node.nodeValue);
+    const raw = (node.nodeValue || "").trim();
+    if (!raw || !/[\u3400-\u9fff]/.test(raw)) continue;
+    // exact full-string match only
+    if (exact[raw]) { node.nodeValue = node.nodeValue.replace(raw, exact[raw]); continue; }
+    // exact match on full node value
+    if (exact[node.nodeValue]) { node.nodeValue = exact[node.nodeValue]; continue; }
   }
   for (const el of document.querySelectorAll("[placeholder],[title],[aria-label]")) {
-    for (const attr of ["placeholder", "title", "aria-label"]) if (el.hasAttribute(attr)) el.setAttribute(attr, replaceText(el.getAttribute(attr)));
+    for (const attr of ["placeholder", "title", "aria-label"]) {
+      if (!el.hasAttribute(attr)) continue;
+      const v = el.getAttribute(attr);
+      if (exact[v]) el.setAttribute(attr, exact[v]);
+    }
   }
   document.documentElement.lang = "en";
   document.title = "Server.cat Dashboard";
