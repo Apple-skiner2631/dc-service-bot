@@ -58,56 +58,50 @@ def _match_field(field: str, value: int, min_v: int, max_v: int) -> bool:
     return False
 
 
-def cron_match(expr: str, dt: datetime) -> bool:
-    """5 欄位：分 時 日 月 週（0=週日…6=週六，也接受 7=週日）"""
-    parts = expr.split()
-    if len(parts) != 5:
-        return False
-    minute, hour, day, month, weekday = parts
-    wd = dt.weekday()  # Mon=0…Sun=6
-    # cron: 0=Sun → 轉成 0=Sun, 1=Mon…
-    cron_wd = (wd + 1) % 7
-    if not _match_field(minute, dt.minute, 0, 59):
-        return False
-    if not _match_field(hour, dt.hour, 0, 23):
-        return False
+def _weekday_ok(expr: str, dt: datetime) -> bool:
+    cron_wd = (dt.weekday() + 1) % 7
+    candidates = {0, 7} if cron_wd == 0 else {cron_wd}
+    for part in expr.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if part == "*":
+            return True
+        if part.startswith("*/"):
+            try:
+                step = int(part[2:])
+            except ValueError:
+                continue
+            if step > 0 and cron_wd % step == 0:
+                return True
+            continue
+        if "-" in part:
+            lo_s, _, hi_s = part.partition("-")
+            try:
+                lo, hi = int(lo_s), int(hi_s)
+            except ValueError:
+                continue
+            if any(lo <= c <= hi for c in candidates):
+                return True
+            continue
+        try:
+            v = int(part)
+        except ValueError:
+            continue
+        if v == 7:
+            v = 0
+        if v == cron_wd:
+            return True
+    return False
+
+
+def _day_matches(day: str, month: str, weekday: str, dt: datetime) -> bool:
     if not _match_field(month, dt.month, 1, 12):
         return False
     day_star = day.strip() == "*"
     wd_star = weekday.strip() == "*"
     day_ok = _match_field(day, dt.day, 1, 31)
-    # weekday: support 0-7
-    wd_ok = False
-    for part in weekday.split(","):
-        part = part.strip()
-        if part == "*":
-            wd_ok = True
-            break
-        if part.startswith("*/"):
-            try:
-                step = int(part[2:])
-                if step > 0 and cron_wd % step == 0:
-                    wd_ok = True
-            except ValueError:
-                pass
-            continue
-        if "-" in part:
-            a, _, b = part.partition("-")
-            try:
-                lo, hi = int(a), int(b)
-                if lo <= cron_wd <= hi or (lo <= 7 and hi <= 7 and lo <= (7 if cron_wd == 0 else cron_wd) <= hi):
-                    wd_ok = True
-            except ValueError:
-                pass
-            continue
-        try:
-            v = int(part)
-            if v == 7:
-                v = 0
-            if v == cron_wd:
-                wd_ok = True
-        except ValueError:
-            pass
+    wd_ok = _weekday_ok(weekday, dt)
     if day_star and wd_star:
         return True
     if not day_star and not wd_star:
@@ -117,13 +111,38 @@ def cron_match(expr: str, dt: datetime) -> bool:
     return wd_ok
 
 
-def next_cron_after(expr: str, after: datetime | None = None, limit_hours: int = 24 * 400) -> int | None:
-    """粗估下次執行（最多掃 limit_hours 小時，每分鐘一步）。"""
-    dt = (after or taipei_now()).replace(second=0, microsecond=0) + timedelta(minutes=1)
-    for _ in range(limit_hours * 60):
-        if cron_match(expr, dt):
-            return int(dt.timestamp())
-        dt += timedelta(minutes=1)
+def cron_match(expr: str, dt: datetime) -> bool:
+    parts = expr.split()
+    if len(parts) != 5:
+        return False
+    minute, hour, day, month, weekday = parts
+    return (
+        _match_field(minute, dt.minute, 0, 59)
+        and _match_field(hour, dt.hour, 0, 23)
+        and _day_matches(day, month, weekday, dt)
+    )
+
+
+def next_cron_after(expr: str, after: datetime | None = None, limit_days: int = 400) -> int | None:
+    parts = expr.split()
+    if len(parts) != 5:
+        return None
+    minute, hour, day, month, weekday = parts
+    base = (after or taipei_now()).replace(second=0, microsecond=0) + timedelta(minutes=1)
+    start_day = base.replace(hour=0, minute=0)
+    for offset in range(limit_days + 1):
+        cur = start_day + timedelta(days=offset)
+        if not _day_matches(day, month, weekday, cur):
+            continue
+        for h in range(24):
+            if not _match_field(hour, h, 0, 23):
+                continue
+            for m in range(60):
+                if not _match_field(minute, m, 0, 59):
+                    continue
+                cand = cur.replace(hour=h, minute=m)
+                if cand >= base:
+                    return int(cand.timestamp())
     return None
 
 
@@ -132,7 +151,6 @@ def validate_cron(expr: str) -> str:
     parts = expr.split()
     if len(parts) != 5:
         raise ValueError("Cron 需為 5 欄位：分 時 日 月 週，例如 0 9 * * 1-5")
-    # 試算一次
     if next_cron_after(expr, taipei_now()) is None:
         raise ValueError("無法計算下次執行時間，請檢查 Cron")
     return expr
@@ -251,19 +269,17 @@ class ScheduleCog(commands.Cog):
     async def _run_backup(self, guild: discord.Guild, job: dict):
         from cogs.admin import build_snapshot_async
         import json, io
+        ch_id = job.get("channel_id")
+        channel = guild.get_channel(int(ch_id)) if ch_id else None
+        if not isinstance(channel, discord.TextChannel):
+            raise ValueError("請設定備份要發到的頻道")
         data = await build_snapshot_async(guild, include_messages=True, include_bans=True)
         raw = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
         filename = f"SNAPSHOT_{guild.id}_{taipei_now().strftime('%Y%m%d_%H%M')}.json"
-        ch_id = job.get("channel_id")
-        channel = guild.get_channel(int(ch_id)) if ch_id else None
-        if isinstance(channel, discord.TextChannel):
-            await channel.send(
-                content=f"🗂️ 排程備份：**{guild.name}**",
-                file=discord.File(io.BytesIO(raw), filename=filename),
-            )
-        else:
-            # 沒指定頻道就略過上傳，只記成功（避免沒地方放）
-            raise ValueError("請設定備份要發到的頻道")
+        await channel.send(
+            content=f"🗂️ 排程備份：**{guild.name}**",
+            file=discord.File(io.BytesIO(raw), filename=filename),
+        )
 
     async def _run_role(self, guild: discord.Guild, job: dict):
         member = guild.get_member(int(job.get("member_id") or 0))
