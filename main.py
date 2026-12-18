@@ -23,7 +23,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from translator import BotTranslator
+from translator import BotTranslator, install_bilingual_responses
 from dashboard import register_dashboard
 
 print(f"BOOT 3: flask 與 discord.py {discord.__version__} 匯入完成", flush=True)
@@ -413,6 +413,7 @@ class ServiceBot(commands.Bot):
                     logging.exception(f"清除伺服器專屬指令失敗: {guild.name}")
 
 
+install_bilingual_responses()
 bot = ServiceBot()
 register_dashboard(app, bot)
 print("BOOT 4: ServiceBot 建立完成", flush=True)
