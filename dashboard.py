@@ -1201,6 +1201,8 @@ def register_dashboard(app, bot):
 
     # ---------- 公開頁面（抽獎 / 投票，不需登入） ----------
     def _public_html(title, body_html, theme="giveaway"):
+        lang = _pub_lang()
+        en = lang == "en"
         if theme == "poll":
             bg = "radial-gradient(ellipse 90% 60% at 80% -10%,rgba(34,197,94,.18),transparent 55%),radial-gradient(ellipse 70% 50% at 10% 100%,rgba(56,189,248,.12),transparent 50%),linear-gradient(165deg,#0b1220 0%,#101a2c 50%,#0c1618 100%)"
             accent = "#22c55e"
@@ -1210,7 +1212,7 @@ def register_dashboard(app, bot):
             accent = "#6d7cff"
             card = "rgba(24,27,38,.9)"
         return f"""<!DOCTYPE html>
-<html lang="zh-Hant"><head>
+<html lang="{'en' if en else 'zh-Hant'}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="15">
 <title>{title} · Server.cat</title>
@@ -1236,9 +1238,9 @@ h1{{font-size:1.45rem;margin:0 0 8px}} .mute{{color:var(--mute);font-size:.9rem}
 .foot{{text-align:center;margin-top:28px;color:var(--mute);font-size:.85rem}}
 .pill{{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(88,101,242,.2);color:#aab4ff;font-size:12px;font-weight:600}}
 </style></head><body><div class="wrap">{body_html}
-<div class="card promo"><div class="logo"><img src="{DASHBOARD_URL}/static/favicon.png" alt="Server.cat"></div><div><b>Server.cat</b><div class="mute">票務 · 語音包廂 · 歡迎訊息 · 抽獎與投票<br>一個機器人，網頁後台一次搞定</div></div>
-<a class="btn" href="{DASHBOARD_URL}">打開控制台</a></div>
-<div class="foot">Server.cat · 每 15 秒自動更新</div></div></body></html>"""
+<div class="card promo"><div class="logo"><img src="{DASHBOARD_URL}/static/favicon.png" alt="Server.cat"></div><div><b>Server.cat</b><div class="mute">{_pub_t(lang, '票務 · 語音包廂 · 歡迎訊息 · 抽獎與投票<br>一個機器人，網頁後台一次搞定', 'Tickets · Voice rooms · Welcome messages · Giveaways &amp; polls<br>One bot, managed from the web dashboard')}</div></div>
+<a class="btn" href="{DASHBOARD_URL}">{_pub_t(lang, '打開控制台', 'Open dashboard')}</a></div>
+<div class="foot">{_pub_t(lang, 'Server.cat · 每 15 秒自動更新', 'Server.cat · Refreshes every 15 seconds')}</div></div></body></html>"""
 
 
     def _pub_lang():
