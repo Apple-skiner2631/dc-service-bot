@@ -455,6 +455,9 @@ body.has-unsaved{padding-bottom:64px}
 .side a.nav{display:flex;align-items:center;gap:10px}
 .dhero .ico.big{display:grid!important;place-items:center;text-align:center;font-size:22px;line-height:1}
 
+.nav-ico,.ico,.dhero .ico.big{display:flex!important;align-items:center;justify-content:center}
+.nav-ico svg,.ico svg,.ico span,.nav-ico span{display:block;margin:auto}
+.brand{align-items:center}.logo{display:block}
 </style>
 </head>
 <body>
@@ -489,17 +492,20 @@ function enText(s) {
   if (Object.prototype.hasOwnProperty.call(d, s)) return d[s];
   if (EN_MEMO.has(s)) return EN_MEMO.get(s);
   let out = s;
-  for (const k of EN_KEYS) if (out.includes(k)) out = out.split(k).join(d[k]);
+  for (const k of EN_KEYS) if (k.length >= 3 && out.includes(k)) out = out.split(k).join(d[k]);
   EN_MEMO.set(s, out);
   return out;
 }
 function tx(s) { return enText(s); }
 const translateValue = s => enText(s);
+const exactText = s => (LANG === "en" && typeof s === "string" && enDict()[s] !== undefined) ? enDict()[s] : s;
 const mk = (tag, props = {}, ...kids) => {
+  const exact = tag === "option";
+  const tr = exact ? exactText : translateValue;
   const translated = { ...props };
-  for (const key of ["textContent", "placeholder", "title", "aria-label"]) if (translated[key]) translated[key] = translateValue(translated[key]);
+  for (const key of ["textContent", "placeholder", "title", "aria-label"]) if (translated[key]) translated[key] = tr(translated[key]);
   const el = Object.assign(document.createElement(tag), translated);
-  el.append(...kids.map(kid => typeof kid === "string" ? translateValue(kid) : kid));
+  el.append(...kids.map(kid => typeof kid === "string" ? tr(kid) : kid));
   return el;
 };
 const field = (label, input) => mk("label", { className: "field" }, mk("span", { textContent: label }), input);
@@ -2238,7 +2244,7 @@ const SUPPORT_URL = "https://discord.gg/6FZnMREM4D";
 function localizeRendered() {
   if (LANG !== "en") return;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-    acceptNode: n => (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.tagName)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    acceptNode: n => (n.parentElement && n.parentElement.closest("script,style,textarea,select,option,input,.prev,[data-raw]")) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
