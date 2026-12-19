@@ -4,6 +4,7 @@ import time
 import discord
 from discord import ui
 from discord.ext import commands
+from translator import guild_en, localize_view, msg as tmsg
 
 MAX_ROLES = 15
 MAX_SELFROLE_PANELS = 10
@@ -33,8 +34,16 @@ def render(text: str, member: discord.Member) -> str:
     )
 
 
+DEFAULT_WELCOME_EN = {
+    "title": "Welcome %username% to %guild%!",
+    "body": "# Hi %user%!\n\nWelcome to **%guild%**, you are member **%count%**.\nPlease read the rules first, then start chatting!",
+}
+
+
 def get_welcome(bot, guild_id: int) -> dict:
     data = dict(DEFAULT_WELCOME)
+    if (getattr(bot, "config_db", None) or {}).get(guild_id, {}).get("lang") == "en":
+        data.update(DEFAULT_WELCOME_EN)
     data.update(bot.welcome_db.get(guild_id, {}))
     return data
 
@@ -148,14 +157,15 @@ async def publish_selfrole(bot, guild: discord.Guild, config: dict, force_new: b
     channel = guild.get_channel(config["channel"])
     if not isinstance(channel, discord.TextChannel):
         raise ValueError("找不到文字頻道")
+    _en = guild_en(bot, guild.id)
     embed = discord.Embed(
         title=config.get("title") or None,
-        description=config.get("content") or "點選下方來領取身分組",
+        description=config.get("content") or tmsg(_en, "selfrole_default_desc"),
         color=discord.Color.blurple(),
     )
     panel_id = config.get("panel_id") or str(int(time.time() * 1000) % 10_000_000)
     config["panel_id"] = panel_id
-    view = build_selfrole_view(guild.id, config, panel_id)
+    view = localize_view(_en, build_selfrole_view(guild.id, config, panel_id))
     bot.add_view(view)
 
     if not force_new and config.get("message_id"):

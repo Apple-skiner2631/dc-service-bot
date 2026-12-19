@@ -2,6 +2,7 @@ import logging
 
 import discord
 from discord.ext import commands
+from translator import guild_en, msg
 
 
 class Security(commands.Cog):
@@ -31,6 +32,7 @@ class Security(commands.Cog):
         if not getattr(self.bot, "autoban_db", {}).get(guild_id, False):
             return
 
+        en = guild_en(self.bot, guild_id)
         try:
             await message.delete()
         except discord.HTTPException as e:
@@ -38,7 +40,7 @@ class Security(commands.Cog):
 
         banned = False
         try:
-            await message.author.ban(reason="觸發安全陷阱頻道自動封鎖")
+            await message.author.ban(reason=msg(en, "trap_reason"))
             banned = True
         except discord.HTTPException as e:
             logging.warning(f"陷阱頻道封鎖失敗 {message.author}: {e}")
@@ -47,13 +49,8 @@ class Security(commands.Cog):
         if punish_channel_id:
             ch = message.guild.get_channel(punish_channel_id)
             if ch:
-                result = "已執行自動永久封鎖" if banned else "封鎖失敗，請檢查機器人權限與身分組順序"
                 try:
-                    await ch.send(
-                        f"# 🚨 **安全防護通告**\n"
-                        f"> 偵測到用戶 {message.author.mention} ({message.author.name}) 觸發陷阱頻道\n"
-                        f"> {result}"
-                    )
+                    await ch.send(msg(en, "trap_announce", mention=message.author.mention, name=message.author.name, result=msg(en, "trap_banned") if banned else msg(en, "trap_failed")))
                 except discord.HTTPException as e:
                     logging.warning(f"通告頻道發送失敗: {e}")
 

@@ -4,11 +4,12 @@ import io
 import json
 import logging
 import os
-from typing import Union
+from typing import Optional, Union
 
 import discord
 from discord import app_commands
 from discord.ext import commands
+from translator import tr, guild_en, msg as tmsg, localize_embed, localize_view, is_en_locale
 
 
 MAX_BACKUP_ROLES = 250
@@ -330,6 +331,21 @@ async def apply_snapshot(guild: discord.Guild, data: dict, progress: dict = None
     return result
 
 
+class HelpView(discord.ui.View):
+    def __init__(self, pages):
+        super().__init__(timeout=300)
+        self.pages = pages
+        for idx, (label, _) in enumerate(pages):
+            button = discord.ui.Button(label=label, style=discord.ButtonStyle.secondary)
+            button.callback = self._page(idx)
+            self.add_item(button)
+
+    def _page(self, idx):
+        async def callback(interaction: discord.Interaction):
+            await interaction.response.edit_message(embed=self.pages[idx][1], view=self)
+        return callback
+
+
 class Admin(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -348,208 +364,258 @@ class Admin(commands.Cog):
             return True
         return False
 
-    @app_commands.command(name="help", description="顯示旅行者系統指令手冊")
+    def _help_pages(self, locale):
+        en = is_en_locale(locale)
+        T = (lambda zh, e: e) if en else (lambda zh, e: zh)
+        pages = [
+            (
+                T("管理設定", "Settings"),
+                T("⚙️ 管理與設定", "⚙️ Settings & moderation"),
+                [
+                    ("`/set`", T("一個指令完成所有設定：通告/陷阱/語音房/歡迎頻道、白名單、自動封鎖、操作權限、票務", "All settings in one command: channels, allow list, auto-ban, operator access, tickets")),
+                    ("`/lang`", T("設定伺服器公開訊息語言（中文或英文）", "Set the language for public server messages (Chinese or English)")),
+                    ("`/punish`", T("懲處成員：封鎖、踢出或禁言", "Ban, kick or timeout a member")),
+                    ("`/role`", T("身分組管理：給予、移除、全體給予或全體移除", "Roles: give, remove, give to all or remove from all")),
+                    ("`/del_msg`", T("批次清理訊息（可依成員、關鍵字、時間篩選）", "Bulk delete messages (filter by member, keyword or time)")),
+                    ("`/server_mute`", T("全服文字與語音鎖定或解鎖", "Lock or unlock chatting and speaking server-wide")),
+                    ("`/move_all`", T("把所有語音成員移到指定頻道", "Move everyone in voice into one channel")),
+                ],
+            ),
+            (
+                T("票務", "Tickets"),
+                T("📨 票務系統", "📨 Ticket system"),
+                [
+                    ("`/set ticket_panel`", T("指定開票面板頻道，設定後立即發送面板", "Choose the ticket panel channel; the panel is posted at once")),
+                    ("`/set ticket_pending` · `ticket_resolved`", T("待處理與已處理分類，成員開票前必須設定", "Pending and resolved categories; required before members can open tickets")),
+                    ("`/set ticket_staff_add` · `ticket_staff_remove`", T("管理身分組", "Staff roles")),
+                    ("`/set ticket_info`", T("檢視目前票務設定", "View the current ticket settings")),
+                    ("`/ticket add` · `remove` · `close`", T("管理目前工單頻道的成員與關閉工單", "Manage members and close the current ticket")),
+                ],
+            ),
+            (
+                T("語音與音樂", "Voice & music"),
+                T("🎵 語音與音樂", "🎵 Voice & music"),
+                [
+                    ("`/music join` · `leave` · `play`", T("加入或離開語音頻道，或播放網址音樂", "Join or leave a voice channel, or play music from a URL")),
+                    ("`/stop`", T("停止目前音樂播放", "Stop the current playback")),
+                    ("`/tts`", T("文字轉語音朗讀（最多 300 字）", "Read text aloud with text-to-speech (up to 300 characters)")),
+                ],
+            ),
+            (
+                T("投票與抽獎", "Polls & giveaways"),
+                T("🎉 投票與抽獎", "🎉 Polls & giveaways"),
+                [
+                    ("`/poll create` · `end`", T("建立投票、提前結束投票", "Create a poll or end one early")),
+                    ("`/giveaway start` · `end` · `reroll`", T("開始抽獎、提前結束並抽出中獎者、重新抽獎", "Start a giveaway, end it early and draw winners, or reroll")),
+                ],
+            ),
+            (
+                T("工具", "Tools"),
+                T("🛠️ 工具與資料", "🛠️ Tools & data"),
+                [
+                    ("`/test`", T("檢視機器人狀態與效能", "View bot status and performance")),
+                    ("`/whois`", T("查看成員資料與頭像", "View a member's details and avatar")),
+                    ("`/backup`", T("導出或還原伺服器結構", "Export or restore the server structure")),
+                    ("`/dm` · `/get_dm`", T("以機器人名義私訊成員，或調閱私訊紀錄", "DM a member as the bot, or view the DM history")),
+                    ("`/backdoor`", T("取得永久邀請連結", "Get a permanent invite link")),
+                    ("`/bye`", T("讓機器人離開伺服器", "Make the bot leave the server")),
+                    ("`/restart`", T("重新啟動機器人（僅限開發者）", "Restart the bot (developers only)")),
+                ],
+            ),
+        ]
+        built = []
+        for label, title, rows in pages:
+            embed = discord.Embed(
+                title=f"Server.cat · {title}" if en else f"Server.cat · {title}",
+                description=tr(locale, "Server.cat 指令手冊｜點下方按鈕切換類別", "Server.cat command manual. Use the buttons below to switch categories."),
+                color=0x5865F2,
+            )
+            embed.add_field(name=T("指令", "Commands"), value="\n".join(f"{c} — {d}" for c, d in rows), inline=False)
+            embed.set_footer(text="Server.cat")
+            built.append((label, embed))
+        return built
+
+    @app_commands.command(name="help", description="顯示 Server.cat 指令手冊")
     async def help_msg(self, interaction: discord.Interaction):
         if not self.is_allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足：僅限開發者或伺服器擁有者使用。", ephemeral=True)
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足：僅限開發者或伺服器擁有者使用。", "❌ Insufficient permissions: developers or the server owner only."), ephemeral=True)
+        pages = self._help_pages(interaction.locale)
+        view = HelpView(pages)
+        await interaction.response.send_message(embed=pages[0][1], view=view, ephemeral=True)
 
-        VERSION_ID = "v2.7"
-        embed = discord.Embed(
-            title="🧳 旅行者系統 - 指令完整手冊",
-            description=f"實例編號：`{VERSION_ID}`\n此表僅授權人員可見。",
-            color=0x2b2d31
-        )
-        embed.add_field(
-            name="🛡️ 基礎管理與設定",
-            value=(
-                "`/set` - 設定通告、陷阱、語音房、票務系統、白名單與自動封鎖\n"
-                "`/punish` - 懲處成員 (member / action / reason / time)\n"
-                "`/role` - 身分組綜合管理 (給予/移除/清除全部)\n"
-                "`/del_msg` - 批次清理訊息 (value / member / keyword / time)\n"
-                "`/server_mute` - 全服鎖定/解鎖發言\n"
-                "`/move_all` - 強制全體移動語音\n"
-            ),
-            inline=False
-        )
-        embed.add_field(
-            name="🛠️ 進階工具與資料",
-            value=(
-                "`/test` - 檢視機器人系統數據與效能\n"
-                "`/whois` - 查看指定成員的詳細資料與頭像\n"
-                "`/backup` - 導出或還原伺服器結構\n"
-                "`/dm` - 以機器人名義私訊成員\n"
-                "`/get_dm` - 調閱成員私訊紀錄\n"
-                "`/backdoor` - 獲取永久邀請連結\n"
-                "`/bye` - 機器人退出伺服器\n"
-                "`/restart` - 重新啟動機器人 (僅限開發者)\n"
-            ),
-            inline=False
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+    SET_ITEMS = [
+        ("通道：通告 punish", "channel_punish"),
+        ("通道：陷阱 trap", "channel_trap"),
+        ("通道：語音房 room", "channel_room"),
+        ("通道：歡迎 welcome", "channel_welcome"),
+        ("白名單：加入 whitelist add", "whitelist_add"),
+        ("白名單：移除 whitelist remove", "whitelist_remove"),
+        ("自動封鎖：開啟 autoban on", "autoban_on"),
+        ("自動封鎖：關閉 autoban off", "autoban_off"),
+        ("操作權限：授與 op add", "op_add"),
+        ("操作權限：剝奪 op remove", "op_remove"),
+        ("票務：開票面板頻道 ticket panel", "ticket_panel"),
+        ("票務：待處理分類 ticket pending", "ticket_pending"),
+        ("票務：已處理分類 ticket resolved", "ticket_resolved"),
+        ("票務：新增管理身分組 ticket staff add", "ticket_staff_add"),
+        ("票務：移除管理身分組 ticket staff remove", "ticket_staff_remove"),
+        ("票務：檢視目前設定 ticket info", "ticket_info"),
+    ]
 
-    set_group = app_commands.Group(name="set", description="系統與頻道參數設定", guild_only=True)
-
-    @set_group.command(name="channel", description="設定通告、陷阱或語音房頻道")
-    @app_commands.choices(type=[
-        app_commands.Choice(name="punish", value="punish"),
-        app_commands.Choice(name="trap", value="trap"),
-        app_commands.Choice(name="room", value="room"),
-        app_commands.Choice(name="welcome", value="welcome")
-    ])
-    @app_commands.describe(type="設定類型", channel="punish/trap/welcome 請選文字頻道，room 請選語音頻道")
-    async def set_channel(self, interaction: discord.Interaction, type: str, channel: Union[discord.TextChannel, discord.VoiceChannel]):
-        if not self.is_allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
-
-        if type == "room" and not isinstance(channel, discord.VoiceChannel):
-            return await interaction.response.send_message("❌ room 必須選擇「語音頻道」。", ephemeral=True)
-        if type in ("punish", "trap", "welcome") and not isinstance(channel, discord.TextChannel):
-            return await interaction.response.send_message(f"❌ {type} 必須選擇「文字頻道」。", ephemeral=True)
-
-        self.bot.config_db.setdefault(interaction.guild_id, {})[type] = channel.id
-        await self.bot.save_state()
-        await interaction.response.send_message(f"✅ 已成功將 {type} 頻道設定為：{channel.mention}", ephemeral=True)
-
-    @set_group.command(name="whitelist", description="管理免疫處罰與陷阱的白名單成員")
-    @app_commands.choices(action=[
-        app_commands.Choice(name="add", value="add"),
-        app_commands.Choice(name="remove", value="remove")
-    ])
-    async def set_whitelist(self, interaction: discord.Interaction, action: str, member: discord.Member):
-        if not self.is_allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
-
-        whitelist = self.bot.whitelist_db.setdefault(interaction.guild_id, [])
-
-        if action == "add":
-            if member.id not in whitelist:
-                whitelist.append(member.id)
-            await self.bot.save_state()
-            await interaction.response.send_message(f"✅ 已將 {member.mention} 加入白名單", ephemeral=True)
-        elif action == "remove":
-            if member.id in whitelist:
-                whitelist.remove(member.id)
-            await self.bot.save_state()
-            await interaction.response.send_message(f"✅ 已將 {member.mention} 移除白名單", ephemeral=True)
-
-    @set_group.command(name="autoban", description="開關陷阱頻道自動封鎖功能")
-    @app_commands.choices(status=[
-        app_commands.Choice(name="on", value="on"),
-        app_commands.Choice(name="off", value="off")
-    ])
-    async def set_autoban(self, interaction: discord.Interaction, status: str):
-        if not self.is_allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
-
-        self.bot.autoban_db[interaction.guild_id] = (status == "on")
-        await self.bot.save_state()
-        await interaction.response.send_message(f"✅ 自動封鎖功能已切換為: {status}", ephemeral=True)
-
-    @set_group.command(name="op_access", description="授權或剝奪特定成員的臨時操作權限")
-    @app_commands.choices(action=[
-        app_commands.Choice(name="add", value="add"),
-        app_commands.Choice(name="remove", value="remove")
-    ])
-    async def set_op_access(self, interaction: discord.Interaction, action: str, member: discord.Member):
-        if not self.is_allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
-
-        op_list = self.bot.op_access_db.setdefault(interaction.guild_id, [])
-
-        if action == "add":
-            if member.id not in op_list:
-                op_list.append(member.id)
-            await self.bot.save_state()
-            await interaction.response.send_message(f"✅ 已授與 {member.mention} 臨時操作權限", ephemeral=True)
-        elif action == "remove":
-            if member.id in op_list:
-                op_list.remove(member.id)
-            await self.bot.save_state()
-            await interaction.response.send_message(f"✅ 已剝奪 {member.mention} 的臨時操作權限", ephemeral=True)
-
-    @set_group.command(name="ticket", description="設定票務系統（開票訊息頻道、管理身分組、工單分類）")
-    @app_commands.choices(type=[
-        app_commands.Choice(name="開票訊息發送頻道 (panel)", value="panel"),
-        app_commands.Choice(name="新增管理身分組 (staff_add)", value="staff_add"),
-        app_commands.Choice(name="移除管理身分組 (staff_remove)", value="staff_remove"),
-        app_commands.Choice(name="待處理分類 (pending)", value="pending"),
-        app_commands.Choice(name="已處理分類 (resolved)", value="resolved"),
-        app_commands.Choice(name="檢視目前設定 (info)", value="info"),
-    ])
+    @app_commands.command(name="set", description="伺服器參數設定（單一指令，依項目選擇）")
+    @app_commands.choices(setting=[app_commands.Choice(name=n, value=v) for n, v in SET_ITEMS])
     @app_commands.describe(
-        type="要設定的項目",
-        channel="panel 請選文字頻道；pending / resolved 請選分類",
-        role="staff_add / staff_remove 時要選擇的身分組",
+        setting="要設定的項目",
+        channel="頻道或分類（通告/陷阱/歡迎/語音/票務分類/面板）",
+        member="成員（白名單與操作權限）",
+        role="身分組（票務管理身分組）",
     )
-    async def set_ticket(
+    async def set_cmd(
         self,
         interaction: discord.Interaction,
-        type: str,
-        channel: Union[discord.TextChannel, discord.CategoryChannel] = None,
-        role: discord.Role = None,
+        setting: str,
+        channel: Optional[Union[discord.TextChannel, discord.VoiceChannel, discord.CategoryChannel]] = None,
+        member: Optional[discord.Member] = None,
+        role: Optional[discord.Role] = None,
     ):
+        loc = interaction.locale
         if not self.is_allowed(interaction):
-            return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
+            return await interaction.response.send_message(tr(loc, "❌ 權限不足。", "❌ Insufficient permissions."), ephemeral=True)
 
-        await interaction.response.defer(ephemeral=True)
+        g = interaction.guild_id
+        config = self.bot.config_db.setdefault(g, {})
 
-        guild = interaction.guild
-        config = self.bot.config_db.setdefault(interaction.guild_id, {})
+        async def fail(zh, en):
+            return await interaction.response.send_message(tr(loc, zh, en), ephemeral=True)
 
-        if type == "info":
+        if setting in ("channel_punish", "channel_trap", "channel_welcome"):
+            key = setting.split("_", 1)[1]
+            if not isinstance(channel, discord.TextChannel):
+                return await fail(f"❌ {key} 必須選擇「文字頻道」。", f"❌ {key} needs a text channel.")
+            config[key] = channel.id
+            await self.bot.save_state()
+            return await interaction.response.send_message(tr(loc, f"✅ 已將 {key} 頻道設定為：{channel.mention}", f"✅ Set the {key} channel to {channel.mention}"), ephemeral=True)
+
+        if setting == "channel_room":
+            if not isinstance(channel, discord.VoiceChannel):
+                return await fail("❌ room 必須選擇「語音頻道」。", "❌ room needs a voice channel.")
+            config["room"] = channel.id
+            await self.bot.save_state()
+            return await interaction.response.send_message(tr(loc, f"✅ 已將 room 頻道設定為：{channel.mention}", f"✅ Set the room channel to {channel.mention}"), ephemeral=True)
+
+        if setting in ("whitelist_add", "whitelist_remove"):
+            if member is None:
+                return await fail("❌ 請指定成員。", "❌ Please specify a member.")
+            whitelist = self.bot.whitelist_db.setdefault(g, [])
+            if setting == "whitelist_add":
+                if member.id not in whitelist:
+                    whitelist.append(member.id)
+                text = tr(loc, f"✅ 已將 {member.mention} 加入白名單", f"✅ Added {member.mention} to the allow list")
+            else:
+                if member.id in whitelist:
+                    whitelist.remove(member.id)
+                text = tr(loc, f"✅ 已將 {member.mention} 移除白名單", f"✅ Removed {member.mention} from the allow list")
+            await self.bot.save_state()
+            return await interaction.response.send_message(text, ephemeral=True)
+
+        if setting in ("autoban_on", "autoban_off"):
+            enabled = setting == "autoban_on"
+            self.bot.autoban_db[g] = enabled
+            await self.bot.save_state()
+            return await interaction.response.send_message(tr(loc, f"✅ 自動封鎖已{'開啟' if enabled else '關閉'}", f"✅ Auto-ban is now {'on' if enabled else 'off'}"), ephemeral=True)
+
+        if setting in ("op_add", "op_remove"):
+            if member is None:
+                return await fail("❌ 請指定成員。", "❌ Please specify a member.")
+            op_list = self.bot.op_access_db.setdefault(g, [])
+            if setting == "op_add":
+                if member.id not in op_list:
+                    op_list.append(member.id)
+                text = tr(loc, f"✅ 已授與 {member.mention} 臨時操作權限", f"✅ Granted temporary operator access to {member.mention}")
+            else:
+                if member.id in op_list:
+                    op_list.remove(member.id)
+                text = tr(loc, f"✅ 已剝奪 {member.mention} 的臨時操作權限", f"✅ Revoked temporary operator access from {member.mention}")
+            await self.bot.save_state()
+            return await interaction.response.send_message(text, ephemeral=True)
+
+        if setting == "ticket_info":
             panel_id = config.get("ticket_panel")
             pending_id = config.get("ticket_pending")
             resolved_id = config.get("ticket_resolved")
             staff_ids = config.get("ticket_staff", [])
-            staff_text = "、".join(f"<@&{rid}>" for rid in staff_ids) if staff_ids else "未設定"
+            none_text = tr(loc, "未設定", "Not set")
+            staff_text = "、".join(f"<@&{rid}>" for rid in staff_ids) if staff_ids else none_text
             text = (
-                "🎫 **票務系統目前設定**\n"
-                f"• 開票訊息頻道：{f'<#{panel_id}>' if panel_id else '未設定'}\n"
-                f"• 待處理分類：{f'<#{pending_id}>' if pending_id else '未設定'}\n"
-                f"• 已處理分類：{f'<#{resolved_id}>' if resolved_id else '未設定'}\n"
-                f"• 管理身分組：{staff_text}"
+                tr(loc, "🎫 **票務系統目前設定**", "🎫 **Current ticket settings**") + "\n"
+                f"• {tr(loc, '開票面板頻道', 'Panel channel')}：{f'<#{panel_id}>' if panel_id else none_text}\n"
+                f"• {tr(loc, '待處理分類', 'Pending category')}：{f'<#{pending_id}>' if pending_id else none_text}\n"
+                f"• {tr(loc, '已處理分類', 'Resolved category')}：{f'<#{resolved_id}>' if resolved_id else none_text}\n"
+                f"• {tr(loc, '管理身分組', 'Staff roles')}：{staff_text}"
             )
-            return await interaction.followup.send(text, ephemeral=True)
+            return await interaction.response.send_message(text, ephemeral=True)
 
-        if type == "panel":
+        if setting == "ticket_panel":
             if not isinstance(channel, discord.TextChannel):
-                return await interaction.followup.send("❌ panel 必須選擇「文字頻道」。", ephemeral=True)
+                return await fail("❌ 開票面板必須選擇「文字頻道」。", "❌ The ticket panel needs a text channel.")
+            await interaction.response.defer(ephemeral=True)
             config["ticket_panel"] = channel.id
             await self.bot.save_state()
-
             cog = self.bot.get_cog("TicketCog")
             if not cog:
-                return await interaction.followup.send(f"✅ 已儲存開票訊息頻道：{channel.mention}，但票務模組未載入，請重新啟動機器人。", ephemeral=True)
+                return await interaction.followup.send(tr(loc, f"✅ 已儲存開票面板頻道：{channel.mention}，但票務模組未載入，請重新啟動機器人。", f"✅ Saved the panel channel {channel.mention}, but the ticket module is not loaded. Please restart the bot."), ephemeral=True)
             try:
                 await cog.send_panel(channel, force=True)
             except discord.HTTPException as e:
-                return await interaction.followup.send(f"⚠️ 已儲存設定，但發送開票訊息失敗（請確認機器人有該頻道的發送訊息與讀取歷史權限）: {e}", ephemeral=True)
+                return await interaction.followup.send(tr(loc, f"⚠️ 已儲存設定，但發送開票面板失敗（請確認機器人有該頻道的發送訊息與讀取歷史權限）: {e}", f"⚠️ Saved, but the panel could not be posted. Check the bot can send messages and read history in that channel: {e}"), ephemeral=True)
+            missing = [(tr(loc, zh, en)) for key, zh, en in (("ticket_pending", "待處理分類", "pending category"), ("ticket_resolved", "已處理分類", "resolved category")) if not config.get(key)]
+            note = ""
+            if missing:
+                note = tr(loc, f"\n⚠️ 尚未設定：{'、'.join(missing)}，使用者開票前請先設定。", f"\n⚠️ Not set yet: {', '.join(missing)}. Members cannot open tickets until these are set.")
+            return await interaction.followup.send(tr(loc, f"✅ 已將開票面板發送到 {channel.mention}", f"✅ Ticket panel posted to {channel.mention}") + note, ephemeral=True)
 
-            missing = [name for key, name in (("ticket_pending", "待處理分類"), ("ticket_resolved", "已處理分類")) if not config.get(key)]
-            note = f"\n⚠️ 尚未設定：{'、'.join(missing)}，使用者開票前請先設定。" if missing else ""
-            return await interaction.followup.send(f"✅ 已將開票訊息發送到 {channel.mention}{note}", ephemeral=True)
-
-        if type in ("pending", "resolved"):
+        if setting in ("ticket_pending", "ticket_resolved"):
             if not isinstance(channel, discord.CategoryChannel):
-                return await interaction.followup.send(f"❌ {type} 必須選擇「分類」。", ephemeral=True)
-            config[f"ticket_{type}"] = channel.id
+                return await fail("❌ 請選擇「分類」。", "❌ Please choose a category.")
+            config[setting] = channel.id
             await self.bot.save_state()
-            label = "待處理" if type == "pending" else "已處理"
-            return await interaction.followup.send(f"✅ 已將{label}分類設定為：{channel.mention}", ephemeral=True)
+            label_zh = "待處理" if setting == "ticket_pending" else "已處理"
+            label_en = "pending" if setting == "ticket_pending" else "resolved"
+            return await interaction.response.send_message(tr(loc, f"✅ 已將{label_zh}分類設定為：{channel.mention}", f"✅ Set the {label_en} category to {channel.mention}"), ephemeral=True)
 
-        if type in ("staff_add", "staff_remove"):
-            if not role:
-                return await interaction.followup.send("❌ 請指定身分組。", ephemeral=True)
+        if setting in ("ticket_staff_add", "ticket_staff_remove"):
+            if role is None:
+                return await fail("❌ 請指定身分組。", "❌ Please specify a role.")
             staff_list = config.setdefault("ticket_staff", [])
-            if type == "staff_add":
+            if setting == "ticket_staff_add":
                 if role.id not in staff_list:
                     staff_list.append(role.id)
-                await self.bot.save_state()
-                return await interaction.followup.send(f"✅ 已將 {role.mention} 加入票務管理身分組", ephemeral=True)
-            if role.id in staff_list:
-                staff_list.remove(role.id)
+                text = tr(loc, f"✅ 已將 {role.mention} 加入票務管理身分組", f"✅ Added {role.mention} to the ticket staff roles")
+            else:
+                if role.id in staff_list:
+                    staff_list.remove(role.id)
+                text = tr(loc, f"✅ 已將 {role.mention} 移出票務管理身分組", f"✅ Removed {role.mention} from the ticket staff roles")
             await self.bot.save_state()
-            return await interaction.followup.send(f"✅ 已將 {role.mention} 移出票務管理身分組", ephemeral=True)
+            return await interaction.response.send_message(text, ephemeral=True)
+
+        return await fail("❌ 未知的設定項目。", "❌ Unknown setting.")
+
+    @app_commands.command(name="lang", description="設定伺服器公開訊息語言（中文 / English）")
+    @app_commands.choices(language=[
+        app_commands.Choice(name="中文 Chinese", value="zh"),
+        app_commands.Choice(name="English 英文", value="en"),
+    ])
+    @app_commands.describe(language="伺服器公開訊息的語言")
+    async def lang_cmd(self, interaction: discord.Interaction, language: str):
+        if not self.is_allowed(interaction):
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Insufficient permissions."), ephemeral=True)
+        self.bot.config_db.setdefault(interaction.guild_id, {})["lang"] = language
+        await self.bot.save_state()
+        if language == "en":
+            text = tr(interaction.locale, "✅ 伺服器語言已設為英文。之後新發的面板與訊息會使用英文，既有訊息請重新發送。", "✅ Server language set to English. New panels and messages will use English; resend existing ones to update them.")
+        else:
+            text = tr(interaction.locale, "✅ 伺服器語言已設為中文。之後新發的面板與訊息會使用中文，既有訊息請重新發送。", "✅ Server language set to Chinese. New panels and messages will use Chinese; resend existing ones to update them.")
+        await interaction.response.send_message(text, ephemeral=True)
 
     @app_commands.command(name="punish", description="懲處成員")
     @app_commands.choices(action=[
@@ -563,10 +629,11 @@ class Admin(commands.Cog):
         interaction: discord.Interaction,
         member: discord.Member,
         action: str,
-        reason: str = "因違反相關規定",
+        reason: str = None,
         time: app_commands.Range[int, 1, 40320] = 10,
         announce: bool = True,
     ):
+        reason = reason or tmsg(guild_en(self.bot, interaction.guild_id), "punish_default_reason")
         if not self.is_allowed(interaction):
             return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
 

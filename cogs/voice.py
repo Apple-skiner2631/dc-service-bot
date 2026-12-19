@@ -4,6 +4,7 @@ import logging
 import discord
 from discord.ext import commands
 from discord.ui import View, Button, Modal, TextInput, Select, UserSelect
+from translator import guild_en, localize_embed, localize_view, msg as tmsg
 
 voice_owners = {}
 
@@ -296,20 +297,15 @@ class ChannelSettingsSelect(Select):
             except discord.HTTPException as e:
                 return await interaction.followup.send(f"❌ 建立專屬文字頻道失敗: {e}", ephemeral=True)
 
+            _en = guild_en(interaction.client, interaction.guild_id)
             welcome_embed = discord.Embed(
-                title=f"💬 {channel.name} - 專屬討論空間",
-                description=(
-                    f"歡迎來到專屬文字頻道 {text_channel.mention}！\n\n"
-                    "📌 **說明：**\n"
-                    "• 此頻道為此語音包廂的臨時文字討論區。\n"
-                    "• 語音包廂清空後，此文字頻道會一併自動刪除。\n"
-                    "• 點擊下方按鈕可由房主或管理員隨時手動刪除此文字頻道。"
-                ),
+                title=tmsg(_en, "voice_text_title", channel=channel.name),
+                description=tmsg(_en, "voice_text_desc", mention=text_channel.mention),
                 color=discord.Color.green()
             )
-            welcome_embed.set_footer(text=f"房主：{interaction.user.display_name}", icon_url=interaction.user.display_avatar.url)
+            welcome_embed.set_footer(text=tmsg(_en, "voice_text_footer", name=interaction.user.display_name), icon_url=interaction.user.display_avatar.url)
 
-            await text_channel.send(embed=welcome_embed, view=DeleteTextChannelView())
+            await text_channel.send(embed=welcome_embed, view=localize_view(_en, DeleteTextChannelView()))
             await interaction.followup.send(f"✅ 已為您建立專屬文字頻道：{text_channel.mention}", ephemeral=True)
 
         elif selected == "nsfw":
@@ -435,22 +431,17 @@ class VoiceMaster(commands.Cog):
                 pass
             return
 
+        _en = guild_en(self.bot, member.guild.id)
         embed = discord.Embed(
-            title="🔊 歡迎來到你的專屬語音頻道",
-            description=(
-                f"你好 {member.mention}！\n 使用下方選單調整頻道設定：\n"
-                "──────────────────────────\n"
-                "**頻道設定**\n\n"
-                "──────────────────────────\n"
-                "**頻道權限**"
-            ),
+            title=tmsg(_en, "voice_panel_title"),
+            description=tmsg(_en, "voice_panel_desc", mention=member.mention),
             color=discord.Color.from_rgb(47, 49, 54)
         )
         embed.set_thumbnail(url=member.display_avatar.url)
-        embed.set_footer(text="提示：所有人離開頻道後，系統將自動清理此空間。")
+        embed.set_footer(text=tmsg(_en, "voice_panel_footer"))
 
         try:
-            await new_channel.send(embed=embed, view=ControlPanelView())
+            await new_channel.send(embed=embed, view=localize_view(_en, ControlPanelView()))
         except discord.HTTPException as e:
             logging.warning(f"發送語音房控制面板失敗: {e}")
 

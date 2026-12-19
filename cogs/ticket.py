@@ -6,12 +6,14 @@ from datetime import datetime, timedelta, timezone
 import discord
 from discord import app_commands, ui
 from discord.ext import commands
+from translator import guild_en, localize_embed, localize_view, msg as tmsg
 
 
 TAIPEI_TZ = timezone(timedelta(hours=8))
 TICKET_PREFIXES = ("ticket-", "report-", "ask-", "suggest-")
 OWNER_TOPIC_PREFIX = "ticket_owner:"
 PANEL_TITLE = "📨 票務系統 | Ticket System"
+PANEL_TITLES = {"📨 票務系統 | Ticket System", "📨 Ticket System"}
 NOT_CONFIGURED_TEXT = "❌ 票務系統尚未完成設定，請聯絡管理人員（需要設定待處理分類與已處理分類）。"
 
 
@@ -130,17 +132,18 @@ class BaseTicketModal(ui.Modal):
 
         current_time = datetime.now(TAIPEI_TZ).strftime("%Y-%m-%d %H:%M:%S")
 
-        embed = discord.Embed(title=" ✅ 工單已建立\n 請耐心等待管理人員受理!", color=discord.Color.blue())
+        _en = guild_en(interaction.client, ticket_channel.guild.id)
+        embed = discord.Embed(title=tmsg(_en, "ticket_ack_title"), color=discord.Color.blue())
         embed.description = (
-            f"**時間:** {current_time}\n"
-            f"**使用者:** {interaction.user.mention}\n"
-            f"**工單類型:** {self.ticket_type}\n"
+            f"{tmsg(_en, 'ticket_ack_time')} {current_time}\n"
+            f"{tmsg(_en, 'ticket_ack_user')} {interaction.user.mention}\n"
+            f"{tmsg(_en, 'ticket_ack_type')} {self.ticket_type}\n"
             f"**{self.field1.label}:** {self.field1.value}\n"
             f"**{self.field2.label}:** {self.field2.value}\n"
-            f"**{self.field3.label}:** {self.field3.value if self.field3.value else '無'}"
+            f"**{self.field3.label}:** {self.field3.value if self.field3.value else tmsg(_en, 'ticket_ack_none')}"
         )
-
-        msg = await ticket_channel.send(embed=embed, view=TicketControlView())
+        embed = localize_embed(_en, embed)
+        msg = await ticket_channel.send(embed=embed, view=localize_view(_en, TicketControlView()))
         try:
             await msg.pin(reason="工單起始訊息")
         except discord.HTTPException:
@@ -298,7 +301,7 @@ class TicketCog(commands.Cog):
     async def find_panel_messages(self, channel: discord.TextChannel) -> list:
         found = []
         async for message in channel.history(limit=50):
-            if message.author.id == self.bot.user.id and any(e.title == PANEL_TITLE for e in message.embeds):
+            if message.author.id == self.bot.user.id and any(e.title in PANEL_TITLES for e in message.embeds):
                 found.append(message)
         return found
 
@@ -313,20 +316,13 @@ class TicketCog(commands.Cog):
             except discord.HTTPException as e:
                 logging.warning(f"刪除舊工單面板失敗: {e}")
 
+        _en = guild_en(self.bot, channel.guild.id)
         embed = discord.Embed(
-            title=PANEL_TITLE,
-            description="""歡迎使用支援服務，請點擊下方選單選擇您要開啟的服務類別。
-
-**⚠️ 開票須知：**
-1. 開啟工單前，請務必先詳閱伺服器規範。
-2. 進入頻道後請詳細說明事由，**請勿惡意標記 (@) 管理團隊**。
-3. 每位玩家在每個類別最多只能開啟 1 張工單 (最多 3 張)。
-4. 請勿無故濫用票務系統，非必要請勿隨意開票。
-
-*管理團隊將會盡快為您處理，感謝您的配合！*""",
+            title=tmsg(_en, "ticket_panel_title"),
+            description=tmsg(_en, "ticket_panel_desc"),
             color=discord.Color.green()
         )
-        return await channel.send(embed=embed, view=TicketLaunchView())
+        return await channel.send(embed=embed, view=localize_view(_en, TicketLaunchView()))
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -364,19 +360,20 @@ class TicketCog(commands.Cog):
             ticket_channel = await create_ticket_channel(self.bot, ctx.guild, ctx.author, channel_name, pending)
         except discord.HTTPException as e:
             logging.warning(f"建立工單頻道失敗: {e}")
-            return await ctx.send("❌ 建立工單失敗，請聯絡管理人員。", delete_after=10)
+            return await ctx.send(tmsg(guild_en(ctx.bot, ctx.guild.id), "ticket_create_failed"), delete_after=10)
 
+        _en = guild_en(ctx.bot, ctx.guild.id)
         embed = discord.Embed(
-            title="**工單已建立!**",
-            description=f"📄 歡迎使用工單系統。\n管理團隊將迅速為您服務! \n> **👥使用者:** {ctx.author.mention}",
+            title=tmsg(_en, "ticket_open_title"),
+            description=tmsg(_en, "ticket_open_desc", mention=ctx.author.mention),
             color=discord.Color.blue()
         )
-        msg = await ticket_channel.send(embed=embed, view=TicketControlView())
+        msg = await ticket_channel.send(embed=embed, view=localize_view(_en, TicketControlView()))
         try:
             await msg.pin(reason="工單起始訊息")
         except discord.HTTPException:
             pass
-        await ctx.send(f"**已為您開啟工單頻道：{ticket_channel.mention}**")
+        await ctx.send(tmsg(_en, "ticket_open_link", channel=ticket_channel.mention))
 
     # 舊 !user / !close 已移除，改用 /ticket add|remove|close
 
