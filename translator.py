@@ -134,8 +134,12 @@ except (OSError, ValueError):
 _BOT_KEYS = sorted((k for k in _BOT_SUB_SOURCE if _CJK.search(k)), key=len, reverse=True)
 
 
+def _want_en(x):
+    return x if isinstance(x, bool) else is_en_locale(x)
+
+
 def bot_text(locale, text):
-    if not isinstance(text, str) or not _CJK.search(text) or not is_en_locale(locale):
+    if not isinstance(text, str) or not _CJK.search(text) or not _want_en(locale):
         return text
     if text in BOT_EN:
         return BOT_EN[text]
@@ -280,3 +284,88 @@ def install_bilingual_responses():
         return _FollowupProxy(followup_desc.__get__(self, type(self)), self.locale)
 
     interaction_cls.followup = property(followup)
+
+
+MSG = {
+    "trap_announce": ("# 🚨通告\n> ## 用戶：{mention} ({name})\n> ## {result}",
+                      "# 🚨 Notice\n> ## User: {mention} ({name})\n> ## {result}"),
+    "trap_banned": ("因發布不實詐騙訊息將被永久封禁",
+                    "will be permanently banned for posting a fraudulent scam message"),
+    "trap_failed": ("封鎖失敗，請檢查機器人權限與身分組順序",
+                    "Ban failed. Check the bot's permissions and role order."),
+    "trap_reason": ("⚔️ 觸發機器人陷阱：自動判定為惡意詐騙 Bot (如有誤判,請透過好友尋求管理人員協助!",
+                    "⚔️ Triggered the bot trap: automatically flagged as a malicious scam bot (if this is a mistake, please contact staff through a friend!)"),
+    "punish_default_reason": ("因違反相關規定", "Violation of server rules"),
+    "ticket_panel_title": ("📨 票務系統 | Ticket System", "📨 Ticket System"),
+    "ticket_panel_desc": ("歡迎使用支援服務，請點擊下方選單選擇您要開啟的服務類別。\n\n**⚠️ 開票須知：**\n1. 開啟工單前，請務必先詳閱伺服器規範。\n2. 進入頻道後請詳細說明事由，**請勿惡意標記 (@) 管理團隊**。\n3. 每位玩家在每個類別最多只能開啟 1 張工單 (最多 3 張)。\n4. 請勿無故濫用票務系統，非必要請勿隨意開票。\n\n*管理團隊將會盡快為您處理，感謝您的配合！*",
+                          "Welcome to the support service. Choose the category you want from the menu below.\n\n**⚠️ Ticket notice:**\n1. Read the server rules carefully before opening a ticket.\n2. Once in the channel, describe your issue in detail. **Do not maliciously mention (@) the staff team.**\n3. Each member may open at most 1 ticket per category (3 in total).\n4. Do not abuse the ticket system. Open a ticket only when needed.\n\n*The staff team will respond as soon as possible. Thank you for your cooperation!*"),
+    "ticket_ack_title": (" ✅ 工單已建立\n 請耐心等待管理人員受理!", " ✅ Ticket created\n Please wait for staff to respond!"),
+    "ticket_ack_time": ("**時間:**", "**Time:**"),
+    "ticket_ack_user": ("**使用者:**", "**User:**"),
+    "ticket_ack_type": ("**工單類型:**", "**Ticket type:**"),
+    "ticket_ack_none": ("無", "None"),
+    "ticket_open_title": ("**工單已建立!**", "**Ticket created!**"),
+    "ticket_open_desc": ("📄 歡迎使用工單系統。\n管理團隊將迅速為您服務! \n> **👥使用者:** {mention}",
+                         "📄 Welcome to the ticket system.\nThe staff team will assist you shortly!\n> **👥 User:** {mention}"),
+    "ticket_open_link": ("**已為您開啟工單頻道：{channel}**", "**Your ticket channel has been opened: {channel}**"),
+    "voice_text_title": ("💬 {channel} - 專屬討論空間", "💬 {channel} - Private discussion"),
+    "voice_text_desc": ("歡迎來到專屬文字頻道 {mention}！\n\n📌 **說明：**\n• 此頻道為此語音包廂的臨時文字討論區。\n• 語音包廂清空後，此文字頻道會一併自動刪除。\n• 點擊下方按鈕可由房主或管理員隨時手動刪除此文字頻道。",
+                        "Welcome to the private text channel {mention}!\n\n📌 **Notes:**\n• This channel is the temporary text discussion area for this voice room.\n• When the voice room is empty, this text channel is deleted automatically.\n• Use the button below to have the owner or staff delete this channel at any time."),
+    "voice_text_footer": ("房主：{name}", "Owner: {name}"),
+    "voice_panel_title": ("🔊 歡迎來到你的專屬語音頻道", "🔊 Welcome to your private voice channel"),
+    "voice_panel_desc": ("你好 {mention}！\n 使用下方選單調整頻道設定：\n──────────────────────────\n**頻道設定**\n\n──────────────────────────\n**頻道權限**",
+                         "Hi {mention}!\n Use the menu below to adjust the channel settings:\n──────────────────────────\n**Channel settings**\n\n──────────────────────────\n**Channel permissions**"),
+    "voice_panel_footer": ("提示：所有人離開頻道後，系統將自動清理此空間。", "Tip: once everyone has left, this space is cleaned up automatically."),
+    "selfrole_default_desc": ("點選下方來領取身分組", "Click the buttons below to get a role"),
+    "ticket_create_failed": ("❌ 建立工單失敗，請聯絡管理人員。", "❌ Failed to create the ticket. Please contact staff."),
+}
+
+
+def guild_en(bot, guild_id) -> bool:
+    cfg = (getattr(bot, "config_db", None) or {}).get(guild_id) or {}
+    return cfg.get("lang") == "en"
+
+
+def msg(en: bool, key: str, **kw) -> str:
+    zh, english = MSG[key]
+    text = english if en else zh
+    return text.format(**kw) if kw else text
+
+
+def localize_embed(en: bool, embed):
+    return _localize_embed(en, embed)
+
+
+def localize_view(en: bool, view):
+    _localize_view(en, view)
+    return view
+
+
+EN.update({
+    "顯示 Server.cat 指令手冊": "Show the Server.cat command manual",
+    "伺服器參數設定（單一指令，依項目選擇）": "Server settings in one command: choose an item",
+    "設定伺服器公開訊息語言（中文 / English）": "Set the language for public server messages",
+    "通道：通告 punish": "Channel: announcements (punish)",
+    "通道：陷阱 trap": "Channel: trap",
+    "通道：語音房 room": "Channel: voice room",
+    "通道：歡迎 welcome": "Channel: welcome",
+    "白名單：加入 whitelist add": "Allow list: add",
+    "白名單：移除 whitelist remove": "Allow list: remove",
+    "自動封鎖：開啟 autoban on": "Auto-ban: on",
+    "自動封鎖：關閉 autoban off": "Auto-ban: off",
+    "操作權限：授與 op add": "Operator access: grant",
+    "操作權限：剝奪 op remove": "Operator access: revoke",
+    "票務：開票面板頻道 ticket panel": "Tickets: panel channel",
+    "票務：待處理分類 ticket pending": "Tickets: pending category",
+    "票務：已處理分類 ticket resolved": "Tickets: resolved category",
+    "票務：新增管理身分組 ticket staff add": "Tickets: add staff role",
+    "票務：移除管理身分組 ticket staff remove": "Tickets: remove staff role",
+    "票務：檢視目前設定 ticket info": "Tickets: view current settings",
+    "中文 Chinese": "Chinese 中文",
+    "English 英文": "English 英文",
+    "要設定的項目": "Item to configure",
+    "頻道或分類（通告/陷阱/歡迎/語音/票務分類/面板）": "Channel or category (announcements, trap, welcome, voice room, ticket panel or category)",
+    "成員（白名單與操作權限）": "Member (allow list and operator access)",
+    "身分組（票務管理身分組）": "Role (ticket staff roles)",
+    "伺服器公開訊息的語言": "Language for public server messages",
+})
