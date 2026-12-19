@@ -260,6 +260,7 @@ def register_dashboard(app, bot):
         ]
         return jsonify(
             name=guild.name,
+            lang=config.get("lang", "zh"),
             members=guild.member_count,
             latency=round(latency * 1000) if latency == latency and latency != float("inf") else None,
             uptime=int(time.time() - STARTED_AT),
@@ -268,6 +269,75 @@ def register_dashboard(app, bot):
             playing=playing.title if playing else None,
             features=features,
         )
+
+    @app.post("/api/guilds/<guild_id>/lang")
+    @guarded
+    def set_guild_lang(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        target = data.get("lang")
+        if target not in ("zh", "en"):
+            return jsonify(error="未知的語言"), 400
+        config = bot.config_db.setdefault(guild.id, {})
+        previous = config.get("lang", "zh")
+        changed = previous != target
+        store = bot.roles_db.get(guild.id, {})
+        panels = [p for p in (store.get("panels") or []) if p.get("message_id") and p.get("channel")]
+        plan = {
+            "from": previous,
+            "to": target,
+            "changed": changed,
+            "ticket_panel": bool(changed and config.get("ticket_panel")),
+            "selfrole_panels": len(panels) if changed else 0,
+        }
+        if not data.get("apply") or not changed:
+            return jsonify(plan=plan, applied=False)
+
+        config["lang"] = target
+        cog = bot.get_cog("TicketCog")
+        panel_channel = guild.get_channel(config["ticket_panel"]) if plan["ticket_panel"] else None
+        ticket_result = None
+        if isinstance(panel_channel, discord.TextChannel) and cog:
+            try:
+                run_on_bot(cog.send_panel(panel_channel, force=True), timeout=60)
+                ticket_result = True
+            except Exception:
+                ticket_result = False
+
+        updated = 0
+        failed = 0
+        for panel in panels:
+            try:
+                run_on_bot(publish_selfrole(bot, guild, panel, force_new=False), timeout=60)
+                updated += 1
+            except Exception:
+                failed += 1
+        run_on_bot(bot.save_state())
+        audit(guild, "變更伺服器語言")
+        return jsonify(
+            plan=plan,
+            applied=True,
+            ticket_panel=ticket_result,
+            selfrole_updated=updated,
+            selfrole_failed=failed,
+        )
+
+    @app.get("/api/guilds/<guild_id>/stats")
+    @guarded
+    def guild_stats(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        cog = bot.get_cog("StatsCog")
+        if not cog:
+            return jsonify(error="統計模組未載入"), 503
+        try:
+            days = int(request.args.get("days", 7))
+        except ValueError:
+            days = 7
+        return jsonify(cog.query(guild.id, days))
 
     @app.get("/api/guilds/<guild_id>/channels")
     @guarded

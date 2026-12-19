@@ -245,6 +245,7 @@ EXTENSIONS = [
     "cogs.welcome",
     "cogs.engage",
     "cogs.schedule",
+    "cogs.stats",
 ]
 
 ALLOWED_IDS = [1008278721007992863, 1359813653544566815]
@@ -276,6 +277,7 @@ class ServiceBot(commands.Bot):
         self.allowed_ids = ALLOWED_IDS
         self.guild_cleanup_done = False
         self.state_message = None
+        self.store_channel_id = STORE_CHANNEL_ID
         self.state_lock = asyncio.Lock()
         self.save_pending = False
         for key in STATE_KEYS:
