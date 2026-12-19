@@ -2357,13 +2357,13 @@ const SUPPORT_URL = "https://discord.gg/6FZnMREM4D";
 function localizeRendered() {
   if (LANG !== "en") return;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-    acceptNode: n => (n.parentElement && n.parentElement.closest("script,style,textarea,select,option,input,.prev,[data-raw]")) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    acceptNode: n => (n.parentElement && n.parentElement.closest("script,style,textarea,input,.prev,[data-raw]")) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const node of nodes) {
     const v = node.nodeValue;
-    if (v && CJK_RE.test(v)) { const nv = enText(v); if (nv !== v) node.nodeValue = nv; }
+    if (v && CJK_RE.test(v)) { const nv = node.parentElement && node.parentElement.tagName === "OPTION" ? exactText(v) : enText(v); if (nv !== v) node.nodeValue = nv; }
   }
   for (const el of document.body.querySelectorAll("*")) {
     for (const attr of ["placeholder", "title", "aria-label", "alt"]) {

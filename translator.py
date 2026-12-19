@@ -150,14 +150,19 @@ def bot_text(locale, text):
     return out
 
 
+_ORIGINALS = {}
+
+
 def _item_text(item, attr, locale):
-    base_name = "_zh_" + attr
-    base = getattr(item, base_name, None)
-    if base is None:
+    key = (id(item), attr)
+    entry = _ORIGINALS.get(key)
+    if entry is None:
         base = getattr(item, attr, None)
         if base is None:
             return
-        setattr(item, base_name, base)
+        _ORIGINALS[key] = (item, base)
+    else:
+        base = entry[1]
     setattr(item, attr, bot_text(locale, base))
 
 
@@ -317,6 +322,7 @@ MSG = {
                          "Hi {mention}!\n Use the menu below to adjust the channel settings:\n──────────────────────────\n**Channel settings**\n\n──────────────────────────\n**Channel permissions**"),
     "voice_panel_footer": ("提示：所有人離開頻道後，系統將自動清理此空間。", "Tip: once everyone has left, this space is cleaned up automatically."),
     "selfrole_default_desc": ("點選下方來領取身分組", "Click the buttons below to get a role"),
+    "selfrole_default_form": ("點選下方的按鈕來領取身分組", "Click the buttons below to get a role"),
     "ticket_create_failed": ("❌ 建立工單失敗，請聯絡管理人員。", "❌ Failed to create the ticket. Please contact staff."),
 }
 

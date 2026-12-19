@@ -19,7 +19,8 @@ from flask import jsonify, redirect, request, send_from_directory, session
 from cogs.admin import apply_snapshot, build_snapshot, validate_snapshot
 from cogs.engage import poll_counts
 from cogs.ticket import get_opener_id, is_ticket_channel
-from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, publish_selfrole
+from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, get_welcome, publish_selfrole
+from translator import guild_en, msg as tmsg
 
 STARTED_AT = time.time()
 CLIENT_SECRET = os.environ.get("DISCORD_CLIENT_SECRET", "")
@@ -494,8 +495,7 @@ def register_dashboard(app, bot):
         guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
         if not guild:
             return jsonify(error="找不到伺服器"), 404
-        welcome = dict(DEFAULT_WELCOME)
-        welcome.update(bot.welcome_db.get(guild.id, {}))
+        welcome = get_welcome(bot, guild.id)
         for key in ("member_role", "bot_role"):
             welcome[key] = str(welcome[key]) if welcome.get(key) else None
         channel = bot.config_db.get(guild.id, {}).get("welcome")
@@ -504,7 +504,7 @@ def register_dashboard(app, bot):
             "channel": str(saved["channel"]) if saved.get("channel") else None,
             "type": saved.get("type", "button"),
             "title": saved.get("title", "身分組領取"),
-            "content": saved.get("content", "點選下方的按鈕來領取身分組"),
+            "content": saved.get("content", tmsg(guild_en(bot, guild.id), "selfrole_default_form")),
             "roles": [str(r["id"]) for r in saved.get("roles", [])],
         }
         return jsonify(
@@ -746,7 +746,7 @@ def register_dashboard(app, bot):
             return jsonify(error="不能處罰這個成員"), 400
         if member.top_role >= guild.me.top_role:
             return jsonify(error="機器人的身分組位置不夠高，無法處罰此成員"), 400
-        reason = (str(data.get("reason", "")).strip() or "因違反相關規定")[:200]
+        reason = (str(data.get("reason", "")).strip() or tmsg(guild_en(bot, guild.id), "punish_default_reason"))[:200]
         try:
             minutes = max(1, min(int(data.get("minutes", 10)), 40320))
         except (TypeError, ValueError):

@@ -2275,5 +2275,6 @@
   "每日指令次數": "Daily command count",
   "最常用的指令": "Most used commands",
   "每小時平均在包廂中的人數（星期 × 小時）": "Average people in rooms per hour (weekday × hour)",
-  "成員人數、語音包廂使用時段與指令使用頻率。每 10 分鐘取樣一次，保留 90 天。": "Member count, voice room usage by hour and command usage. Sampled every 10 minutes and kept for 90 days."
+  "成員人數、語音包廂使用時段與指令使用頻率。每 10 分鐘取樣一次，保留 90 天。": "Member count, voice room usage by hour and command usage. Sampled every 10 minutes and kept for 90 days.",
+  "單次時間": "One-time"
 }
