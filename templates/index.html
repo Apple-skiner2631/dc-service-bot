@@ -458,6 +458,7 @@ body.has-unsaved{padding-bottom:64px}
 .nav-ico,.ico,.dhero .ico.big{display:flex!important;align-items:center;justify-content:center}
 .nav-ico svg,.ico svg,.ico span,.nav-ico span{display:block;margin:auto}
 .brand{align-items:center}.logo{display:block}
+.chart{width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
@@ -667,8 +668,8 @@ async function serversPage() {
 }
 
 const PAGES_I18N = {
-  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
-  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
+  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
+  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
 };
 let PAGES = PAGES_I18N[LANG] || PAGES_I18N.zh;
 
@@ -694,7 +695,7 @@ async function guildPage(id, page) {
   const content = mk("div", { className: "content fade busy" });
   shell.querySelector(".content").replaceWith(content);
   try {
-    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule }[page](id, content);
+    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats }[page](id, content);
   } finally {
     content.classList.remove("busy");
   }
@@ -717,6 +718,117 @@ function acc(title, desc, body, opts = {}) {
   return el;
 }
 
+function langCard(id, current, reload) {
+  const en = LANG === "en";
+  const choose = async target => {
+    if (target === current) return;
+    let r;
+    try { r = await api(`/api/guilds/${id}/lang`, { lang: target, apply: false }); } catch (e) { return toast(e.message); }
+    const p = r.plan;
+    const lines = [];
+    if (p.ticket_panel) lines.push(en ? "• The ticket panel will be re-posted in the new language" : "• 開票面板會重新發送為新語言");
+    if (p.selfrole_panels) lines.push(en ? `• ${p.selfrole_panels} self-role message(s) will be re-edited` : `• ${p.selfrole_panels} 則身分組領取訊息會重新編輯`);
+    lines.push(en ? "• New messages use the new language. Welcome defaults that have not been customized also change. Polls and giveaways are not changed." : "• 之後新發的訊息使用新語言；未自訂的歡迎預設也會跟著改變。進行中與已結束的投票、抽獎不會被改寫。");
+    const title = en ? `Change the server language to ${target === "en" ? "English" : "Chinese"}?` : `將伺服器語言改為${target === "en" ? "英文" : "中文"}？`;
+    if (!confirm(title + "\n\n" + lines.join("\n"))) return;
+    try {
+      const res = await api(`/api/guilds/${id}/lang`, { lang: target, apply: true });
+      const parts = [];
+      if (res.ticket_panel === true) parts.push(en ? "ticket panel updated" : "開票面板已更新");
+      if (res.ticket_panel === false) parts.push(en ? "ticket panel failed" : "開票面板更新失敗");
+      if (res.selfrole_updated) parts.push(en ? `${res.selfrole_updated} self-role message(s) updated` : `${res.selfrole_updated} 則身分組訊息已更新`);
+      if (res.selfrole_failed) parts.push(en ? `${res.selfrole_failed} failed` : `${res.selfrole_failed} 則失敗`);
+      toast((en ? "Language saved" : "語言已儲存") + (parts.length ? "：" + parts.join("，") : ""));
+      reload();
+    } catch (e) { toast(e.message); }
+  };
+  const mkBtn = (code, label) => mk("button", { className: "btn" + (current === code ? "" : " gray"), textContent: label, onclick: () => choose(code) });
+  return mk("div", { className: "blk" },
+    mk("div", { className: "hd" }, mk("div", {},
+      mk("h3", { textContent: en ? "Server language" : "伺服器語言" }),
+      mk("div", { className: "d", textContent: en ? "Language of public messages: panels, welcome messages, trap notices and ticket channel messages. Changes need confirmation." : "公開訊息的語言：面板、歡迎訊息、陷阱通告與工單頻道訊息。切換後需要確認。" }))),
+    mk("div", { className: "form" }, mkBtn("zh", "中文"), mkBtn("en", "English")));
+}
+function svgEl(tag, attrs) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+function svgText(text, x, y, anchor) {
+  const t = svgEl("text", { x, y, fill: "#8b93a7", "font-size": 11, "text-anchor": anchor || "start" });
+  t.textContent = text;
+  return t;
+}
+function statCard(title, ...kids) {
+  return mk("div", { className: "blk wide" }, mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: L(title) }))), ...kids);
+}
+const WEEKDAYS = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"];
+const hourLabel = k => `${k.slice(4, 6)}/${k.slice(6, 8)} ${k.slice(8, 10)}:00`;
+const dayLabel = k => `${k.slice(4, 6)}/${k.slice(6, 8)}`;
+function emptyNote() { return mk("div", { className: "mute small", textContent: L("尚無資料") }); }
+function lineChart(points) {
+  if (!points.length) return emptyNote();
+  const W = 640, H = 200, P = 28;
+  const vals = points.map(p => p.m);
+  const max = Math.max(...vals), min = Math.min(...vals), span = Math.max(max - min, 1);
+  const x = i => points.length === 1 ? W / 2 : P + i * (W - 2 * P) / (points.length - 1);
+  const y = v => H - P - (v - min) * (H - 2 * P) / span;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
+  svg.append(svgEl("line", { x1: P, y1: H - P, x2: W - P, y2: H - P, stroke: "#2b2f3a" }));
+  svg.append(svgEl("polyline", { points: points.map((p, i) => `${x(i)},${y(p.m)}`).join(" "), fill: "none", stroke: "#5865f2", "stroke-width": 2.5 }));
+  svg.append(svgText(String(max), 4, P + 4), svgText(String(min), 4, H - P), svgText(hourLabel(points[0].t), P, H - 6), svgText(hourLabel(points[points.length - 1].t), W - P, H - 6, "end"));
+  return mk("div", {}, svg);
+}
+function heatmap(grid) {
+  const max = Math.max(1, ...grid.flat());
+  const cells = [mk("div", {})];
+  for (let h = 0; h < 24; h++) cells.push(mk("div", { className: "mute small", textContent: h % 3 === 0 ? String(h) : "" }));
+  grid.forEach((row, d) => {
+    cells.push(mk("div", { className: "mute small", textContent: L(WEEKDAYS[d]) }));
+    row.forEach((v, h) => cells.push(mk("div", { title: `${h}:00 · ${v}`, style: `height:18px;border-radius:3px;background:rgba(88,101,242,${v ? (0.15 + 0.85 * v / max).toFixed(2) : "0.05"})` })));
+  });
+  return mk("div", { style: "display:grid;grid-template-columns:48px repeat(24,minmax(10px,1fr));gap:3px;align-items:center;overflow-x:auto" }, ...cells);
+}
+function dailyBars(daily) {
+  if (!daily.length) return emptyNote();
+  const W = 640, H = 180, P = 24;
+  const max = Math.max(1, ...daily.map(r => r.n));
+  const bw = (W - 2 * P) / daily.length;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
+  daily.forEach((r, i) => {
+    const h = r.n / max * (H - 2 * P);
+    svg.append(svgEl("rect", { x: P + i * bw + bw * 0.15, y: H - P - h, width: bw * 0.7, height: Math.max(h, 1), rx: 3, fill: "#5865f2" }));
+  });
+  svg.append(svgText(dayLabel(daily[0].d), P, H - 6), svgText(dayLabel(daily[daily.length - 1].d), W - P, H - 6, "end"));
+  return mk("div", {}, svg);
+}
+function topList(rows) {
+  if (!rows.length) return emptyNote();
+  const max = Math.max(1, ...rows.map(r => r.count));
+  return mk("div", { className: "tlist" }, ...rows.map(r => mk("div", { className: "pbar" },
+    mk("div", { className: "pfill", style: `width:${(r.count / max * 100).toFixed(1)}%` }),
+    mk("span", { textContent: `/${r.name}` }), mk("b", { textContent: String(r.count) }))));
+}
+async function stats(id, box) {
+  let days = 7;
+  const body = mk("div");
+  box.replaceChildren(phead("統計", "成員人數、語音包廂使用時段與指令使用頻率。每 10 分鐘取樣一次，保留 90 天。"), body);
+  const load = async () => {
+    let d;
+    try { d = await api(`/api/guilds/${id}/stats?days=${days}`); } catch (e) { return toast(e.message); }
+    const ranges = mk("div", { className: "form" }, ...[7, 30, 90].map(n => mk("button", {
+      className: "btn" + (n === days ? "" : " gray"), textContent: L(`近 ${n} 天`), onclick: () => { days = n; load(); },
+    })));
+    body.replaceChildren(
+      ranges,
+      statCard("成員人數趨勢", lineChart(d.members)),
+      statCard("語音包廂使用時段", mk("div", { className: "mute small", textContent: L("每小時平均在包廂中的人數（星期 × 小時）") }), heatmap(d.voice)),
+      statCard("指令使用頻率", mk("div", { className: "mute small", textContent: L("每日指令次數") }), dailyBars(d.daily), mk("div", { className: "mute small", textContent: L("最常用的指令") }), topList(d.commands)),
+    );
+  };
+  await load();
+  timer = setInterval(load, 60000);
+}
 async function overview(id, box) {
   const body = mk("div");
   box.replaceChildren(phead("總覽", "機器人的運作狀態與各功能目前是否啟用。"), body);
@@ -726,6 +838,7 @@ async function overview(id, box) {
     const stats = [["延遲", d.latency === null ? "-" : d.latency + " ms"], ["運行時間", fmtUp(d.uptime)], ["記憶體", d.memory + " MB"], ["成員數", d.members.toLocaleString()]];
     body.replaceChildren(
       mk("div", { className: "statgrid" }, ...stats.map(([t, v]) => mk("div", { className: "card" }, mk("div", { className: "mute small", textContent: t }), mk("div", { className: "v", textContent: v })))),
+      langCard(id, d.lang, load),
       mk("h2", { textContent: L("功能狀態") }),
       mk("div", { className: "fgrid" }, ...d.features.map(f => mk("div", { className: "card fc" },
         mk("div", {}, mk("div", { className: "bold", textContent: f.label }), mk("div", { className: "mute small", textContent: f.detail })),
@@ -1729,7 +1842,7 @@ const UI_EN = {
   "新成員加入時發出的訊息，右邊是即時預覽。": "Message sent when a member joins. Live preview on the right.",
   "新成員與機器人加入時，自動給予的身分組。": "Roles granted when members or bots join.",
   "新成員身分組": "Member role",
-  "旅行者": "Traveler",
+  "Server.cat": "Traveler",
   "日誌與系統": "Logs & system",
   "是否發通告": "Announce",
   "暫停／繼續": "Pause / Resume",
@@ -1910,7 +2023,7 @@ const DOCS = [
       ["邀請機器人", "在首頁或導覽列按「邀請機器人」，選擇伺服器並授權。你必須擁有該伺服器的「管理伺服器」權限。機器人只要求必要的權限，不需要管理員。",
         ["roles"], ["warn", "機器人的身分組位置要放在你想讓它管理的身分組上方，否則自動給身分組與領取身分組會失敗。"]],
       ["登入後台", "按「用 Discord 登入」。登入只會讀取你的帳號名稱、頭像與伺服器列表，看不到訊息或私訊。",
-        ["ul", ["可管理的伺服器：開發者、伺服器擁有者，以及被 `/set op_access` 授權的成員。", "機器人還沒加入、但你有權限邀請的伺服器，會顯示「邀請」按鈕。"]]],
+        ["ul", ["可管理的伺服器：開發者、伺服器擁有者，以及被 `/set`（操作權限：授與） 授權的成員。", "機器人還沒加入、但你有權限邀請的伺服器，會顯示「邀請」按鈕。"]]],
       ["第一次設定", "建議依序完成下面四項，都可以在後台「設定」頁完成，也可以用 `/set` 指令。",
         ["ol", ["歡迎頻道與歡迎訊息", "語音房觸發頻道", "票務：開票訊息頻道、待處理分類、已處理分類、管理身分組", "陷阱頻道與通告頻道"]]],
     ]],
@@ -1931,7 +2044,7 @@ const DOCS = [
   ]],
   ["功能教學", [
     ["welcome", "歡迎訊息", "smile", [
-      ["啟用歡迎訊息", "用 `/set channel type:welcome` 選擇歡迎頻道，或到後台「歡迎與身分組」選擇。設定好就會用預設訊息歡迎新成員。機器人加入不會發送歡迎訊息。"],
+      ["啟用歡迎訊息", "用 `/set`（通道：歡迎） 選擇歡迎頻道，或到後台「歡迎與身分組」選擇。設定好就會用預設訊息歡迎新成員。機器人加入不會發送歡迎訊息。"],
       ["訊息內容", "標題會顯示在訊息最上方，旁邊附伺服器圖示，只能是純文字。內文支援 Markdown。你也可以設定縮圖、大圖與訊息顏色。訊息底部會顯示時間。",
         ["embed"], ["tip", "縮圖和大圖都可以填 `%avatar%`，會顯示新成員的頭像，或填 `http` 開頭的圖片網址。"]],
       ["可用變數", "標題與內文都可以使用：",
@@ -1941,11 +2054,11 @@ const DOCS = [
     ]],
     ["selfroles", "身分組領取", "tag", [
       ["建立領取訊息", "到後台「歡迎與身分組」下半部：選擇發送頻道、訊息類型（按鈕或下拉選單）、標題、內文（支援 Markdown），勾選最多 15 個身分組，按「發送／更新領取訊息」。"],
-      ["成員怎麼使用", "按鈕：按一下取得，再按一次移除。下拉選單：選到的給予，沒選到的移除。結果只有本人看得到。", ["chips", [["#5865f2", "旅行者"], ["#22c55e", "遊戲玩家"], ["#ec4899", "活動通知"], ["#f59e0b", "下拉選單 ▾"]]]],
+      ["成員怎麼使用", "按鈕：按一下取得，再按一次移除。下拉選單：選到的給予，沒選到的移除。結果只有本人看得到。", ["chips", [["#5865f2", "Server.cat"], ["#22c55e", "遊戲玩家"], ["#ec4899", "活動通知"], ["#f59e0b", "下拉選單 ▾"]]]],
       ["更新與重啟", "再次發送會更新同一則訊息，不會重複發。機器人重啟後按鈕仍然有效。"],
     ]],
     ["voice", "語音包廂", "mic", [
-      ["設定觸發頻道", "用 `/set channel type:room` 選擇一個語音頻道當觸發頻道，它必須是語音頻道，並且位於某個分類之下。成員加入後會自動建立「名稱的語音頻道」並被移進去，成為房主，頻道的文字聊天區會出現控制面板。", ["flow", [["#22c55e", "加入觸發頻道", "點進去就好"], ["#3b82f6", "自動建立專屬房", "名稱的語音頻道"], ["#a855f7", "成為房主", "出現控制面板"], ["#ef4444", "全員離開", "自動刪除"]]]],
+      ["設定觸發頻道", "用 `/set`（通道：語音房） 選擇一個語音頻道當觸發頻道，它必須是語音頻道，並且位於某個分類之下。成員加入後會自動建立「名稱的語音頻道」並被移進去，成為房主，頻道的文字聊天區會出現控制面板。", ["flow", [["#22c55e", "加入觸發頻道", "點進去就好"], ["#3b82f6", "自動建立專屬房", "名稱的語音頻道"], ["#a855f7", "成為房主", "出現控制面板"], ["#ef4444", "全員離開", "自動刪除"]]]],
       ["頻道設定", "面板上方的選單：",
         ["ul", ["修改名稱、人數限制、頻道狀態", "遊戲主題：把頻道名稱改成你正在玩的遊戲", "組隊尋人：發出尋找隊友的訊息", "調整音質（位元率）、查看語音區域", "專屬文字房：建立只給房內成員的文字頻道", "年齡分級：切換 NSFW", "聲明房主：原房主不在頻道時接管"]]],
       ["頻道權限", "面板下方的選單：",
@@ -1953,7 +2066,7 @@ const DOCS = [
       ["自動清理", "所有人離開後，語音包廂會自動刪除，專屬文字房也會一併刪除。"],
     ]],
     ["tickets", "票務系統", "ticket", [
-      ["設定票務", "用 `/set ticket` 依序設定，或到後台「設定」頁：開票訊息頻道（設定後會立即發送開票面板）、待處理分類、已處理分類，以及票務管理身分組。用 `info` 可以檢視目前設定。",
+      ["設定票務", "用 `/set`（票務項目） 依序設定，或到後台「設定」頁：開票訊息頻道（設定後會立即發送開票面板）、待處理分類、已處理分類，以及票務管理身分組。選「票務：檢視目前設定」可以查看目前設定。",
         ["warn", "待處理與已處理分類沒設定時，成員無法開票。機器人需要在分類裡有「管理頻道」權限。"]],
       ["開票流程", "成員在開票面板選擇類別（申訴檢舉、問題詢問、意見回報），填寫表單後會建立只有本人與管理人員看得到的私人頻道。每個類別每人最多一張。", ["flow", [["#f59e0b", "選擇類別", "開票面板的選單"], ["#3b82f6", "填寫表單", "說明事由"], ["#22c55e", "建立私人頻道", "放進待處理分類"], ["#a855f7", "管理人員處理", "回覆並解決"]]]],
       ["處理與關閉", "開單者或管理人員按「關閉工單」，頻道會移到已處理分類，接著可以選擇：復原工單與刪除頻道（僅管理人員）、匯出對話檔案（開單者或管理人員）。管理人員是票務管理身分組、有「管理頻道」權限的人與開發者。", ["flow", [["#f59e0b", "關閉工單", "移到已處理分類"], ["#22c55e", "復原工單", "回到待處理（管理人員）"], ["#ef4444", "刪除頻道", "5 秒後刪除（管理人員）"], ["#3b82f6", "匯出對話", "產生文字檔"]]]],
@@ -1961,8 +2074,8 @@ const DOCS = [
         ["table", [["!new", "開啟一張工單"], ["!user @成員", "邀請成員加入目前的工單（管理人員）"], ["!close", "開啟工單管理選項（開單者或管理人員）"]]]],
     ]],
     ["security", "陷阱與處罰", "shield", [
-      ["設定陷阱頻道", "用 `/set channel type:trap` 選擇陷阱頻道、`type:punish` 選擇通告頻道，再用 `/set autoban status:on` 開啟自動封鎖。"],
-      ["運作方式", "有人在陷阱頻道發言時，機器人會刪除訊息、封鎖該成員，並在通告頻道發出通告。開發者、伺服器擁有者與白名單成員不受影響。用 `/set whitelist` 新增或移除白名單。", ["flow", [["#f59e0b", "有人在陷阱頻道發言", "沒有白名單"], ["#ef4444", "刪除訊息", ""], ["#a855f7", "封鎖成員", ""], ["#3b82f6", "通告", "發到通告頻道"]]]],
+      ["設定陷阱頻道", "用 `/set`（通道：陷阱） 選擇陷阱頻道、（通道：通告） 選擇通告頻道，再用 `/set`（自動封鎖：開啟） 開啟自動封鎖。"],
+      ["運作方式", "有人在陷阱頻道發言時，機器人會刪除訊息、封鎖該成員，並在通告頻道發出通告。開發者、伺服器擁有者與白名單成員不受影響。用 `/set`（白名單） 新增或移除白名單。", ["flow", [["#f59e0b", "有人在陷阱頻道發言", "沒有白名單"], ["#ef4444", "刪除訊息", ""], ["#a855f7", "封鎖成員", ""], ["#3b82f6", "通告", "發到通告頻道"]]]],
       ["處罰指令", "`/punish` 可以封鎖、踢出或禁言成員。可填原因、禁言分鐘數，以及 `announce` 決定要不要發通告到通告頻道，預設會發送。"],
     ]],
     ["music", "音樂與朗讀", "music", [
@@ -2001,7 +2114,7 @@ const DOCS = [
       ["新指令沒有出現", "Discord 會快取指令清單，電腦版按 `Ctrl+R`，手機版完全關閉 App 再開。"],
       ["身分組沒有自動給", "確認機器人有「管理身分組」權限，而且它的身分組位置在要給的身分組上方。"],
       ["重啟後設定還在嗎", "在。設定會存進指定的資料頻道，重啟後自動讀回。"],
-      ["為什麼進不了某個伺服器的管理頁", "只有開發者、該伺服器擁有者與被授權的成員可以管理。請擁有者用 `/set op_access` 授權你。"],
+      ["為什麼進不了某個伺服器的管理頁", "只有開發者、該伺服器擁有者與被授權的成員可以管理。請擁有者用 `/set`（操作權限：授與） 授權你。"],
       ["音樂播放失敗", "可能是來源網站限制了機器人所在的主機，換一個來源再試，例如 Bilibili。"],
       ["如還有更多問題？", "可以加入隸屬於 Server.cat 團隊的 Discord 伺服器開啟工單進行詢問 → [加入伺服器](https://discord.gg/6FZnMREM4D)"],
     ]],
@@ -2061,7 +2174,7 @@ function embedMock() {
   const pill = (t, c) => mk("span", { className: "pill2", style: `--c:${c}`, textContent: t });
   return mk("div", { className: "emb" }, mk("div", { className: "bar" }), mk("div", { className: "ebody" },
     mk("div", {},
-      mk("div", { className: "eauth" }, mk("img", { src: LOGO, alt: "" }), "旅行者 Server.cat 歡迎你！"),
+      mk("div", { className: "eauth" }, mk("img", { src: LOGO, alt: "" }), "Server.cat 歡迎你！"),
       mk("div", { className: "etitle" }, "嗨！", pill("@新成員", "#5865f2")),
       mk("div", { className: "eline" }, "歡迎來到 ", mk("b", { textContent: "Server.cat" }), "，你是第 ", mk("b", { textContent: "128" }), " 位成員"),
       mk("div", { className: "eline" }, pill("# 公告", "#f59e0b"), " 取得最新資訊"),
@@ -2074,8 +2187,8 @@ function rolesMock() {
   const stack = (title, ok, rows) => mk("div", { className: "stack" }, mk("div", { className: "bold", style: `color:${ok ? "#57d17f" : "#ff8a8d"}`, textContent: title }),
     ...rows.map(([c, t]) => mk("div", { className: "role", style: `--c:${c}`, textContent: t })));
   return mk("div", { className: "roles2" },
-    stack("✓ 正確：機器人在上面", true, [["#ef4444", "管理員"], ["#5865f2", "Server.cat（機器人）"], ["#22c55e", "旅行者"], ["#14b8a6", "新成員"]]),
-    stack("✗ 錯誤：機器人在下面", false, [["#ef4444", "管理員"], ["#22c55e", "旅行者"], ["#5865f2", "Server.cat（機器人）"], ["#14b8a6", "新成員"]]));
+    stack("✓ 正確：機器人在上面", true, [["#ef4444", "管理員"], ["#5865f2", "Server.cat（機器人）"], ["#22c55e", "Server.cat"], ["#14b8a6", "新成員"]]),
+    stack("✗ 錯誤：機器人在下面", false, [["#ef4444", "管理員"], ["#22c55e", "Server.cat"], ["#5865f2", "Server.cat（機器人）"], ["#14b8a6", "新成員"]]));
 }
 
 function panelMock() {
@@ -2268,7 +2381,7 @@ const FSECTIONS = [
   ["welcome", "會打招呼的歡迎訊息", "新成員一加入，自動發出你設計的歡迎訊息並分發身分組。標題、內文、顏色與圖片都能在網頁上調整，內文支援 Markdown。", ["embed"]],
   ["tickets", "分類開單的票務系統", "成員從面板選擇類別、填寫表單，就會建立只有管理人員看得到的私人頻道。處理完關閉，還能匯出對話紀錄。", ["flow", [["#f59e0b", "選擇類別", "開票面板"], ["#3b82f6", "填寫表單", "說明事由"], ["#22c55e", "私人頻道", "管理人員處理"], ["#a855f7", "關閉", "匯出紀錄"]]]],
   ["voice", "加入就有專屬語音房", "一個觸發頻道取代一堆固定語音頻道。房主用控制面板管理名稱、人數與權限，沒人時自動清理。", ["panel"]],
-  ["selfroles", "讓成員自己選身分組", "用按鈕或下拉選單讓成員自己領取或移除身分組，不用再一個個找管理員。", ["chips", [["#5865f2", "旅行者"], ["#22c55e", "遊戲玩家"], ["#ec4899", "活動通知"], ["#f59e0b", "下拉選單 ▾"]]]],
+  ["selfroles", "讓成員自己選身分組", "用按鈕或下拉選單讓成員自己領取或移除身分組，不用再一個個找管理員。", ["chips", [["#5865f2", "Server.cat"], ["#22c55e", "遊戲玩家"], ["#ec4899", "活動通知"], ["#f59e0b", "下拉選單 ▾"]]]],
   ["security", "陷阱頻道自動防護", "誤觸陷阱頻道的帳號會被自動封鎖並通告管理員，搭配處罰指令，管理更省力。", ["flow", [["#f59e0b", "誤觸陷阱頻道", ""], ["#ef4444", "刪除訊息", ""], ["#a855f7", "封鎖成員", ""], ["#3b82f6", "通告", "管理頻道"]]]],
 ];
 
