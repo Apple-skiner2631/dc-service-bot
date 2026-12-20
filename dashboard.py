@@ -444,6 +444,68 @@ def register_dashboard(app, bot):
         audit(guild, f"播放單播放：{item['title'][:40]}")
         return jsonify(ok=True)
 
+    @app.get("/api/guilds/<guild_id>/guard")
+    @guarded
+    def guard_get(guild_id):
+        from cogs.guard import cfg as guard_cfg, guard_db as guard_store
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        raw = guard_store(bot).get(guild.id, {})
+        quarantine = raw.get("_quarantine", {})
+        logs = list(getattr(bot, "guard_log", {}).get(guild.id, []))[-50:][::-1]
+        return jsonify(
+            config=guard_cfg(bot, guild.id),
+            log=logs,
+            quarantine=[{"member": k, "roles": v} for k, v in quarantine.items()],
+        )
+
+    @app.post("/api/guilds/<guild_id>/guard")
+    @guarded
+    def guard_save(guild_id):
+        from cogs.guard import normalize as guard_normalize, guard_db as guard_store
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        new = guard_normalize(data.get("config", data))
+        existing = guard_store(bot).get(guild.id, {})
+        if "_quarantine" in existing:
+            new["_quarantine"] = existing["_quarantine"]
+        guard_store(bot)[guild.id] = new
+        run_on_bot(bot.save_state())
+        audit(guild, "更新防護設定")
+        return jsonify(ok=True, config=guard_normalize(new))
+
+    @app.post("/api/guilds/<guild_id>/guard/restore")
+    @guarded
+    def guard_restore(guild_id):
+        from cogs.guard import guard_db as guard_store
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        raw = guard_store(bot).get(guild.id, {})
+        quarantine = raw.get("_quarantine", {})
+        key = str(data.get("member", ""))
+        role_ids = quarantine.get(key)
+        if role_ids is None:
+            return jsonify(error="找不到此成員的隔離紀錄"), 404
+        member = guild.get_member(int(key)) if key.isdigit() else None
+        roles = [r for r in (guild.get_role(rid) for rid in role_ids) if r is not None]
+        if member and roles:
+            async def give_back():
+                await member.add_roles(*roles, reason="防護：owner 還原權限")
+            try:
+                run_on_bot(give_back(), timeout=30)
+            except Exception:
+                logging.exception("還原隔離權限失敗")
+                return jsonify(error="還原失敗，請確認機器人的身分組位置與管理身分組權限"), 500
+        quarantine.pop(key, None)
+        run_on_bot(bot.save_state())
+        audit(guild, "還原防護隔離的權限")
+        return jsonify(ok=True)
+
     @app.get("/manifest.webmanifest")
     def pwa_manifest():
         from flask import Response

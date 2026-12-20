@@ -2314,5 +2314,19 @@
   "無法下載音檔：": "Could not download the audio file: ",
   "尚未設定音檔儲存（B2），無法匯出上傳的音檔": "Audio storage (B2) is not configured, so uploaded audio cannot be exported",
   "尚未設定音檔儲存（B2），無法匯入音檔": "Audio storage (B2) is not configured, so audio cannot be imported",
-  "播放單匯入：新增": "Playlist imported: added"
+  "播放單匯入：新增": "Playlist imported: added",
+  "防護系統": "Guard",
+  "Guard": "Guard",
+  "防護": "Guard",
+  "已還原權限": "Permissions restored",
+  "被隔離的權限": "Suspended permissions",
+  "最近的防護紀錄": "Recent actions",
+  "還原": "Restore",
+  "儲存設定": "Save settings",
+  "成員": "Member",
+  "個身分組已暫停": "role(s) suspended",
+  "帳號天數下限": "Minimum account age (days)",
+  "次數": "count",
+  "秒內": "seconds",
+  "禁言（分鐘）": "Timeout (minutes)"
 }

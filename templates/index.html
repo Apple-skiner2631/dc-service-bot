@@ -698,8 +698,8 @@ async function serversPage() {
 }
 
 const PAGES_I18N = {
-  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
-  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
+  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["guard", "防護系統", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
+  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["guard", "Guard", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
 };
 let PAGES = PAGES_I18N[LANG] || PAGES_I18N.zh;
 
@@ -725,7 +725,7 @@ async function guildPage(id, page) {
   const content = mk("div", { className: "content fade busy" });
   shell.querySelector(".content").replaceWith(content);
   try {
-    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats }[page](id, content);
+    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats, guard }[page](id, content);
   } finally {
     content.classList.remove("busy");
   }
@@ -1070,6 +1070,95 @@ function playlistPanel(id, host) {
   };
 
   load();
+}
+
+const GUARD_FEATURES = [
+  { key: "rate", zh: "防刷頻", en: "Anti-spam", fields: [["count", "次數", "messages"], ["seconds", "秒內", "seconds"], ["minutes", "禁言（分鐘）", "minutes"]] },
+  { key: "dup", zh: "防洗版（重複內容）", en: "Anti-repeat", fields: [["count", "次數", "messages"], ["seconds", "秒內", "seconds"], ["minutes", "禁言（分鐘）", "minutes"]] },
+  { key: "mention", zh: "防 @everyone / @here", en: "Block @everyone / @here", fields: [["minutes", "禁言（分鐘）", "minutes"]] },
+  { key: "newlink", zh: "防新帳號發連結", en: "Block links from new accounts", fields: [["days", "帳號天數下限", "account age (days)"], ["minutes", "禁言（分鐘）", "minutes"]] },
+  { key: "webhook", zh: "防 Webhook 濫用", en: "Block unknown webhooks", list: ["允許的 Webhook ID", "Allowed webhook IDs"] },
+  { key: "mass_create", zh: "防大量建立頻道／身分組", en: "Block mass creation", fields: [["count", "次數", "count"], ["seconds", "秒內", "seconds"], ["minutes", "禁言（分鐘）", "minutes"]] },
+  { key: "role_escalation", zh: "防身分組提權為管理員", en: "Block role escalation to Administrator", fields: [] },
+  { key: "mass_dm", zh: "防 /dm 大量私訊", en: "Limit /dm usage", fields: [["count", "次數", "count"], ["seconds", "秒內", "seconds"]] },
+  { key: "bot_join", zh: "防陌生機器人加入", en: "Block unknown bots", list: ["允許的機器人 ID", "Allowed bot IDs"] },
+  { key: "mass_kick", zh: "防亂踢", en: "Block mass kicks", fields: [["count", "次數", "kicks"], ["seconds", "秒內", "seconds"]] },
+];
+
+async function guardPage(id, box) {
+  const en = LANG === "en";
+  const body = mk("div");
+  box.replaceChildren(phead(en ? "Guard" : "防護系統", en ? "Turn on protections and set thresholds. Whitelisted members, the owner, developers, operators and administrators are exempt." : "依需求啟用防護並調整門檻。白名單、擁有者、開發者、操作權限成員與管理員免罰。"), body);
+  let cfgState = null, logs = [], quarantine = [];
+
+  const load = async () => {
+    try {
+      const d = await api(`/api/guilds/${id}/guard`);
+      cfgState = d.config; logs = d.log || []; quarantine = d.quarantine || [];
+      draw();
+    } catch (e) { toast(e.message); }
+  };
+
+  const save = async () => {
+    try {
+      await api(`/api/guilds/${id}/guard`, { config: cfgState });
+      toast(en ? "Saved" : "已儲存");
+      load();
+    } catch (e) { toast(e.message); }
+  };
+
+  const restore = async (member) => {
+    try {
+      await api(`/api/guilds/${id}/guard/restore`, { member });
+      toast(en ? "Permissions restored" : "已還原權限");
+      load();
+    } catch (e) { toast(e.message); }
+  };
+
+  const numberField = (key, f, label, unit, min, max) => mk("label", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px" },
+    mk("span", { className: "mute small", textContent: `${label}` }),
+    mk("span", { style: "display:flex;align-items:center;gap:6px" },
+      mk("input", { type: "number", min: String(min), max: String(max), value: String(cfgState[key][f]), style: "width:90px",
+        onchange: e => { cfgState[key][f] = Math.min(max, Math.max(min, parseInt(e.target.value, 10) || min)); } }),
+      mk("span", { className: "mute small", textContent: unit })));
+
+  const BOUNDS = { count: [2, 500], seconds: [5, 86400], minutes: [1, 40320], days: [0, 365] };
+
+  const draw = () => {
+    const featureCards = GUARD_FEATURES.map(f => {
+      const c = cfgState[f.key];
+      const head = mk("div", { style: "display:flex;align-items:center;justify-content:space-between" },
+        mk("div", { className: "bold", textContent: en ? f.en : f.zh }),
+        mk("input", { type: "checkbox", checked: !!c.on, style: "width:20px;height:20px", onchange: e => { c.on = e.target.checked; } }));
+      const fields = (f.fields || []).map(([field, zhLabel, enLabel]) => {
+        const [min, max] = BOUNDS[field] || [1, 99999];
+        return numberField(f.key, field, en ? enLabel : zhLabel, "", min, max);
+      });
+      const list = f.list ? mk("label", { style: "display:block;margin-top:10px" },
+        mk("span", { className: "mute small", textContent: en ? f.list[1] : f.list[0] }),
+        mk("input", { type: "text", value: (c.allowed || []).join(", "), placeholder: "123456789012345678", style: "width:100%;margin-top:6px",
+          onchange: e => { c.allowed = e.target.value.split(/[\s,，]+/).filter(x => /^\d+$/.test(x)); } })) : "";
+      return mk("div", { className: "card", style: "margin-bottom:10px" }, head, ...fields, list);
+    });
+
+    const logRows = logs.length ? logs.slice(0, 30).map(e => mk("div", { style: "padding:8px 0;border-top:1px solid #262b37" },
+      mk("div", { textContent: en ? e.en : e.zh, style: "font-size:13px" }),
+      mk("div", { className: "mute small", textContent: new Date(e.t * 1000).toLocaleString() })))
+      : [emptyNote()];
+
+    const quarantineRows = quarantine.length ? quarantine.map(q => mk("div", { className: "card", style: "display:flex;align-items:center;justify-content:space-between;margin-bottom:8px" },
+      mk("div", {}, mk("div", { textContent: `${en ? "Member" : "成員"} ${q.member}` }), mk("div", { className: "mute small", textContent: `${q.roles.length} ${en ? "role(s) suspended" : "個身分組已暫停"}` })),
+      btn(en ? "Restore" : "還原", "sm", () => restore(q.member)))) : [emptyNote()];
+
+    body.replaceChildren(
+      mk("div", { className: "form", style: "margin-bottom:12px" }, btn(en ? "Save settings" : "儲存設定", "sm", save)),
+      ...featureCards,
+      mk("div", { className: "blk wide", style: "margin-top:6px" }, mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: en ? "Suspended permissions" : "被隔離的權限" }))), ...quarantineRows),
+      mk("div", { className: "blk wide" }, mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: en ? "Recent actions" : "最近的防護紀錄" }))), ...logRows)
+    );
+  };
+
+  await load();
 }
 
 async function overview(id, box) {

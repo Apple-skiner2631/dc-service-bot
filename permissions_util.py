@@ -3,7 +3,7 @@ import discord
 CORE_PERMISSIONS = (
     "manage_channels", "manage_roles", "manage_messages", "send_messages", "embed_links",
     "read_message_history", "ban_members", "kick_members", "moderate_members",
-    "move_members", "connect", "create_instant_invite",
+    "move_members", "connect", "create_instant_invite", "view_audit_log",
 )
 
 LABELS = {
@@ -20,6 +20,7 @@ LABELS = {
     "move_members": ("移動成員", "Move Members"),
     "connect": ("連線", "Connect"),
     "create_instant_invite": ("建立邀請", "Create Invite"),
+    "view_audit_log": ("檢視稽核日誌", "View Audit Log"),
 }
 
 

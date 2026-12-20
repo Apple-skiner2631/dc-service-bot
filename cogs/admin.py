@@ -950,6 +950,9 @@ class Admin(commands.Cog):
     async def dm(self, interaction: discord.Interaction, member: discord.Member, text: str):
         if not self.is_allowed(interaction):
             return await interaction.response.send_message("❌ 權限不足。", ephemeral=True)
+        guard = self.bot.get_cog("GuardCog")
+        if guard and interaction.guild and not guard.dm_allowed(interaction.guild, interaction.user.id):
+            return await interaction.response.send_message("❌ 私訊次數已達防護上限，請稍後再試。", ephemeral=True)
         try:
             await member.send(text)
             await interaction.response.send_message(f"✅ 已私訊 {member.mention}", ephemeral=True)
