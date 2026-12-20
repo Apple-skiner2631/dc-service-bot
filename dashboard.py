@@ -182,8 +182,12 @@ def register_dashboard(app, bot):
         return redirect("/#/servers")
 
     APP_TOKENS = {}
-    APP_REDIRECT = "servercat://auth"
+    APP_RETURN = "servercat://auth"
     APP_TOKEN_DAYS = 30
+
+    def app_redirect_uri():
+        base = DASHBOARD_URL or request.url_root.rstrip("/").replace("http://", "https://")
+        return base + "/app/callback"
 
     @app.before_request
     def app_bearer_auth():
@@ -203,7 +207,7 @@ def register_dashboard(app, bot):
         return jsonify(
             configured=bool(CLIENT_SECRET),
             client_id=str(bot.user.id) if bot.user else None,
-            redirect_uri=APP_REDIRECT,
+            redirect_uri=app_redirect_uri(),
         )
 
     @app.post("/api/app/exchange")
@@ -212,12 +216,12 @@ def register_dashboard(app, bot):
         code = str(data.get("code", "")).strip()
         if not CLIENT_SECRET or not bot.is_ready():
             return jsonify(error="機器人尚未就緒"), 503
-        if not code or data.get("redirect_uri") != APP_REDIRECT:
+        if not code or data.get("redirect_uri") != app_redirect_uri():
             return jsonify(error="登入參數錯誤"), 400
         try:
             token = requests.post(f"{DISCORD_API}/oauth2/token", data={
                 "client_id": bot.user.id, "client_secret": CLIENT_SECRET, "grant_type": "authorization_code",
-                "code": code, "redirect_uri": APP_REDIRECT,
+                "code": code, "redirect_uri": app_redirect_uri(),
             }, timeout=10)
             token.raise_for_status()
             headers = {"Authorization": f"Bearer {token.json()['access_token']}"}
@@ -235,6 +239,13 @@ def register_dashboard(app, bot):
         }
         GUILD_CACHE[uid] = guilds if isinstance(guilds, list) else []
         return jsonify(token=app_token, user={"id": str(uid), "name": name, "avatar": user.get("avatar")})
+
+    @app.get("/app/callback")
+    def app_callback():
+        code = request.args.get("code")
+        if not code:
+            return redirect(f"{APP_RETURN}?error=login")
+        return redirect(f"{APP_RETURN}?code={urlencode({'c': code})[2:]}")
 
     @app.post("/api/app/logout")
     def app_logout():
