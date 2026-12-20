@@ -2299,5 +2299,20 @@
   "檔案超過 10 MB，請壓縮後再上傳": "File is larger than 10 MB. Please compress it and try again",
   "找不到這首歌": "Track not found",
   "無法取得音檔：": "Could not get the audio file: ",
-  "上傳失敗：": "Upload failed: "
+  "上傳失敗：": "Upload failed: ",
+  "每個伺服器各自的播放單。可加入網址或上傳音檔，選擇語音頻道後即可播放。": "Each server has its own playlist. Add URLs or upload audio, then choose a voice channel to play.",
+  "請上傳 .zip 檔案": "Please upload a .zip file",
+  "zip 檔案大小不符（最大 60 MB）": "zip size is invalid (maximum 60 MB)",
+  "不是有效的 zip 檔案": "Not a valid zip file",
+  "zip 內的檔案數量過多": "The zip contains too many files",
+  "zip 解壓後太大": "The zip is too large after extraction",
+  "zip 內缺少 manifest.json": "The zip is missing manifest.json",
+  "manifest.json 格式錯誤": "manifest.json is malformed",
+  "manifest.json 缺少 items": "manifest.json is missing items",
+  "播放單最多 100 首": "A playlist can hold at most 100 tracks",
+  "播放單音檔總量過大，無法匯出": "The playlist audio is too large to export",
+  "無法下載音檔：": "Could not download the audio file: ",
+  "尚未設定音檔儲存（B2），無法匯出上傳的音檔": "Audio storage (B2) is not configured, so uploaded audio cannot be exported",
+  "尚未設定音檔儲存（B2），無法匯入音檔": "Audio storage (B2) is not configured, so audio cannot be imported",
+  "播放單匯入：新增": "Playlist imported: added"
 }

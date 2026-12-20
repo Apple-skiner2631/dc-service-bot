@@ -247,6 +247,131 @@ def register_dashboard(app, bot):
         audit(guild, f"播放單上傳：{item['title'][:40]}")
         return jsonify(ok=True, item=item)
 
+    PLAYLIST_ZIP_MAX = 60 * 1024 * 1024
+    PLAYLIST_ZIP_UNPACK_MAX = 90 * 1024 * 1024
+    PLAYLIST_MAX_ITEMS = 100
+
+    @app.get("/api/guilds/<guild_id>/playlist/export")
+    @guarded
+    def playlist_export(guild_id):
+        import io, json as _json, zipfile
+        from flask import Response
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        items = playlist_db(guild.id)
+        has_files = any(i["kind"] == "file" for i in items)
+        if has_files and not B2.configured:
+            return jsonify(error="尚未設定音檔儲存（B2），無法匯出上傳的音檔"), 503
+        buf = io.BytesIO()
+        manifest = {"version": 1, "items": []}
+        total = 0
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for n, item in enumerate(items):
+                entry = {"title": item["title"], "kind": item["kind"]}
+                if item["kind"] == "url":
+                    entry["url"] = item["url"]
+                else:
+                    try:
+                        resp = requests.get(B2.signed_url(item["object"]), timeout=60)
+                        resp.raise_for_status()
+                    except (B2Error, requests.RequestException):
+                        logging.exception("匯出音檔失敗")
+                        return jsonify(error=f"無法下載音檔：{item['title'][:40]}"), 502
+                    total += len(resp.content)
+                    if total > PLAYLIST_ZIP_UNPACK_MAX:
+                        return jsonify(error="播放單音檔總量過大，無法匯出"), 413
+                    name = f"audio/{n:03d}_{B2.safe_name(item['title'])}"
+                    zf.writestr(name, resp.content)
+                    entry["file"] = name
+                manifest["items"].append(entry)
+            zf.writestr("manifest.json", _json.dumps(manifest, ensure_ascii=False, indent=2))
+        return Response(
+            buf.getvalue(),
+            mimetype="application/zip",
+            headers={"Content-Disposition": f"attachment; filename=playlist-{guild.id}.zip"},
+        )
+
+    @app.post("/api/guilds/<guild_id>/playlist/import")
+    @guarded
+    def playlist_import(guild_id):
+        import io, json as _json, zipfile
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        filename = str(data.get("name", ""))
+        if not filename.lower().endswith(".zip"):
+            return jsonify(error="請上傳 .zip 檔案"), 400
+        try:
+            raw = base64.b64decode(str(data.get("data", "")), validate=True)
+        except (binascii.Error, ValueError):
+            return jsonify(error="檔案內容格式錯誤"), 400
+        if not raw or len(raw) > PLAYLIST_ZIP_MAX:
+            return jsonify(error="zip 檔案大小不符（最大 60 MB）"), 400
+        try:
+            zf = zipfile.ZipFile(io.BytesIO(raw))
+        except zipfile.BadZipFile:
+            return jsonify(error="不是有效的 zip 檔案"), 400
+        with zf:
+            infos = zf.infolist()
+            if len(infos) > PLAYLIST_MAX_ITEMS + 2:
+                return jsonify(error="zip 內的檔案數量過多"), 400
+            if sum(i.file_size for i in infos) > PLAYLIST_ZIP_UNPACK_MAX:
+                return jsonify(error="zip 解壓後太大"), 400
+            names = {i.filename for i in infos}
+            if "manifest.json" not in names:
+                return jsonify(error="zip 內缺少 manifest.json"), 400
+            try:
+                manifest = _json.loads(zf.read("manifest.json").decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                return jsonify(error="manifest.json 格式錯誤"), 400
+            entries = manifest.get("items") if isinstance(manifest, dict) else None
+            if not isinstance(entries, list):
+                return jsonify(error="manifest.json 缺少 items"), 400
+            items = playlist_db(guild.id)
+            if len(items) + len(entries) > PLAYLIST_MAX_ITEMS:
+                return jsonify(error=f"播放單最多 {PLAYLIST_MAX_ITEMS} 首"), 400
+            added, skipped = 0, 0
+            for entry in entries[:PLAYLIST_MAX_ITEMS]:
+                if not isinstance(entry, dict):
+                    skipped += 1
+                    continue
+                title = str(entry.get("title", "")).strip()[:120] or "未命名"
+                if entry.get("kind") == "url":
+                    url = str(entry.get("url", "")).strip()
+                    if not re.fullmatch(r"https?://\S{4,490}", url):
+                        skipped += 1
+                        continue
+                    items.append({"id": secrets.token_hex(6), "kind": "url", "title": title, "url": url, "added_at": int(time.time())})
+                    added += 1
+                elif entry.get("kind") == "file":
+                    member = str(entry.get("file", ""))
+                    if member not in names or not B2.allowed_file(member):
+                        skipped += 1
+                        continue
+                    content = zf.read(member)
+                    if not content or len(content) > MAX_UPLOAD_BYTES:
+                        skipped += 1
+                        continue
+                    if not B2.configured:
+                        return jsonify(error="尚未設定音檔儲存（B2），無法匯入音檔"), 503
+                    item_id = secrets.token_hex(6)
+                    object_name = f"music/{guild.id}/{item_id}_{B2.safe_name(member)}"
+                    try:
+                        B2.upload(object_name, content)
+                    except (B2Error, requests.RequestException):
+                        logging.exception("匯入音檔上傳失敗")
+                        skipped += 1
+                        continue
+                    items.append({"id": item_id, "kind": "file", "title": title, "object": object_name, "added_at": int(time.time())})
+                    added += 1
+                else:
+                    skipped += 1
+        run_on_bot(bot.save_state())
+        audit(guild, f"播放單匯入：新增 {added} 首")
+        return jsonify(ok=True, added=added, skipped=skipped)
+
     @app.post("/api/guilds/<guild_id>/playlist/remove")
     @guarded
     def playlist_remove(guild_id):

@@ -698,8 +698,8 @@ async function serversPage() {
 }
 
 const PAGES_I18N = {
-  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"], ["playlist", "播放單", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
-  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"], ["playlist", "Playlist", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
+  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
+  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
 };
 let PAGES = PAGES_I18N[LANG] || PAGES_I18N.zh;
 
@@ -725,7 +725,7 @@ async function guildPage(id, page) {
   const content = mk("div", { className: "content fade busy" });
   shell.querySelector(".content").replaceWith(content);
   try {
-    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats, playlist }[page](id, content);
+    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats }[page](id, content);
   } finally {
     content.classList.remove("busy");
   }
@@ -962,10 +962,10 @@ async function warnActionDialog(id, m) {
   } catch (e) { toast(e.message); }
 }
 
-async function playlist(id, box) {
+function playlistPanel(id, host) {
   const en = LANG === "en";
   const body = mk("div");
-  box.replaceChildren(phead(en ? "Playlist" : "播放單", en ? "Save tracks per server, reorder them, and play them in a voice channel." : "每個伺服器各自的播放單：上傳音檔或加入網址，排序後到語音頻道播放。"), body);
+  host.replaceChildren(body);
   let state = { items: [], storage: false, voices: [], texts: [] };
   let pickVoice = null;
 
@@ -979,10 +979,38 @@ async function playlist(id, box) {
   };
 
   const addUrl = async () => {
-    const url = prompt(en ? "Paste a track URL (http / https)" : "貼上音樂網址（http / https）");
+    const url = await askReason(en ? "Track URL" : "音樂網址", "https://");
     if (!url) return;
     try { await api(`/api/guilds/${id}/playlist/add_url`, { url: url.trim() }); toast(en ? "Added" : "已加入播放單"); load(); }
     catch (e) { toast(e.message); }
+  };
+
+  const exportZip = () => {
+    const a = mk("a", { href: `/api/guilds/${id}/playlist/export`, download: "" });
+    document.body.append(a);
+    a.click();
+    a.remove();
+  };
+
+  const importZip = () => {
+    const input = mk("input", { type: "file", accept: ".zip,application/zip" });
+    input.onchange = () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      if (f.size > 60 * 1024 * 1024) return toast(en ? "zip is larger than 60 MB" : "zip 超過 60 MB");
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const data = String(reader.result).split(",")[1] || "";
+        toast(en ? "Importing…" : "匯入中…");
+        try {
+          const r = await api(`/api/guilds/${id}/playlist/import`, { name: f.name, data });
+          toast(en ? `Imported ${r.added}, skipped ${r.skipped}` : `已匯入 ${r.added} 首，略過 ${r.skipped} 首`);
+          load();
+        } catch (e) { toast(e.message); }
+      };
+      reader.readAsDataURL(f);
+    };
+    input.click();
   };
 
   const upload = () => {
@@ -1032,14 +1060,16 @@ async function playlist(id, box) {
     body.replaceChildren(
       mk("div", { className: "form", style: "margin-bottom:12px" },
         btn(en ? "Add URL" : "加入網址", "sm", addUrl),
-        btn(en ? "Upload audio" : "上傳音檔", "sm", upload)),
+        btn(en ? "Upload audio" : "上傳音檔", "sm", upload),
+        btn(en ? "Download zip" : "下載 zip", "ghost sm", exportZip),
+        btn(en ? "Import zip" : "匯入 zip", "ghost sm", importZip)),
       voicePicker,
       !state.storage ? mk("div", { className: "mute small", style: "margin-bottom:10px;color:#f5b942", textContent: en ? "Audio storage (B2) is not configured. Uploads are disabled; URL tracks still work." : "尚未設定音檔儲存（B2），上傳功能停用；網址歌曲仍可使用。" }) : "",
       state.items.length ? mk("div", {}, ...rows) : mk("div", { className: "mute", textContent: en ? "The playlist is empty." : "播放單是空的。" })
     );
   };
 
-  await load();
+  load();
 }
 
 async function overview(id, box) {
@@ -1604,12 +1634,15 @@ async function music(id, box) {
     ttsBtn.disabled = false;
     ttsBtn.textContent = "朗讀";
   });
+  const plHost = mk("div");
   box.append(blocks(
     blk("現在播放", "目前的歌曲與控制，每幾秒自動更新。", now, { wide: true }),
     blk("播放音樂", d.available ? "貼上網址，機器人會加入語音頻道並開始播放，新的歌會取代目前播放。" : "音樂模組尚未載入。", mk("div", { className: "form" },
       field("語音頻道", voiceSel), field("音樂網址", url), field("發出播放面板的頻道（選填）", textSel), mk("div", {}, play))),
+    blk("播放單", "每個伺服器各自的播放單。可加入網址或上傳音檔，選擇語音頻道後即可播放。", plHost, { wide: true }),
     blk("文字轉語音 (TTS)", "在語音頻道朗讀文字。若未選頻道，會使用機器人目前所在的語音頻道。", mk("div", { className: "form" },
       field("語音頻道（選填）", ttsVoice), field("語言", ttsLang), field("文字", ttsText), mk("div", {}, ttsBtn)))));
+  playlistPanel(id, plHost);
   tick();
   let n = 0;
   timer = setInterval(() => { tick(); if (++n % 4 === 0) load(); }, 1000);
