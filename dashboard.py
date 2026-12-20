@@ -1,3 +1,5 @@
+import binascii
+import base64
 import asyncio
 import datetime
 import hashlib
@@ -21,6 +23,7 @@ from cogs.engage import poll_counts
 from cogs.ticket import get_opener_id, is_ticket_channel
 from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, get_welcome, publish_selfrole
 from translator import guild_en, msg as tmsg
+from b2_store import B2, B2Error, MAX_UPLOAD_BYTES
 from permissions_util import CORE_PERMISSIONS, missing_guild
 
 STARTED_AT = time.time()
@@ -181,77 +184,165 @@ def register_dashboard(app, bot):
         GUILD_CACHE[uid] = guilds if isinstance(guilds, list) else []
         return redirect("/#/servers")
 
-    APP_TOKENS = {}
-    APP_RETURN = "servercat://auth"
-    APP_TOKEN_DAYS = 30
+    def playlist_db(guild_id):
+        if not hasattr(bot, "playlists_db"):
+            bot.playlists_db = {}
+        return bot.playlists_db.setdefault(guild_id, [])
 
-    def app_redirect_uri():
-        base = DASHBOARD_URL or request.url_root.rstrip("/").replace("http://", "https://")
-        return base + "/app/callback"
+    @app.get("/api/guilds/<guild_id>/playlist")
+    @guarded
+    def playlist_list(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        return jsonify(items=playlist_db(guild.id), storage=B2.configured)
 
-    @app.before_request
-    def app_bearer_auth():
-        header = request.headers.get("Authorization", "")
-        if not header.startswith("Bearer "):
-            return None
-        info = APP_TOKENS.get(header[7:].strip())
-        if not info or info["exp"] < time.time():
-            return None
-        session["uid"] = info["uid"]
-        session["name"] = info["name"]
-        session["avatar"] = info["avatar"]
-        return None
-
-    @app.get("/api/app/config")
-    def app_config():
-        return jsonify(
-            configured=bool(CLIENT_SECRET),
-            client_id=str(bot.user.id) if bot.user else None,
-            redirect_uri=app_redirect_uri(),
-        )
-
-    @app.post("/api/app/exchange")
-    def app_exchange():
+    @app.post("/api/guilds/<guild_id>/playlist/add_url")
+    @guarded
+    def playlist_add_url(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
         data = request.get_json(silent=True) or {}
-        code = str(data.get("code", "")).strip()
-        if not CLIENT_SECRET or not bot.is_ready():
-            return jsonify(error="機器人尚未就緒"), 503
-        if not code or data.get("redirect_uri") != app_redirect_uri():
-            return jsonify(error="登入參數錯誤"), 400
+        url = str(data.get("url", "")).strip()
+        if not re.fullmatch(r"https?://\S{4,490}", url):
+            return jsonify(error="請貼上 http 或 https 開頭的有效網址"), 400
+        title = str(data.get("title", "")).strip()[:120] or url[:120]
+        item = {"id": secrets.token_hex(6), "kind": "url", "title": title, "url": url, "added_at": int(time.time())}
+        playlist_db(guild.id).append(item)
+        run_on_bot(bot.save_state())
+        audit(guild, f"播放單新增：{title[:40]}")
+        return jsonify(ok=True, item=item)
+
+    @app.post("/api/guilds/<guild_id>/playlist/upload")
+    @guarded
+    def playlist_upload(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        if not B2.configured:
+            return jsonify(error="尚未設定音檔儲存（B2），請先在 Render 設定環境變數"), 503
+        data = request.get_json(silent=True) or {}
+        filename = str(data.get("name", ""))
+        if not B2.allowed_file(filename):
+            return jsonify(error="只支援 mp3、m4a、ogg、wav 格式"), 400
         try:
-            token = requests.post(f"{DISCORD_API}/oauth2/token", data={
-                "client_id": bot.user.id, "client_secret": CLIENT_SECRET, "grant_type": "authorization_code",
-                "code": code, "redirect_uri": app_redirect_uri(),
-            }, timeout=10)
-            token.raise_for_status()
-            headers = {"Authorization": f"Bearer {token.json()['access_token']}"}
-            user = requests.get(f"{DISCORD_API}/users/@me", headers=headers, timeout=10).json()
-            guilds = requests.get(f"{DISCORD_API}/users/@me/guilds", headers=headers, timeout=10).json()
-            uid = int(user["id"])
-        except Exception:
-            logging.exception("App Discord 登入失敗")
-            return jsonify(error="Discord 登入失敗"), 400
-        name = user.get("global_name") or user.get("username", "使用者")
-        app_token = secrets.token_urlsafe(32)
-        APP_TOKENS[app_token] = {
-            "uid": uid, "name": name, "avatar": user.get("avatar"),
-            "exp": time.time() + APP_TOKEN_DAYS * 86400,
-        }
-        GUILD_CACHE[uid] = guilds if isinstance(guilds, list) else []
-        return jsonify(token=app_token, user={"id": str(uid), "name": name, "avatar": user.get("avatar")})
+            raw = base64.b64decode(str(data.get("data", "")), validate=True)
+        except (binascii.Error, ValueError):
+            return jsonify(error="檔案內容格式錯誤"), 400
+        if not raw:
+            return jsonify(error="檔案是空的"), 400
+        if len(raw) > MAX_UPLOAD_BYTES:
+            return jsonify(error="檔案超過 10 MB，請壓縮後再上傳"), 400
+        item_id = secrets.token_hex(6)
+        object_name = f"music/{guild.id}/{item_id}_{B2.safe_name(filename)}"
+        try:
+            B2.upload(object_name, raw)
+        except (B2Error, requests.RequestException) as e:
+            logging.exception("音檔上傳 B2 失敗")
+            return jsonify(error=f"上傳失敗：{str(e)[:150]}"), 502
+        item = {"id": item_id, "kind": "file", "title": B2.safe_name(filename)[:120], "object": object_name, "added_at": int(time.time())}
+        playlist_db(guild.id).append(item)
+        run_on_bot(bot.save_state())
+        audit(guild, f"播放單上傳：{item['title'][:40]}")
+        return jsonify(ok=True, item=item)
 
-    @app.get("/app/callback")
-    def app_callback():
-        code = request.args.get("code")
-        if not code:
-            return redirect(f"{APP_RETURN}?error=login")
-        return redirect(f"{APP_RETURN}?code={urlencode({'c': code})[2:]}")
-
-    @app.post("/api/app/logout")
-    def app_logout():
-        header = request.headers.get("Authorization", "")
-        APP_TOKENS.pop(header[7:].strip(), None)
+    @app.post("/api/guilds/<guild_id>/playlist/remove")
+    @guarded
+    def playlist_remove(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        items = playlist_db(guild.id)
+        item = next((i for i in items if i["id"] == str(data.get("id"))), None)
+        if not item:
+            return jsonify(error="找不到這首歌"), 404
+        if item["kind"] == "file" and B2.configured:
+            try:
+                B2.delete(item["object"])
+            except (B2Error, requests.RequestException):
+                logging.exception("刪除 B2 音檔失敗，已從播放單移除")
+        items.remove(item)
+        run_on_bot(bot.save_state())
+        audit(guild, f"播放單移除：{item['title'][:40]}")
         return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/playlist/move")
+    @guarded
+    def playlist_move(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        items = playlist_db(guild.id)
+        idx = next((n for n, i in enumerate(items) if i["id"] == str(data.get("id"))), None)
+        step = 1 if int(data.get("dir", 0)) > 0 else -1
+        if idx is None or not 0 <= idx + step < len(items):
+            return jsonify(ok=True)
+        items[idx], items[idx + step] = items[idx + step], items[idx]
+        run_on_bot(bot.save_state())
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/playlist/play")
+    @guarded
+    def playlist_play(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        item = next((i for i in playlist_db(guild.id) if i["id"] == str(data.get("id"))), None)
+        if not item:
+            return jsonify(error="找不到這首歌"), 404
+        raw = str(data.get("voice_id", ""))
+        voice = guild.get_channel(int(raw)) if raw.isdigit() else None
+        music = bot.get_cog("Music")
+        if not music:
+            return jsonify(error="音樂模組尚未載入"), 503
+        if not isinstance(voice, discord.VoiceChannel):
+            return jsonify(error="請選擇語音頻道"), 400
+        try:
+            source = item["url"] if item["kind"] == "url" else B2.signed_url(item["object"])
+        except (B2Error, requests.RequestException) as e:
+            return jsonify(error=f"無法取得音檔：{str(e)[:150]}"), 502
+        text = text_channel(guild, data.get("text_id"))
+
+        async def go():
+            await music._ensure_connected(guild, voice)
+            return await music.start_playback(guild, source, text)
+
+        try:
+            run_on_bot(go(), timeout=60)
+        except Exception as e:
+            logging.exception("播放單播放失敗")
+            return jsonify(error=f"播放失敗: {str(e)[:150] or '未知錯誤'}"), 500
+        audit(guild, f"播放單播放：{item['title'][:40]}")
+        return jsonify(ok=True)
+
+    @app.get("/manifest.webmanifest")
+    def pwa_manifest():
+        from flask import Response
+        data = {
+            "name": "Server.cat 控制台",
+            "short_name": "Server.cat",
+            "start_url": "/",
+            "scope": "/",
+            "display": "standalone",
+            "orientation": "portrait",
+            "background_color": "#0f1115",
+            "theme_color": "#0f1115",
+            "icons": [
+                {"src": "/static/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"},
+                {"src": "/static/logo.png", "sizes": "any", "type": "image/png", "purpose": "any maskable"},
+            ],
+        }
+        return Response(json.dumps(data, ensure_ascii=False), mimetype="application/manifest+json")
+
+    @app.get("/sw.js")
+    def pwa_service_worker():
+        from flask import Response
+        body = "self.addEventListener('install', e => self.skipWaiting());\nself.addEventListener('activate', e => self.clients.claim());\nself.addEventListener('fetch', () => {});\n"
+        return Response(body, mimetype="application/javascript")
 
     @app.get("/api/public")
     def public_stats():
@@ -418,6 +509,44 @@ def register_dashboard(app, bot):
         result = run_on_bot(cog.warn_member(guild, member, reason, bool(data.get("announce")), "web"), timeout=30)
         audit(guild, "網頁警告成員")
         return jsonify(result)
+
+    @app.post("/api/guilds/<guild_id>/warn_action")
+    @guarded
+    def web_warn_action(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        kind = str(data.get("kind", ""))
+        reason = str(data.get("reason", "")).strip()
+        if kind not in ("ban", "kick", "timeout", "verbal"):
+            return jsonify(error="未知的處置方式"), 400
+        if not reason:
+            return jsonify(error="請填寫處置理由"), 400
+        try:
+            minutes = int(data.get("minutes") or 0)
+        except (TypeError, ValueError):
+            minutes = 0
+        if kind == "timeout" and not 1 <= minutes <= 40320:
+            return jsonify(error="禁言分鐘數需介於 1 到 40320 之間"), 400
+        raw = str(data.get("member", ""))
+        if not raw.isdigit():
+            return jsonify(error="找不到此成員"), 404
+        cog = bot.get_cog("WarnCog")
+        if not cog:
+            return jsonify(error="警告模組未載入"), 503
+        announce = bool(data.get("announce", True))
+        ok, status = run_on_bot(cog.take_action(guild, int(raw), kind, reason, minutes, "web", announce), timeout=30)
+        if not ok:
+            if isinstance(status, tuple) and status[0] == "missing":
+                return jsonify(error="機器人缺少權限：" + "、".join(status[1])), 400
+            return jsonify(error={
+                "not_found": "找不到此成員（可能已離開伺服器）",
+                "forbidden": "機器人權限不足或身分組位置不夠高",
+            }.get(status, "執行失敗")), 400
+        audit(guild, f"網頁處置成員：{kind}")
+        from cogs.warn import punish_channel
+        return jsonify(ok=True, announced=bool(announce and punish_channel(bot, guild)))
 
     @app.post("/api/guilds/<guild_id>/warns/revoke")
     @guarded

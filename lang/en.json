@@ -2010,7 +2010,7 @@
   "請輸入成員 ID": "Please enter a member ID",
   "請輸入文字": "Please enter text",
   "請選擇時間": "Please choose a time",
-  "請選擇語音頻道": "Please select a voice channel",
+  "請選擇語音頻道": "Choose a voice channel",
   "請選擇語音頻道並貼上網址": "Please select a voice channel and paste a URL",
   "請選擇頻道": "Please select a channel",
   "請選擇頻道並輸入訊息": "Please select a channel and enter a message",
@@ -2236,7 +2236,7 @@
   "讀取封鎖名單失敗: ": "Failed to load ban list: ",
   "進行中 ": "Active ",
   "開始還原備份（來源：": "Started restoring backup (source: ",
-  "音樂模組尚未載入": "Music module not loaded yet",
+  "音樂模組尚未載入": "Music module is not loaded yet",
   "音樂模組未載入": "Music module not loaded",
   "頻道不存在": "Channel does not exist",
   "頻道類型不符": "Wrong channel type",
@@ -2290,5 +2290,14 @@
   "警告成員": "Warn member",
   "警告理由": "Warning reason",
   "已警告": "Warned",
-  "請使用處罰面板處理": "use the punish panel to act"
+  "請使用處罰面板處理": "use the punish panel to act",
+  "播放單": "Playlist",
+  "尚未設定音檔儲存（B2），請先在 Render 設定環境變數": "Audio storage (B2) is not configured. Set the environment variables on Render first",
+  "只支援 mp3、m4a、ogg、wav 格式": "Only mp3, m4a, ogg and wav files are supported",
+  "檔案內容格式錯誤": "Invalid file data",
+  "檔案是空的": "The file is empty",
+  "檔案超過 10 MB，請壓縮後再上傳": "File is larger than 10 MB. Please compress it and try again",
+  "找不到這首歌": "Track not found",
+  "無法取得音檔：": "Could not get the audio file: ",
+  "上傳失敗：": "Upload failed: "
 }

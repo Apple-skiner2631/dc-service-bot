@@ -7,6 +7,10 @@
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="shortcut icon" href="/static/favicon.ico">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Server.cat">
 <style>
 :root{--bg:#0f1115;--card:#181b22;--line:#272b35;--text:#e6e8ee;--mute:#9aa1b2;--accent:#5865f2;--ok:#57d17f;--bad:#ff8a8d}
 *{box-sizing:border-box}
@@ -471,6 +475,20 @@ body.has-unsaved{padding-bottom:64px}
 .ev{padding:10px 0;border-top:1px solid #242936}
 .ev:first-child{border-top:0}
 @media (max-width: 860px){.ovrow{grid-template-columns:1fr}}
+.menu-fab{display:none}
+.scrim{display:none}
+@media (max-width:800px){
+  .menu-fab{display:flex;position:fixed;left:16px;bottom:18px;z-index:96;width:52px;height:52px;border-radius:16px;background:#5865f2;color:#fff;border:0;align-items:center;justify-content:center;font-size:22px;box-shadow:0 8px 24px rgba(88,101,242,.45);cursor:pointer}
+  .shell.dash{flex-direction:row}
+  .shell.dash .side{position:fixed;top:0;left:0;bottom:0;height:100vh;width:272px;max-width:84vw;z-index:97;transform:translateX(-105%);transition:transform .24s ease;box-shadow:0 0 40px rgba(0,0,0,.5);overflow:auto;padding-bottom:24px}
+  body.nav-open .shell.dash .side{transform:none}
+  body.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:96}
+  .shell.dash .content{padding:20px 16px 96px;max-width:none;width:100%}
+  .shell input,.content input,.content select,.content textarea{width:100%!important;max-width:100%;box-sizing:border-box}
+  .content table{display:block;overflow-x:auto;max-width:100%}
+  .statgrid{grid-template-columns:1fr 1fr!important}
+  .content .hd,.content .form{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -680,8 +698,8 @@ async function serversPage() {
 }
 
 const PAGES_I18N = {
-  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
-  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
+  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"], ["playlist", "播放單", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
+  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"], ["playlist", "Playlist", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
 };
 let PAGES = PAGES_I18N[LANG] || PAGES_I18N.zh;
 
@@ -697,7 +715,7 @@ async function guildPage(id, page) {
       mk("div", { className: "sw" }, mk("button", { className: "swb", onclick: () => { if (window.innerWidth <= 800) location.hash = "#/servers"; } }, avatar(g.name, guildIcon(g), 28), mk("span", { className: "grow", textContent: g.name }), "⌄"),
         mk("div", { className: "swm" }, ...cache.manage.filter(x => x.id !== id).map(x => mk("a", { href: `#/g/${x.id}/overview` }, avatar(x.name, guildIcon(x), 22), x.name)), mk("a", { href: "#/servers", textContent: "全部伺服器" }))),
       ...groups.flatMap(([title, items]) => [mk("div", { className: "nh", textContent: title }), ...items.map(([key, label, ic]) => mk("a", { className: "nav", href: `#/g/${id}/${key}` }, icon(ic), label))]));
-    shell = mk("div", { className: "shell dash" }, side, mk("div", { className: "content" }));
+    shell = mk("div", { className: "shell dash" }, side, mk("div", { className: "content" }), mk("button", { className: "menu-fab", textContent: "☰", "aria-label": "選單", onclick: () => document.body.classList.toggle("nav-open") }), mk("div", { className: "scrim", onclick: () => document.body.classList.remove("nav-open") }));
     shell.dataset.guild = id;
     root.replaceChildren(shell);
   }
@@ -707,7 +725,7 @@ async function guildPage(id, page) {
   const content = mk("div", { className: "content fade busy" });
   shell.querySelector(".content").replaceWith(content);
   try {
-    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats }[page](id, content);
+    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats, playlist }[page](id, content);
   } finally {
     content.classList.remove("busy");
   }
@@ -898,6 +916,132 @@ async function stats(id, box) {
   await load();
   timer = setInterval(load, 60000);
 }
+window.addEventListener("hashchange", () => document.body.classList.remove("nav-open"));
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+function pickAction(title, options) {
+  return new Promise(resolve => {
+    const en = LANG === "en";
+    const overlay = mk("div", { className: "cf-overlay" });
+    const finish = v => { overlay.remove(); resolve(v); };
+    overlay.addEventListener("click", e => { if (e.target === overlay) finish(null); });
+    overlay.append(mk("div", { className: "cf-box" },
+      mk("div", { className: "cf-title", textContent: title }),
+      mk("div", { className: "cf-actions", style: "flex-direction:column;align-items:stretch" },
+        ...options.map(([key, label, cls]) => mk("button", { className: "btn" + (cls ? " " + cls : ""), textContent: label, onclick: () => finish(key) })),
+        mk("button", { className: "btn gray", textContent: en ? "Cancel" : "取消", onclick: () => finish(null) }))));
+    document.body.append(overlay);
+  });
+}
+async function warnActionDialog(id, m) {
+  const en = LANG === "en";
+  const name = m.display || m.name;
+  const kind = await pickAction(
+    en ? `${name} has 3 warnings. Choose an action:` : `${name} 已累積 3 次警告，請選擇處置方式：`,
+    [
+      ["ban", en ? "Ban" : "封鎖", "danger"],
+      ["timeout", en ? "Timeout" : "禁言", ""],
+      ["kick", en ? "Kick" : "踢出", ""],
+      ["verbal", en ? "Verbal warning + notice" : "口頭警告發送通告", ""],
+    ]
+  );
+  if (!kind) return;
+  let minutes = 0;
+  if (kind === "timeout") {
+    const v = await askReason(en ? "Timeout length (minutes, 1–40320)" : "禁言時間（分鐘，1–40320）", "10");
+    if (!v) return;
+    minutes = parseInt(v, 10);
+    if (!(minutes >= 1 && minutes <= 40320)) return toast(en ? "Enter a number from 1 to 40320" : "請輸入 1–40320 之間的分鐘數");
+  }
+  const res = await askReasonWithOption(en ? "Reason for this action" : "處置理由", en ? "Describe in detail..." : "請詳細說明…", en ? "Send announcement to the announcement channel" : "同時發送公告到通告頻道", true);
+  if (!res) return;
+  try {
+    const r = await api(`/api/guilds/${id}/warn_action`, { member: m.id, kind, reason: res.reason, minutes, announce: res.announce });
+    if (res.announce && r.announced === false) return toast(en ? "Action applied. No announcement channel set, so no notice was sent" : "已執行處置；未設定通告頻道，公告未發送");
+    toast(en ? "Action applied and the member was notified" : "已執行處置並通知成員");
+  } catch (e) { toast(e.message); }
+}
+
+async function playlist(id, box) {
+  const en = LANG === "en";
+  const body = mk("div");
+  box.replaceChildren(phead(en ? "Playlist" : "播放單", en ? "Save tracks per server, reorder them, and play them in a voice channel." : "每個伺服器各自的播放單：上傳音檔或加入網址，排序後到語音頻道播放。"), body);
+  let state = { items: [], storage: false, voices: [], texts: [] };
+  let pickVoice = null;
+
+  const load = async () => {
+    try {
+      const [pl, m] = await Promise.all([api(`/api/guilds/${id}/playlist`), api(`/api/guilds/${id}/music`)]);
+      state = { items: pl.items || [], storage: !!pl.storage, voices: m.voices || [], texts: m.texts || [] };
+      if (!pickVoice && state.voices.length) pickVoice = state.voices[0].id;
+      draw();
+    } catch (e) { toast(e.message); }
+  };
+
+  const addUrl = async () => {
+    const url = prompt(en ? "Paste a track URL (http / https)" : "貼上音樂網址（http / https）");
+    if (!url) return;
+    try { await api(`/api/guilds/${id}/playlist/add_url`, { url: url.trim() }); toast(en ? "Added" : "已加入播放單"); load(); }
+    catch (e) { toast(e.message); }
+  };
+
+  const upload = () => {
+    const input = mk("input", { type: "file", accept: ".mp3,.m4a,.ogg,.wav,audio/*" });
+    input.onchange = () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      if (f.size > 10 * 1024 * 1024) return toast(en ? "File is larger than 10 MB" : "檔案超過 10 MB，請壓縮後再上傳");
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const data = String(reader.result).split(",")[1] || "";
+        toast(en ? "Uploading…" : "上傳中…");
+        try { await api(`/api/guilds/${id}/playlist/upload`, { name: f.name, data }); toast(en ? "Uploaded" : "已上傳"); load(); }
+        catch (e) { toast(e.message); }
+      };
+      reader.readAsDataURL(f);
+    };
+    input.click();
+  };
+
+  const act = async (path, payload, ok) => {
+    try { await api(`/api/guilds/${id}/playlist/${path}`, payload); if (ok) toast(ok); load(); }
+    catch (e) { toast(e.message); }
+  };
+
+  const draw = () => {
+    const rows = state.items.map((it, n) => mk("div", { className: "card", style: "display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:12px" },
+      mk("span", { className: "mute small", style: "width:24px", textContent: String(n + 1) }),
+      mk("div", { style: "flex:1;min-width:0" },
+        mk("div", { textContent: it.title, style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }),
+        mk("div", { className: "mute small", textContent: it.kind === "file" ? (en ? "Uploaded file" : "上傳音檔") : (en ? "Web link" : "網址") })),
+      btn("▲", "ghost sm", () => act("move", { id: it.id, dir: -1 })),
+      btn("▼", "ghost sm", () => act("move", { id: it.id, dir: 1 })),
+      btn(en ? "Play" : "播放", "sm", () => {
+        if (!pickVoice) return toast(en ? "No voice channel available" : "沒有可用的語音頻道");
+        act("play", { id: it.id, voice_id: pickVoice, text_id: (state.texts[0] || {}).id || null }, en ? "Playing" : "開始播放");
+      }),
+      btn(en ? "Remove" : "移除", "danger sm", () => act("remove", { id: it.id }, en ? "Removed" : "已移除"))));
+
+    const voicePicker = state.voices.length
+      ? mk("div", { style: "margin-bottom:12px" },
+          mk("div", { className: "mute small", style: "margin-bottom:6px", textContent: en ? "Voice channel for playback" : "播放用的語音頻道" }),
+          mk("select", { style: "width:100%", onchange: e => { pickVoice = e.target.value; } },
+            ...state.voices.map(v => mk("option", { value: v.id, textContent: `${v.name}（${v.members}）`, selected: v.id === pickVoice }))))
+      : mk("div", { className: "mute small", textContent: en ? "No voice channel is available." : "沒有可用的語音頻道。" });
+
+    body.replaceChildren(
+      mk("div", { className: "form", style: "margin-bottom:12px" },
+        btn(en ? "Add URL" : "加入網址", "sm", addUrl),
+        btn(en ? "Upload audio" : "上傳音檔", "sm", upload)),
+      voicePicker,
+      !state.storage ? mk("div", { className: "mute small", style: "margin-bottom:10px;color:#f5b942", textContent: en ? "Audio storage (B2) is not configured. Uploads are disabled; URL tracks still work." : "尚未設定音檔儲存（B2），上傳功能停用；網址歌曲仍可使用。" }) : "",
+      state.items.length ? mk("div", {}, ...rows) : mk("div", { className: "mute", textContent: en ? "The playlist is empty." : "播放單是空的。" })
+    );
+  };
+
+  await load();
+}
+
 async function overview(id, box) {
   const body = mk("div");
   box.replaceChildren(phead("總覽", "機器人的運作狀態與各功能目前是否啟用。"), body);
@@ -1223,11 +1367,12 @@ async function members(id, box) {
     const op = tgl(m.op, async (on, el) => { if (!(await post("access", { list: "op", enabled: on }, "已儲存"))) el.checked = !on; });
     const active = [];
     active.push(mk("div", { style: "margin-bottom:8px" }, btn(L("警告成員"), "gray sm", async () => {
-      const reason = await askReason(L("警告成員"), L("警告理由"));
-      if (!reason) return;
+      const res = await askReasonWithOption(L("警告成員"), L("警告理由"), LANG === "en" ? "Send announcement to the announcement channel" : "同時發送公告到通告頻道", false);
+      if (!res) return;
       try {
-        const r = await api(`/api/guilds/${id}/warn`, { member: m.id, reason, announce: false });
-        toast(`${L("已警告")} (${r.count} / 3)${r.count >= 3 ? "：" + L("請使用處罰面板處理") : ""}`);
+        const r = await api(`/api/guilds/${id}/warn`, { member: m.id, reason: res.reason, announce: res.announce });
+        toast(`${L("已警告")} (${r.count} / 3)` + (res.announce && !r.announced ? "；" + (LANG === "en" ? "no announcement channel set, not sent" : "未設定通告頻道，公告未發送") : ""));
+        if (r.count >= 3) await warnActionDialog(id, m);
         load();
       } catch (e) { toast(e.message); }
     })));
@@ -2120,6 +2265,30 @@ function askConfirm(title, body) {
         mk("button", { className: "btn", textContent: en ? "Confirm" : "確認", onclick: () => finish(true) }))));
     document.body.append(overlay);
     overlay.querySelector(".btn:not(.gray)").focus();
+  });
+}
+function askReasonWithOption(title, placeholder, optionLabel, defaultOn) {
+  return new Promise(resolve => {
+    const en = LANG === "en";
+    const input = mk("textarea", { className: "cf-input", rows: 3, placeholder: placeholder || "" });
+    const box = mk("input", { type: "checkbox", checked: !!defaultOn, style: "width:18px;height:18px;margin:0" });
+    const overlay = mk("div", { className: "cf-overlay" });
+    const finish = v => { overlay.remove(); resolve(v); };
+    const submit = () => {
+      const value = input.value.trim();
+      if (!value) { input.classList.add("cf-invalid"); input.focus(); return; }
+      finish({ reason: value, announce: box.checked });
+    };
+    overlay.addEventListener("click", e => { if (e.target === overlay) finish(null); });
+    overlay.append(mk("div", { className: "cf-box" },
+      mk("div", { className: "cf-title", textContent: title }),
+      input,
+      mk("label", { style: "display:flex;align-items:center;gap:10px;margin:0 0 18px;cursor:pointer" }, box, mk("span", { textContent: optionLabel })),
+      mk("div", { className: "cf-actions" },
+        mk("button", { className: "btn gray", textContent: en ? "Cancel" : "取消", onclick: () => finish(null) }),
+        mk("button", { className: "btn", textContent: en ? "Submit" : "送出", onclick: submit }))));
+    document.body.append(overlay);
+    input.focus();
   });
 }
 function askReason(title, placeholder) {

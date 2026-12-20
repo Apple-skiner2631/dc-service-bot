@@ -152,7 +152,7 @@ class WarnCog(commands.Cog):
                 logging.exception("警告處置面板發送失敗")
                 await interaction.followup.send(tr(interaction.locale, "❌ 無法顯示處置面板，請通知開發者查看日誌。", "❌ Could not show the action panel. Please ask the developer to check the logs."), ephemeral=True)
 
-    async def take_action(self, guild, member_id, kind, reason, minutes, actor_locale):
+    async def take_action(self, guild, member_id, kind, reason, minutes, actor_locale, announce=True):
         en = guild_en(self.bot, guild.id)
         member = guild.get_member(member_id)
         if member is None:
@@ -190,7 +190,8 @@ class WarnCog(commands.Cog):
             fields=[("Reason" if en else "原因", reason)],
             color=discord.Color.red(),
         )
-        await self.announce(
+        if announce:
+            await self.announce(
                 guild, en,
                 title=("🚨 Notice" if en else "🚨通告"),
                 description=(f"> ## User: {member.mention} ({member.name})\n> ## {action_name}: {reason}" if en else f"> ## 用戶：{member.mention} ({member.name})\n> ## {action_name}：{reason}"),
@@ -276,6 +277,11 @@ class WarnActionModal(discord.ui.Modal):
                 required=True, max_length=5, placeholder="10",
             )
             self.add_item(self.minutes)
+        self.announce = discord.ui.TextInput(
+            label=tr(locale, "發送公告？（y 是 / n 否）", "Send announcement? (y / n)"),
+            required=False, max_length=3, default="y",
+        )
+        self.add_item(self.announce)
 
     async def on_submit(self, interaction: discord.Interaction):
         minutes = 0
@@ -286,7 +292,8 @@ class WarnActionModal(discord.ui.Modal):
                     raise ValueError
             except ValueError:
                 return await interaction.response.send_message(tr(interaction.locale, "❌ 請輸入 1 到 40320 之間的分鐘數。", "❌ Enter a number of minutes from 1 to 40320."), ephemeral=True)
-        ok, status = await self.cog.take_action(interaction.guild, self.member_id, self.kind, self.reason.value.strip(), minutes, interaction.locale)
+        announce = self.announce.value.strip().lower() not in ("n", "no", "否", "0")
+        ok, status = await self.cog.take_action(interaction.guild, self.member_id, self.kind, self.reason.value.strip(), minutes, interaction.locale, announce)
         if ok:
             text = tr(interaction.locale, "✅ 已執行處置並通知成員。", "✅ Action applied and the member was notified.")
         elif isinstance(status, tuple) and status[0] == "missing":
