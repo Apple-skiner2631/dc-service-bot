@@ -181,6 +181,67 @@ def register_dashboard(app, bot):
         GUILD_CACHE[uid] = guilds if isinstance(guilds, list) else []
         return redirect("/#/servers")
 
+    APP_TOKENS = {}
+    APP_REDIRECT = "servercat://auth"
+    APP_TOKEN_DAYS = 30
+
+    @app.before_request
+    def app_bearer_auth():
+        header = request.headers.get("Authorization", "")
+        if not header.startswith("Bearer "):
+            return None
+        info = APP_TOKENS.get(header[7:].strip())
+        if not info or info["exp"] < time.time():
+            return None
+        session["uid"] = info["uid"]
+        session["name"] = info["name"]
+        session["avatar"] = info["avatar"]
+        return None
+
+    @app.get("/api/app/config")
+    def app_config():
+        return jsonify(
+            configured=bool(CLIENT_SECRET),
+            client_id=str(bot.user.id) if bot.user else None,
+            redirect_uri=APP_REDIRECT,
+        )
+
+    @app.post("/api/app/exchange")
+    def app_exchange():
+        data = request.get_json(silent=True) or {}
+        code = str(data.get("code", "")).strip()
+        if not CLIENT_SECRET or not bot.is_ready():
+            return jsonify(error="機器人尚未就緒"), 503
+        if not code or data.get("redirect_uri") != APP_REDIRECT:
+            return jsonify(error="登入參數錯誤"), 400
+        try:
+            token = requests.post(f"{DISCORD_API}/oauth2/token", data={
+                "client_id": bot.user.id, "client_secret": CLIENT_SECRET, "grant_type": "authorization_code",
+                "code": code, "redirect_uri": APP_REDIRECT,
+            }, timeout=10)
+            token.raise_for_status()
+            headers = {"Authorization": f"Bearer {token.json()['access_token']}"}
+            user = requests.get(f"{DISCORD_API}/users/@me", headers=headers, timeout=10).json()
+            guilds = requests.get(f"{DISCORD_API}/users/@me/guilds", headers=headers, timeout=10).json()
+            uid = int(user["id"])
+        except Exception:
+            logging.exception("App Discord 登入失敗")
+            return jsonify(error="Discord 登入失敗"), 400
+        name = user.get("global_name") or user.get("username", "使用者")
+        app_token = secrets.token_urlsafe(32)
+        APP_TOKENS[app_token] = {
+            "uid": uid, "name": name, "avatar": user.get("avatar"),
+            "exp": time.time() + APP_TOKEN_DAYS * 86400,
+        }
+        GUILD_CACHE[uid] = guilds if isinstance(guilds, list) else []
+        return jsonify(token=app_token, user={"id": str(uid), "name": name, "avatar": user.get("avatar")})
+
+    @app.post("/api/app/logout")
+    def app_logout():
+        header = request.headers.get("Authorization", "")
+        APP_TOKENS.pop(header[7:].strip(), None)
+        return jsonify(ok=True)
+
     @app.get("/api/public")
     def public_stats():
         return jsonify(guilds=len(bot.guilds), members=sum(g.member_count or 0 for g in bot.guilds))
