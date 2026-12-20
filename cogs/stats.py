@@ -1,38 +1,39 @@
+import asyncio
 import io
 import json
 import logging
 import re
 from datetime import datetime, timedelta, timezone
-
+ 
 import discord
 from discord.ext import commands, tasks
-
+ 
 from cogs.voice import voice_owners
-
+ 
 TAIPEI_TZ = timezone(timedelta(hours=8))
 RETENTION_DAYS = 90
 FILE_PATTERN = re.compile(r"^stats_(\d+)_(\d{6})\.json$")
 MARKER_TEXT = "📊 伺服器統計資料（請勿刪除此訊息）"
-
-
+ 
+ 
 def now_taipei():
     return datetime.now(TAIPEI_TZ)
-
-
+ 
+ 
 def hour_key(dt):
     return dt.strftime("%Y%m%d%H")
-
-
+ 
+ 
 def month_key(dt):
     return dt.strftime("%Y%m")
-
-
+ 
+ 
 def month_last_moment(month):
     year, mon = int(month[:4]), int(month[4:])
     first_next = datetime(year + (1 if mon == 12 else 0), 1 if mon == 12 else mon + 1, 1, tzinfo=TAIPEI_TZ)
     return first_next - timedelta(seconds=1)
-
-
+ 
+ 
 class StatsCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -43,26 +44,26 @@ class StatsCog(commands.Cog):
         self.sampler.start()
         self.flusher.start()
         self.janitor.start()
-
+ 
     def cog_unload(self):
         self.sampler.cancel()
         self.flusher.cancel()
         self.janitor.cancel()
-
+ 
     def bucket(self, guild_id):
         dt = now_taipei()
         month = month_key(dt)
         hours = self.data.setdefault(guild_id, {}).setdefault(month, {})
         record = hours.setdefault(hour_key(dt), {"m": 0, "vs": 0, "vn": 0, "c": {}})
         return record, (guild_id, month)
-
+ 
     @commands.Cog.listener()
     async def on_ready(self):
         if self.loaded:
             return
         self.loaded = True
         await self.load_history()
-
+ 
     async def load_history(self):
         store_id = getattr(self.bot, "store_channel_id", 0)
         if not store_id:
@@ -87,7 +88,7 @@ class StatsCog(commands.Cog):
             logging.info(f"已載入統計資料：{len(seen)} 個月份檔")
         except Exception:
             logging.exception("讀取統計資料失敗")
-
+ 
     @commands.Cog.listener()
     async def on_app_command_completion(self, interaction: discord.Interaction, command):
         if not interaction.guild_id:
@@ -96,7 +97,7 @@ class StatsCog(commands.Cog):
         name = command.qualified_name
         record["c"][name] = record["c"].get(name, 0) + 1
         self.dirty.add(key)
-
+ 
     @tasks.loop(minutes=10)
     async def sampler(self):
         for guild in self.bot.guilds:
@@ -109,19 +110,19 @@ class StatsCog(commands.Cog):
             record["vs"] += occupied
             record["vn"] += 1
             self.dirty.add(key)
-
+ 
     @sampler.before_loop
     async def before_sampler(self):
         await self.bot.wait_until_ready()
-
-    @tasks.loop(minutes=10)
+ 
+    @tasks.loop(minutes=30)
     async def flusher(self):
         await self.flush()
-
+ 
     @flusher.before_loop
     async def before_flusher(self):
         await self.bot.wait_until_ready()
-
+ 
     def prune(self):
         cutoff = hour_key(now_taipei() - timedelta(days=RETENTION_DAYS))
         for guild_id, months in self.data.items():
@@ -131,7 +132,7 @@ class StatsCog(commands.Cog):
                     del hours[key]
                 if expired:
                     self.dirty.add((guild_id, month))
-
+ 
     async def flush(self):
         store_id = getattr(self.bot, "store_channel_id", 0)
         if not store_id or not self.dirty:
@@ -145,7 +146,9 @@ class StatsCog(commands.Cog):
             logging.exception("統計資料頻道讀取失敗")
             self.dirty.update(pending)
             return
-        for guild_id, month in pending:
+        for index, (guild_id, month) in enumerate(pending):
+            if index:
+                await asyncio.sleep(2)
             hours = self.data.get(guild_id, {}).get(month, {})
             payload = json.dumps(
                 {"guild": guild_id, "month": month, "hours": hours},
@@ -167,7 +170,7 @@ class StatsCog(commands.Cog):
             except Exception:
                 logging.exception(f"寫入統計資料失敗: {filename}")
                 self.dirty.add((guild_id, month))
-
+ 
     @tasks.loop(hours=24)
     async def janitor(self):
         store_id = getattr(self.bot, "store_channel_id", 0)
@@ -188,11 +191,11 @@ class StatsCog(commands.Cog):
             self.message_ids.pop((guild_id, month), None)
             self.data.get(guild_id, {}).pop(month, None)
             logging.info(f"已刪除過期統計資料: {guild_id} {month}")
-
+ 
     @janitor.before_loop
     async def before_janitor(self):
         await self.bot.wait_until_ready()
-
+ 
     def query(self, guild_id, days):
         days = min(max(int(days), 1), RETENTION_DAYS)
         start_key = hour_key(now_taipei() - timedelta(days=days))
@@ -231,7 +234,8 @@ class StatsCog(commands.Cog):
             "daily": [{"d": d, "n": n} for d, n in sorted(daily.items())],
             "commands": [{"name": name, "count": count} for name, count in top],
         }
-
-
+ 
+ 
 async def setup(bot):
     await bot.add_cog(StatsCog(bot))
+ 
