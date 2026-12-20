@@ -156,6 +156,24 @@ def validate_cron(expr: str) -> str:
     return expr
 
 
+BACKUP_KEEP = 7
+
+
+async def prune_backups(channel, guild_id, keep=BACKUP_KEEP):
+    prefix = f"SNAPSHOT_{guild_id}_"
+    found = []
+    async for message in channel.history(limit=300):
+        if message.author.id != channel.guild.me.id:
+            continue
+        if any(att.filename.startswith(prefix) for att in message.attachments):
+            found.append(message)
+    for old in found[keep:]:
+        try:
+            await old.delete()
+        except discord.HTTPException:
+            logging.warning("刪除舊備份失敗")
+
+
 class ScheduleCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -280,6 +298,7 @@ class ScheduleCog(commands.Cog):
             content=f"🗂️ 排程備份：**{guild.name}**",
             file=discord.File(io.BytesIO(raw), filename=filename),
         )
+        await prune_backups(channel, guild.id)
 
     async def _run_role(self, guild: discord.Guild, job: dict):
         member = guild.get_member(int(job.get("member_id") or 0))

@@ -10,6 +10,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 from translator import tr, guild_en, msg as tmsg, localize_embed, localize_view, is_en_locale
+from permissions_util import CORE_PERMISSIONS, missing_channel, missing_guild, sentence
 
 
 MAX_BACKUP_ROLES = 250
@@ -492,6 +493,9 @@ class Admin(commands.Cog):
             key = setting.split("_", 1)[1]
             if not isinstance(channel, discord.TextChannel):
                 return await fail(f"❌ {key} 必須選擇「文字頻道」。", f"❌ {key} needs a text channel.")
+            miss = missing_channel(channel, ["view_channel", "send_messages", "embed_links"])
+            if miss:
+                return await interaction.response.send_message(sentence(miss, is_en_locale(loc), channel.mention), ephemeral=True)
             config[key] = channel.id
             await self.bot.save_state()
             return await interaction.response.send_message(tr(loc, f"✅ 已將 {key} 頻道設定為：{channel.mention}", f"✅ Set the {key} channel to {channel.mention}"), ephemeral=True)
@@ -558,6 +562,9 @@ class Admin(commands.Cog):
         if setting == "ticket_panel":
             if not isinstance(channel, discord.TextChannel):
                 return await fail("❌ 開票面板必須選擇「文字頻道」。", "❌ The ticket panel needs a text channel.")
+            miss = missing_channel(channel, ["view_channel", "send_messages", "embed_links", "read_message_history"])
+            if miss:
+                return await interaction.response.send_message(sentence(miss, is_en_locale(loc), channel.mention), ephemeral=True)
             await interaction.response.defer(ephemeral=True)
             config["ticket_panel"] = channel.id
             await self.bot.save_state()
@@ -599,6 +606,59 @@ class Admin(commands.Cog):
             return await interaction.response.send_message(text, ephemeral=True)
 
         return await fail("❌ 未知的設定項目。", "❌ Unknown setting.")
+
+    @commands.Cog.listener()
+    async def on_guild_join(self, guild: discord.Guild):
+        missing = missing_guild(guild, CORE_PERMISSIONS)
+        if not missing:
+            return
+        owner = guild.owner
+        if owner is None:
+            return
+        en = guild_en(self.bot, guild.id)
+        from permissions_util import describe
+        text = (
+            f"Server.cat was added to **{guild.name}**, but it is missing some permissions:\n" + describe(missing, True)
+            if en else
+            f"Server.cat 已加入 **{guild.name}**，但缺少部分權限：\n" + describe(missing, False)
+        )
+        try:
+            await owner.send(text)
+        except discord.HTTPException:
+            pass
+
+    @app_commands.command(name="relang", description="以目前伺服器語言重新發送面板與身分組訊息")
+    async def relang_cmd(self, interaction: discord.Interaction):
+        if not self.is_allowed(interaction):
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Insufficient permissions."), ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
+        guild = interaction.guild
+        results = []
+        ticket = self.bot.get_cog("TicketCog")
+        panel_id = self.bot.config_db.get(guild.id, {}).get("ticket_panel")
+        panel_channel = guild.get_channel(panel_id) if panel_id else None
+        if ticket and isinstance(panel_channel, discord.TextChannel):
+            try:
+                await ticket.send_panel(panel_channel, force=True)
+                results.append(tr(interaction.locale, "開票面板已重新發送", "Ticket panel re-posted"))
+            except Exception:
+                results.append(tr(interaction.locale, "開票面板發送失敗", "Ticket panel failed"))
+        welcome = self.bot.get_cog("WelcomeCog")
+        updated = 0
+        failed = 0
+        store = self.bot.roles_db.get(guild.id, {})
+        for panel in [p for p in (store.get("panels") or []) if p.get("message_id") and p.get("channel")]:
+            try:
+                from cogs.welcome import publish_selfrole
+                await publish_selfrole(self.bot, guild, panel, force_new=False)
+                updated += 1
+            except Exception:
+                failed += 1
+        await self.bot.save_state()
+        results.append(tr(interaction.locale, f"身分組訊息已更新 {updated} 則", f"Self-role messages updated: {updated}"))
+        if failed:
+            results.append(tr(interaction.locale, f"失敗 {failed} 則", f"Failed: {failed}"))
+        await interaction.followup.send("✅ " + "\n".join(results), ephemeral=True)
 
     @app_commands.command(name="lang", description="設定伺服器公開訊息語言（中文 / English）")
     @app_commands.choices(language=[

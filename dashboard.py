@@ -21,6 +21,7 @@ from cogs.engage import poll_counts
 from cogs.ticket import get_opener_id, is_ticket_channel
 from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, get_welcome, publish_selfrole
 from translator import guild_en, msg as tmsg
+from permissions_util import CORE_PERMISSIONS, missing_guild
 
 STARTED_AT = time.time()
 CLIENT_SECRET = os.environ.get("DISCORD_CLIENT_SECRET", "")
@@ -260,6 +261,7 @@ def register_dashboard(app, bot):
             {"label": _t("投票", "Polls"), "detail": _t(f"進行中 {active_poll} 個", f"{active_poll} active"), "state": "ok" if active_poll else "idle", "text": _t("進行中", "Active") if active_poll else _t("沒有進行中", "None active")},
         ]
         return jsonify(
+            missing_perms=missing_guild(guild, CORE_PERMISSIONS),
             name=guild.name,
             lang=config.get("lang", "zh"),
             members=guild.member_count,
@@ -324,6 +326,25 @@ def register_dashboard(app, bot):
             selfrole_updated=updated,
             selfrole_failed=failed,
         )
+
+    @app.post("/api/guilds/<guild_id>/warns/revoke")
+    @guarded
+    def revoke_warn(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        reason = str(data.get("reason", "")).strip()
+        if not reason:
+            return jsonify(error="撤銷警告需要填寫理由"), 400
+        cog = bot.get_cog("WarnCog")
+        if not cog:
+            return jsonify(error="警告模組未載入"), 503
+        ok, status = run_on_bot(cog.revoke(guild, str(data.get("member", "")), str(data.get("id", "")), reason), timeout=30)
+        if not ok:
+            return jsonify(error="找不到這則警告或已撤銷" if status != "already" else "此警告已撤銷"), 400
+        audit(guild, "撤銷成員警告")
+        return jsonify(ok=True)
 
     @app.get("/api/guilds/<guild_id>/stats")
     @guarded
@@ -676,6 +697,7 @@ def register_dashboard(app, bot):
                 continue
             out.append({
                 "id": str(m.id), "name": m.name, "display": m.display_name, "avatar": m.display_avatar.url, "bot": m.bot,
+                "warns": [dict(w) for w in bot.warn_db.get(guild.id, {}).get(str(m.id), [])],
                 "wl": m.id in wl, "op": m.id in op,
                 "roles": [r.name for r in reversed(m.roles) if not r.is_default()][:6],
                 "timeout_until": timed,

@@ -348,6 +348,13 @@ def localize_view(en: bool, view):
 
 
 EN.update({
+    "警告成員並發送 embed 通知": "Warn a member and send an embed notice",
+    "要警告的成員": "Member to warn",
+    "警告理由": "Reason for the warning",
+    "是否同時發送到通告頻道": "Also post an announcement in the announcement channel",
+    "以目前伺服器語言重新發送面板與身分組訊息": "Re-post panels and self-role messages in the current server language",
+    "以目前伺服器語言重新發送面板與身分組訊息（需確認）": "Re-post panels and self-role messages in the current server language (confirmation required)",
+
     "顯示 Server.cat 指令手冊": "Show the Server.cat command manual",
     "伺服器參數設定（單一指令，依項目選擇）": "Server settings in one command: choose an item",
     "設定伺服器公開訊息語言（中文 / English）": "Set the language for public server messages",
@@ -374,4 +381,46 @@ EN.update({
     "成員（白名單與操作權限）": "Member (allow list and operator access)",
     "身分組（票務管理身分組）": "Role (ticket staff roles)",
     "伺服器公開訊息的語言": "Language for public server messages",
+})
+
+
+EN.update({
+    "懲處成員": "Punish a member (ban, kick or timeout)",
+    "目標成員": "Member to punish",
+    "懲處動作": "Action to take",
+    "懲處原因 (選填)": "Reason (optional)",
+    "禁言分鐘數 (僅timeout時需要, 選填)": "Timeout length in minutes (timeout only, optional)",
+    "是否發送通告到通告頻道 (預設發送)": "Post an announcement to the announcement channel (default: yes)",
+    "身分組綜合管理": "Manage roles",
+    "選擇動作": "Choose an action",
+    "指定身分組 (僅 add/remove 時需要)": "Role (required for add and remove)",
+    "要刪除的訊息數量 (1–500)": "Number of messages to delete (1–500)",
+    "全服文字與語音禁言鎖定": "Lock or unlock chat and voice server-wide",
+    "強制全體移動語音頻道": "Move everyone in voice into one channel",
+    "導出或還原伺服器結構": "Export or restore the server structure",
+    "以機器人名義私訊成員": "Send a direct message to a member as the bot",
+    "調閱成員與機器人的私訊紀錄": "View the DM history between a member and the bot",
+    "獲取永久邀請連結": "Create a permanent invite link",
+    "機器人退出伺服器": "Make the bot leave this server",
+    "重新啟動機器人（僅限開發者）": "Restart the bot (developers only)",
+    "建立投票": "Create a poll",
+    "2 到 10 個選項，用 | 分隔": "2 to 10 options, separated by |",
+    "幾分鐘後結束，0 為手動結束": "Minutes until it ends (0 = end manually)",
+    "提前結束投票": "End a poll early",
+    "開始抽獎": "Start a giveaway",
+    "幾分鐘後結束": "Minutes until it ends",
+    "限定參加的身分組（選填）": "Role required to enter (optional)",
+    "提前結束抽獎並抽出中獎者": "End a giveaway early and draw the winners",
+    "重新抽出中獎者": "Reroll the winners",
+    "語音頻道連線與音樂播放": "Join or leave voice and play music",
+    "停止當前音樂播放": "Stop the current playback",
+    "文字轉語音朗讀": "Read text aloud (text-to-speech)",
+    "檢視機器人系統數據與效能": "View bot status and performance",
+    "查看指定成員的詳細資料與頭像": "View a member's details and avatar",
+    "工單管理": "Ticket management",
+    "將成員加入目前工單頻道": "Add a member to this ticket channel",
+    "要加入的成員": "Member to add",
+    "將成員移出目前工單頻道": "Remove a member from this ticket channel",
+    "要移出的成員": "Member to remove",
+    "關閉工單（與按鈕相同效果）": "Close the ticket (same as the button)"
 })

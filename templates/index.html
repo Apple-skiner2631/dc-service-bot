@@ -459,6 +459,18 @@ body.has-unsaved{padding-bottom:64px}
 .nav-ico svg,.ico svg,.ico span,.nav-ico span{display:block;margin:auto}
 .brand{align-items:center}.logo{display:block}
 .chart{width:100%;height:auto;display:block}
+.cf-overlay{position:fixed;inset:0;background:rgba(5,7,12,.6);display:flex;align-items:center;justify-content:center;z-index:300;backdrop-filter:blur(3px)}
+.cf-box{background:#1a1d26;border:1px solid #2c3140;border-radius:14px;padding:22px 22px 18px;max-width:440px;width:calc(100% - 32px);box-shadow:0 24px 64px rgba(0,0,0,.55);color:#e6e8ee}
+.cf-title{font-weight:700;font-size:16px;margin-bottom:10px}
+.cf-body{color:#a3aab8;font-size:14px;line-height:1.65;white-space:pre-line;margin-bottom:18px}
+.cf-input{width:100%;box-sizing:border-box;background:#11141a;border:1px solid #2c3140;border-radius:10px;color:#e6e8ee;padding:10px 12px;font:inherit;resize:vertical;margin:4px 0 18px}
+.cf-input:focus{outline:none;border-color:#5865f2}
+.cf-invalid{border-color:#ed4245 !important}
+.cf-actions{display:flex;justify-content:flex-end;gap:10px}
+.ovrow{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin:14px 0}
+.ev{padding:10px 0;border-top:1px solid #242936}
+.ev:first-child{border-top:0}
+@media (max-width: 860px){.ovrow{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -718,6 +730,63 @@ function acc(title, desc, body, opts = {}) {
   return el;
 }
 
+let lastEditable = null;
+document.addEventListener("focusin", e => {
+  const t = e.target;
+  if (t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && (!t.type || t.type === "text")))) lastEditable = t;
+});
+function insertToken(token) {
+  const el = lastEditable;
+  if (!el || !document.body.contains(el)) return toast(LANG === "en" ? "Click a text field first" : "請先點選要插入的輸入框");
+  const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? s;
+  el.value = el.value.slice(0, s) + token + el.value.slice(e);
+  el.focus();
+  el.setSelectionRange(s + token.length, s + token.length);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+const varChips = () => mk("div", { className: "form", style: "margin-top:4px" },
+  ...["%user%", "%username%", "%guild%", "%count%", "%avatar%"].map(tok => mk("button", { className: "btn gray sm", textContent: tok, onclick: () => insertToken(tok) })));
+const PERM_LABELS = {
+  manage_channels: ["管理頻道", "Manage Channels"], manage_roles: ["管理身分組", "Manage Roles"],
+  manage_messages: ["管理訊息", "Manage Messages"], send_messages: ["發送訊息", "Send Messages"],
+  embed_links: ["嵌入連結", "Embed Links"], read_message_history: ["讀取訊息歷史", "Read Message History"],
+  ban_members: ["封鎖成員", "Ban Members"], kick_members: ["踢出成員", "Kick Members"],
+  moderate_members: ["禁言成員", "Moderate Members"], move_members: ["移動成員", "Move Members"],
+  connect: ["連線", "Connect"], create_instant_invite: ["建立邀請", "Create Invite"],
+};
+function permBanner(missing) {
+  if (!missing.length) return mk("span");
+  const en = LANG === "en";
+  const names = missing.map(n => (PERM_LABELS[n] || [n, n])[en ? 1 : 0]).join(en ? ", " : "、");
+  return mk("div", { className: "card", style: "border:1px solid #ed4245;background:#2a1719;margin-bottom:14px" },
+    mk("div", { className: "bold", textContent: en ? "Missing bot permissions" : "機器人缺少權限" }),
+    mk("div", { className: "mute small", textContent: (en ? "Some features may not work. Missing: " : "部分功能可能無法運作，缺少：") + names }));
+}
+function overviewRow(s7, acts) {
+  const en = LANG === "en";
+  const days = s7.daily || [];
+  const names = en ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["日", "一", "二", "三", "四", "五", "六"];
+  const dayName = k => names[new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8)).getDay()];
+  let bars = emptyNote();
+  if (days.length) {
+    const W = 640, H = 200, P = 24;
+    const max = Math.max(1, ...days.map(r => r.n));
+    const bw = (W - 2 * P) / days.length;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
+    days.forEach((r, i) => {
+      const bh = r.n / max * (H - 2 * P - 14);
+      svg.append(svgEl("rect", { x: P + i * bw + bw * 0.2, y: H - P - 14 - bh, width: bw * 0.6, height: Math.max(bh, 2), rx: 4, fill: "#5865f2" }));
+      svg.append(svgText(dayName(r.d), P + i * bw + bw / 2, H - 2, "middle"));
+    });
+    bars = mk("div", {}, svg);
+  }
+  const list = (acts || []).slice(0, 5).map(a => mk("div", { className: "ev" },
+    mk("div", { className: "bold", textContent: a.x }),
+    mk("div", { className: "mute small", textContent: `${a.u} · ${new Date(a.t * 1000).toLocaleString()}` })));
+  return mk("div", { className: "ovrow" },
+    mk("div", { className: "blk" }, mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: en ? "Command usage (last 7 days)" : "指令使用量（近 7 天）" }))), bars),
+    mk("div", { className: "blk" }, mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: en ? "Recent activity" : "最近活動" }))), ...(list.length ? list : [emptyNote()])));
+}
 function langCard(id, current, reload) {
   const en = LANG === "en";
   const choose = async target => {
@@ -730,7 +799,7 @@ function langCard(id, current, reload) {
     if (p.selfrole_panels) lines.push(en ? `• ${p.selfrole_panels} self-role message(s) will be re-edited` : `• ${p.selfrole_panels} 則身分組領取訊息會重新編輯`);
     lines.push(en ? "• New messages use the new language. Welcome defaults that have not been customized also change. Polls and giveaways are not changed." : "• 之後新發的訊息使用新語言；未自訂的歡迎預設也會跟著改變。進行中與已結束的投票、抽獎不會被改寫。");
     const title = en ? `Change the server language to ${target === "en" ? "English" : "Chinese"}?` : `將伺服器語言改為${target === "en" ? "英文" : "中文"}？`;
-    if (!confirm(title + "\n\n" + lines.join("\n"))) return;
+    if (!await askConfirm(title + "\n\n" + lines.join("\n"))) return;
     try {
       const res = await api(`/api/guilds/${id}/lang`, { lang: target, apply: true });
       const parts = [];
@@ -835,9 +904,14 @@ async function overview(id, box) {
   const load = async () => {
     let d;
     try { d = await api(`/api/guilds/${id}/overview`); } catch (e) { return toast(e.message); }
+    let s7 = { daily: [], commands: [] }, acts = [];
+    try { s7 = await api(`/api/guilds/${id}/stats?days=7`); } catch (e) {}
+    try { acts = (await api(`/api/guilds/${id}/audit`)).entries || []; } catch (e) {}
     const stats = [["延遲", d.latency === null ? "-" : d.latency + " ms"], ["運行時間", fmtUp(d.uptime)], ["記憶體", d.memory + " MB"], ["成員數", d.members.toLocaleString()]];
     body.replaceChildren(
       mk("div", { className: "statgrid" }, ...stats.map(([t, v]) => mk("div", { className: "card" }, mk("div", { className: "mute small", textContent: t }), mk("div", { className: "v", textContent: v })))),
+      permBanner(d.missing_perms || []),
+      overviewRow(s7, acts),
       langCard(id, d.lang, load),
       mk("h2", { textContent: L("功能狀態") }),
       mk("div", { className: "fgrid" }, ...d.features.map(f => mk("div", { className: "card fc" },
@@ -932,7 +1006,7 @@ async function giveaway(id, box) {
       mk("span", { className: "pill " + (g.ended ? "" : "ok"), textContent: g.ended ? "已結束" : "進行中" }),
       mk("a", { className: "btn ghost sm", href: g.url, target: "_blank", rel: "noopener", textContent: "查看" }),
       g.ended ? btn("重抽", "sm", () => act(g, "reroll")) : btn("立即結束", "sm", () => act(g, "end")),
-      btn("刪除", "danger sm", () => { if (confirm("確定要刪除這個抽獎嗎？")) act(g, "delete"); }))) : [mk("div", { className: "mute", textContent: "還沒有抽獎。" })]));
+      btn("刪除", "danger sm", async () => { if (await askConfirm("確定要刪除這個抽獎嗎？")) act(g, "delete"); }))) : [mk("div", { className: "mute", textContent: "還沒有抽獎。" })]));
   };
   const start = btn("開始抽獎", "", async () => {
     if (!channel.value || !prize.value.trim()) return toast("請選擇頻道並輸入獎品");
@@ -973,7 +1047,7 @@ async function poll(id, box) {
         mk("span", { className: "pill " + (p.ended ? "" : "ok"), textContent: p.ended ? "已結束" : "進行中" })),
       ...p.options.map((o, i) => { const pct = p.voters ? Math.round(p.counts[i] * 100 / p.voters) : 0; return mk("div", { className: "pbar" }, mk("div", { className: "pfill", style: `width:${pct}%` }), mk("span", { textContent: o }), mk("b", { textContent: `${p.counts[i]} 票・${pct}%` })); }),
       mk("div", { className: "row", style: "margin-top:12px" }, mk("a", { className: "btn ghost sm", href: p.url, target: "_blank", rel: "noopener", textContent: "查看" }),
-        p.ended ? "" : btn("結束投票", "sm", () => act(p, "end")), btn("刪除", "danger sm", () => { if (confirm("確定要刪除這個投票嗎？")) act(p, "delete"); })))) : [mk("div", { className: "mute", textContent: "還沒有投票。" })]));
+        p.ended ? "" : btn("結束投票", "sm", () => act(p, "end")), btn("刪除", "danger sm", async () => { if (await askConfirm("確定要刪除這個投票嗎？")) act(p, "delete"); })))) : [mk("div", { className: "mute", textContent: "還沒有投票。" })]));
   };
   const create = btn("建立投票", "", async () => {
     if (!channel.value) return toast("請選擇頻道");
@@ -1003,7 +1077,7 @@ async function tools(id, box) {
   const minutes = mk("input", { type: "number", placeholder: "只刪除最近幾分鐘內的訊息（選填）", min: 1 });
   const target = pick(s.voice, "", "選擇語音頻道");
   const run = async (path, body, ok, ask) => {
-    if (!confirm(ask)) return;
+    if (!await askConfirm(ask)) return;
     try { const r = await api(`/api/guilds/${id}/${path}`, body); toast(r.count !== undefined ? `${ok}（${r.count}）` : ok); } catch (e) { toast(e.message); }
   };
   box.append(blocks(
@@ -1109,6 +1183,7 @@ async function welcome(id, box, mode = "welcome") {
     blk(L("歡迎訊息內容"), "新成員加入時發出的訊息，右邊是即時預覽。", mk("div", { className: "split" },
       mk("div", { className: "form" }, field(L("歡迎訊息頻道"), channel), field("標題（顯示在最上方，旁邊附伺服器圖示）", title), field("內文（支援 Markdown）", body),
         mk("div", { className: "mute small", textContent: "變數：%user% 提及、%username% 名稱、%guild% 伺服器、%count% 人數、%avatar% 頭像網址" }),
+        varChips(),
         mk("div", { className: "two" }, field("縮圖", thumb), field("大圖", image)), field("預設顏色（關閉循環時使用）", color),
         mk("label", { className: "switch" }, cycleToggle, "自動循環顏色"),
         field("循環色盤（開啟循環時依序使用）", palette),
@@ -1147,13 +1222,26 @@ async function members(id, box) {
     const wl = tgl(m.wl, async (on, el) => { if (!(await post("access", { list: "wl", enabled: on }, "已儲存"))) el.checked = !on; });
     const op = tgl(m.op, async (on, el) => { if (!(await post("access", { list: "op", enabled: on }, "已儲存"))) el.checked = !on; });
     const active = [];
+    const warnRecs = m.warns || [];
+    if (warnRecs.length) {
+      const live = warnRecs.filter(w => !w.revoked).length;
+      active.push(mk("div", { className: "card", style: "background:#211f16;border:1px solid #f0b232;margin-bottom:8px;padding:10px" },
+        mk("div", { className: "bold", textContent: `${L("警告次數")}：${live} / 3` }),
+        ...warnRecs.map(w => mk("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px" },
+          mk("div", { className: "mute small", textContent: `${new Date(w.at * 1000).toLocaleString()} · ${w.reason}` + (w.revoked ? ` · ${L("已撤銷")}：${w.revoke_reason || ""}` : "") }),
+          w.revoked ? mk("span", { className: "mute small", textContent: L("已撤銷") }) : btn(L("撤銷"), "danger sm", async () => {
+            const reason = await askReason(L("撤銷警告"), L("請填寫撤銷理由（會通知成員）"));
+            if (!reason) return;
+            try { await api(`/api/guilds/${id}/warns/revoke`, { member: m.id, id: w.id, reason }); toast(L("已撤銷警告")); load(); } catch (e) { toast(e.message); }
+          })))));
+    }
     if (m.timeout_until && m.timeout_until * 1000 > Date.now()) {
       const left = Math.max(0, Math.floor((m.timeout_until * 1000 - Date.now()) / 60000));
       active.push(mk("div", { className: "card", style: "background:#2a1a1a;border:1px solid #ed4245;margin-bottom:8px;padding:10px" },
         mk("div", { className: "bold", textContent: "生效中的懲罰：禁言" }),
         mk("div", { className: "mute small", textContent: `${L("剩餘約")} ${left} ${L("分鐘（至")} ${new Date(m.timeout_until * 1000).toLocaleString()}）` }),
         mk("div", { style: "margin-top:8px" }, btn("取消禁言", "danger sm", async () => {
-          if (!confirm(`${L("確定解除")} ${m.display} ${L("的禁言？")}`)) return;
+          if (!await askConfirm(`${L("確定解除")} ${m.display} ${L("的禁言？")}`)) return;
           try { await api(`/api/guilds/${id}/untimeout`, { member_id: m.id }); toast("已解除禁言"); load(); } catch (e) { toast(e.message); }
         }))));
     }
@@ -1163,7 +1251,7 @@ async function members(id, box) {
       mk("div", { className: "two" }, field("動作", action), field("原因", reason)),
       mk("div", { className: "two" }, field("禁言分鐘（僅禁言）", minutes), mk("label", { className: "switch", style: "align-self:end" }, ann, "發送通告")),
       mk("div", {}, btn("執行處罰", "danger", async () => {
-        if (confirm(LANG === "en" ? `Apply "${action.options[action.selectedIndex].text}" to ${m.display}?` : `確定要對 ${m.display} 執行「${action.options[action.selectedIndex].text}」嗎？`)) await post("punish", { action: action.value, reason: reason.value, minutes: +minutes.value, announce }, "已執行處罰");
+        if (await askConfirm(LANG === "en" ? `Apply "${action.options[action.selectedIndex].text}" to ${m.display}?` : `確定要對 ${m.display} 執行「${action.options[action.selectedIndex].text}」嗎？`)) await post("punish", { action: action.value, reason: reason.value, minutes: +minutes.value, announce }, "已執行處罰");
       })),
       mk("div", { className: "bold", textContent: "身分組" }),
       mk("div", { className: "two" }, field("選擇身分組", role), mk("div", { className: "row", style: "align-self:end" },
@@ -1177,7 +1265,7 @@ async function members(id, box) {
     const body = mk("div", { className: "form" },
       mk("div", { className: "mute small", textContent: b.reason ? `${L("原因：")}${b.reason}` : "沒有紀錄原因" }),
       mk("div", {}, btn("解除封鎖", "danger sm", async () => {
-        if (!confirm(`${L("確定解除封鎖")} ${b.display}?`)) return;
+        if (!await askConfirm(`${L("確定解除封鎖")} ${b.display}?`)) return;
         try { await api(`/api/guilds/${id}/unban`, { user_id: b.id }); toast("已解除封鎖"); load(); } catch (e) { toast(e.message); }
       })));
     return acc(b.display, `@${b.name}　${b.id}`, body, { lead: avatar(b.display, b.avatar, 36, true) });
@@ -1222,7 +1310,7 @@ async function tickets(id, box) {
         mk("span", { className: "pill " + (r.state === "pending" ? "warn" : "ok"), textContent: r.state === "pending" ? "待處理" : "已處理" }),
         mk("div", { className: "row", style: "width:100%;margin-top:8px;gap:8px;flex-wrap:wrap" },
           r.state === "pending" ? btn("關閉", "sm", () => act(r, "close")) : btn("復原", "sm", () => act(r, "reopen")),
-          btn("刪除", "danger sm", () => { if (confirm(`${L("確定要刪除")} #${r.name}? ${L("無法復原。")}`)) act(r, "delete"); }),
+          btn("刪除", "danger sm", async () => { if (await askConfirm(`${L("確定要刪除")} #${r.name}? ${L("無法復原。")}`)) act(r, "delete"); }),
           mid,
           btn("加入成員", "ghost sm", () => { const v = mid.value.replace(/\D/g, ""); if (!v) return toast("請輸入成員 ID"); act(r, "add", { member_id: v }); }),
           btn("移出成員", "ghost sm", () => { const v = mid.value.replace(/\D/g, ""); if (!v) return toast("請輸入成員 ID"); act(r, "remove", { member_id: v }); })
@@ -1413,7 +1501,7 @@ async function schedule(id, box) {
             try { await api(`/api/guilds/${id}/schedules/${j.id}/run`, {}); toast("已觸發"); load(); } catch (e) { toast(e.message); }
           }),
           btn("刪除", "danger sm", async () => {
-            if (!confirm("確定刪除？")) return;
+            if (!await askConfirm("確定刪除？")) return;
             try { await api(`/api/guilds/${id}/schedules/${j.id}`, {}, "DELETE"); toast("已刪除"); load(); } catch (e) { toast(e.message); }
           })
         )
@@ -1537,7 +1625,7 @@ async function backup(id, box) {
   const preview = mk("div", { className: "sum", style: "display:none" });
   const status = mk("div", { className: "form" });
   const go = btn("開始還原", "danger", async () => {
-    if (!data || !confirm("確定要用這份備份檔還原嗎？只會新增不存在的身分組與頻道，不會刪除或覆蓋現有的內容。")) return;
+    if (!data || !await askConfirm("確定要用這份備份檔還原嗎？只會新增不存在的身分組與頻道，不會刪除或覆蓋現有的內容。")) return;
     go.disabled = true;
     try { await api(`/api/guilds/${id}/backup_restore`, { data }); toast("已開始還原"); } catch (e) { toast(e.message); go.disabled = false; }
     refresh();
@@ -1601,7 +1689,7 @@ async function system(id, box) {
   box.replaceChildren(phead("日誌與系統", "重新啟動機器人，並查看最近的日誌。"),
     mk("div", { className: "card fc" }, mk("div", {}, mk("div", { className: "bold", textContent: "重新啟動機器人" }), mk("div", { className: "mute small", textContent: "約需 30 到 90 秒，期間所有指令都無法使用。" })),
       btn("重新啟動", "danger", async () => {
-        if (!confirm("確定要重新啟動機器人嗎？")) return;
+        if (!await askConfirm("確定要重新啟動機器人嗎？")) return;
         try { await api("/api/restart", {}); toast("正在重新啟動，請稍候再重新整理"); } catch (e) { toast(e.message); }
       })),
     mk("h2", { textContent: "機器人日誌" }), logs);
@@ -2007,8 +2095,46 @@ const UI_EN = {
 
 function L(s) { return enText(s); }
 
-const _nativeConfirm = window.confirm.bind(window);
-window.confirm = m => _nativeConfirm(enText(String(m)));
+function askConfirm(title, body) {
+  return new Promise(resolve => {
+    const en = LANG === "en";
+    const overlay = mk("div", { className: "cf-overlay" });
+    const finish = v => { overlay.remove(); document.removeEventListener("keydown", onKey); resolve(v); };
+    const onKey = e => { if (e.key === "Escape") finish(false); else if (e.key === "Enter") finish(true); };
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", e => { if (e.target === overlay) finish(false); });
+    overlay.append(mk("div", { className: "cf-box" },
+      mk("div", { className: "cf-title", textContent: title }),
+      body ? mk("div", { className: "cf-body", textContent: body }) : mk("span"),
+      mk("div", { className: "cf-actions" },
+        mk("button", { className: "btn gray", textContent: en ? "Cancel" : "取消", onclick: () => finish(false) }),
+        mk("button", { className: "btn", textContent: en ? "Confirm" : "確認", onclick: () => finish(true) }))));
+    document.body.append(overlay);
+    overlay.querySelector(".btn:not(.gray)").focus();
+  });
+}
+function askReason(title, placeholder) {
+  return new Promise(resolve => {
+    const en = LANG === "en";
+    const input = mk("textarea", { className: "cf-input", rows: 3, placeholder: placeholder || "" });
+    const overlay = mk("div", { className: "cf-overlay" });
+    const finish = v => { overlay.remove(); resolve(v); };
+    const submit = () => {
+      const value = input.value.trim();
+      if (!value) { input.classList.add("cf-invalid"); input.focus(); return; }
+      finish(value);
+    };
+    overlay.addEventListener("click", e => { if (e.target === overlay) finish(null); });
+    overlay.append(mk("div", { className: "cf-box" },
+      mk("div", { className: "cf-title", textContent: title }),
+      input,
+      mk("div", { className: "cf-actions" },
+        mk("button", { className: "btn gray", textContent: en ? "Cancel" : "取消", onclick: () => finish(null) }),
+        mk("button", { className: "btn", textContent: en ? "Submit" : "送出", onclick: submit }))));
+    document.body.append(overlay);
+    input.focus();
+  });
+}
 
 function toggleLang() {
   localStorage.setItem("sc_lang", LANG === "zh" ? "en" : "zh");

@@ -2276,5 +2276,15 @@
   "最常用的指令": "Most used commands",
   "每小時平均在包廂中的人數（星期 × 小時）": "Average people in rooms per hour (weekday × hour)",
   "成員人數、語音包廂使用時段與指令使用頻率。每 10 分鐘取樣一次，保留 90 天。": "Member count, voice room usage by hour and command usage. Sampled every 10 minutes and kept for 90 days.",
-  "單次時間": "One-time"
+  "單次時間": "One-time",
+  "警告次數": "Warnings",
+  "已撤銷": "Revoked",
+  "撤銷警告": "Revoke warning",
+  "請填寫撤銷理由（會通知成員）": "Enter the reason for revoking (the member will be notified)",
+  "已撤銷警告": "Warning revoked",
+  "機器人缺少權限": "Missing bot permissions",
+  "部分功能可能無法運作，缺少：": "Some features may not work. Missing: ",
+  "指令使用量（近 7 天）": "Command usage (last 7 days)",
+  "最近活動": "Recent activity",
+  "請先點選要插入的輸入框": "Click a text field first"
 }
