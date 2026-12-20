@@ -9,6 +9,7 @@ from translator import guild_en, localize_embed, localize_view, msg as tmsg
 voice_owners = {}
 
 TEMP_SUFFIX = " 的語音頻道"
+TEMP_SUFFIX_EN = "'s voice channel"
 
 E_MENU_SETTINGS = discord.PartialEmoji(name="menu_settings", id=1531236010413920276)
 E_NAME = discord.PartialEmoji(name="e_name", id=1531235954893783070)
@@ -47,6 +48,74 @@ def is_authorized(member: discord.Member, channel) -> bool:
     if voice_owners.get(channel.id) == member.id:
         return True
     return channel.permissions_for(member).manage_channels
+
+
+async def _purge_bot_panels(channel, match):
+    me = channel.guild.me
+    async for message in channel.history(limit=60):
+        if message.author.id != me.id or not message.embeds:
+            continue
+        if match(message.embeds[0].title or ""):
+            try:
+                await message.delete()
+            except discord.HTTPException:
+                pass
+
+
+async def relocalize_rooms(bot, guild, en):
+    updated = 0
+    panel_titles = {tmsg(True, "voice_panel_title"), tmsg(False, "voice_panel_title")}
+    is_panel = lambda title: title in panel_titles
+    is_text_welcome = lambda title: title.startswith("💬")
+    for vc in list(guild.voice_channels):
+        if vc.id not in voice_owners:
+            continue
+        owner = guild.get_member(voice_owners[vc.id])
+        if owner:
+            owner_name = owner.display_name
+        else:
+            owner_name = vc.name.replace(TEMP_SUFFIX, "").replace(TEMP_SUFFIX_EN, "")
+        new_name = tmsg(en, "voice_room_name", name=owner_name)[:100]
+        if vc.name != new_name:
+            try:
+                await vc.edit(name=new_name)
+            except discord.HTTPException:
+                logging.warning(f"重新命名語音包廂失敗: {vc.id}")
+        await _purge_bot_panels(vc, is_panel)
+        if owner:
+            embed = discord.Embed(
+                title=tmsg(en, "voice_panel_title"),
+                description=tmsg(en, "voice_panel_desc", mention=owner.mention),
+                color=discord.Color.from_rgb(47, 49, 54),
+            )
+            embed.set_thumbnail(url=owner.display_avatar.url)
+            embed.set_footer(text=tmsg(en, "voice_panel_footer"))
+        else:
+            embed = discord.Embed(title=tmsg(en, "voice_panel_title"), color=discord.Color.from_rgb(47, 49, 54))
+            embed.set_footer(text=tmsg(en, "voice_panel_footer"))
+        try:
+            await vc.send(embed=embed, view=localize_view(en, ControlPanelView()))
+        except discord.HTTPException:
+            logging.warning(f"重新發送包廂面板失敗: {vc.id}")
+            continue
+        text = find_text_for_voice(guild, vc.id)
+        if text:
+            try:
+                await text.edit(name=f"💬-{new_name}"[:100])
+            except discord.HTTPException:
+                logging.warning(f"重新命名文字頻道失敗: {text.id}")
+            await _purge_bot_panels(text, is_text_welcome)
+            welcome = discord.Embed(
+                title=tmsg(en, "voice_text_title", channel=new_name),
+                description=tmsg(en, "voice_text_desc", mention=text.mention),
+                color=discord.Color.green(),
+            )
+            try:
+                await text.send(embed=welcome, view=localize_view(en, DeleteTextChannelView()))
+            except discord.HTTPException:
+                logging.warning(f"重新發送文字頻道歡迎失敗: {text.id}")
+        updated += 1
+    return updated
 
 
 def find_text_for_voice(guild: discord.Guild, voice_id: int):
@@ -456,7 +525,7 @@ class VoiceMaster(commands.Cog):
                 trigger
                 and trigger.category
                 and channel.category == trigger.category
-                and channel.name.endswith(TEMP_SUFFIX)
+                and (channel.name.endswith(TEMP_SUFFIX) or channel.name.endswith(TEMP_SUFFIX_EN))
             )
         if not is_temp:
             return

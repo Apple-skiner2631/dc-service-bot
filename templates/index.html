@@ -1222,6 +1222,15 @@ async function members(id, box) {
     const wl = tgl(m.wl, async (on, el) => { if (!(await post("access", { list: "wl", enabled: on }, "已儲存"))) el.checked = !on; });
     const op = tgl(m.op, async (on, el) => { if (!(await post("access", { list: "op", enabled: on }, "已儲存"))) el.checked = !on; });
     const active = [];
+    active.push(mk("div", { style: "margin-bottom:8px" }, btn(L("警告成員"), "gray sm", async () => {
+      const reason = await askReason(L("警告成員"), L("警告理由"));
+      if (!reason) return;
+      try {
+        const r = await api(`/api/guilds/${id}/warn`, { member: m.id, reason, announce: false });
+        toast(`${L("已警告")} (${r.count} / 3)${r.count >= 3 ? "：" + L("請使用處罰面板處理") : ""}`);
+        load();
+      } catch (e) { toast(e.message); }
+    })));
     const warnRecs = m.warns || [];
     if (warnRecs.length) {
       const live = warnRecs.filter(w => !w.revoked).length;

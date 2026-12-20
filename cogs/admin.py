@@ -656,6 +656,9 @@ class Admin(commands.Cog):
                 failed += 1
         await self.bot.save_state()
         results.append(tr(interaction.locale, f"身分組訊息已更新 {updated} 則", f"Self-role messages updated: {updated}"))
+        from cogs.voice import relocalize_rooms
+        rooms = await relocalize_rooms(self.bot, guild, guild_en(self.bot, guild.id))
+        results.append(tr(interaction.locale, f"語音包廂已更新 {rooms} 間", f"Voice rooms updated: {rooms}"))
         if failed:
             results.append(tr(interaction.locale, f"失敗 {failed} 則", f"Failed: {failed}"))
         await interaction.followup.send("✅ " + "\n".join(results), ephemeral=True)

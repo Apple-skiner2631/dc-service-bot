@@ -317,6 +317,7 @@ MSG = {
     "voice_text_desc": ("歡迎來到專屬文字頻道 {mention}！\n\n📌 **說明：**\n• 此頻道為此語音包廂的臨時文字討論區。\n• 語音包廂清空後，此文字頻道會一併自動刪除。\n• 點擊下方按鈕可由房主或管理員隨時手動刪除此文字頻道。",
                         "Welcome to the private text channel {mention}!\n\n📌 **Notes:**\n• This channel is the temporary text discussion area for this voice room.\n• When the voice room is empty, this text channel is deleted automatically.\n• Use the button below to have the owner or staff delete this channel at any time."),
     "voice_text_footer": ("房主：{name}", "Owner: {name}"),
+    "voice_room_name": ("{name} 的語音頻道", "{name}'s voice channel"),
     "voice_panel_title": ("🔊 歡迎來到你的專屬語音頻道", "🔊 Welcome to your private voice channel"),
     "voice_panel_desc": ("你好 {mention}！\n 使用下方選單調整頻道設定：\n──────────────────────────\n**頻道設定**\n\n──────────────────────────\n**頻道權限**",
                          "Hi {mention}!\n Use the menu below to adjust the channel settings:\n──────────────────────────\n**Channel settings**\n\n──────────────────────────\n**Channel permissions**"),

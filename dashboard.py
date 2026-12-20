@@ -327,6 +327,26 @@ def register_dashboard(app, bot):
             selfrole_failed=failed,
         )
 
+    @app.post("/api/guilds/<guild_id>/warn")
+    @guarded
+    def web_warn(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        reason = str(data.get("reason", "")).strip()
+        if not reason:
+            return jsonify(error="請填寫警告理由"), 400
+        member = guild.get_member(int(data.get("member", 0))) if str(data.get("member", "")).isdigit() else None
+        if not member or member.bot:
+            return jsonify(error="找不到此成員"), 404
+        cog = bot.get_cog("WarnCog")
+        if not cog:
+            return jsonify(error="警告模組未載入"), 503
+        result = run_on_bot(cog.warn_member(guild, member, reason, bool(data.get("announce")), "web"), timeout=30)
+        audit(guild, "網頁警告成員")
+        return jsonify(result)
+
     @app.post("/api/guilds/<guild_id>/warns/revoke")
     @guarded
     def revoke_warn(guild_id):

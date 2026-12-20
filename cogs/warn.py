@@ -7,7 +7,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from translator import guild_en, tr
+from translator import guild_en, tr, is_en_locale
 from permissions_util import missing_guild, sentence
 
 WARN_LIMIT = 3
@@ -66,6 +66,30 @@ class WarnCog(commands.Cog):
         except discord.HTTPException:
             return False
 
+    async def warn_member(self, guild, member, reason, announce, actor_id):
+        en = guild_en(self.bot, guild.id)
+        records = member_records(self.bot, guild.id, member.id)
+        records.append({"id": secrets.token_hex(4), "reason": reason[:500], "by": str(actor_id), "at": int(time.time()), "revoked": False, "revoke_reason": None})
+        count = active_count(records)
+        await self.bot.save_state()
+        dm_ok = await self.notify_member(
+            guild, member, en,
+            title="⚠️ Warning" if en else "⚠️ 警告通知",
+            description=(f"You have been warned in **{guild.name}**." if en else f"你在 **{guild.name}** 收到一則警告。"),
+            fields=[
+                ("Reason" if en else "原因", reason[:1000]),
+                ("Warnings" if en else "目前警告次數", f"{count} / {WARN_LIMIT}"),
+            ],
+        )
+        announced = False
+        if announce:
+            announced = await self.announce(
+                guild, en,
+                title="⚠️ Warning issued" if en else "⚠️ 警告通告",
+                description=(f"{member.mention} has been warned.\n> **Reason:** {reason[:500]}" if en else f"{member.mention} 已被警告。\n> **原因：** {reason[:500]}"),
+            )
+        return {"count": count, "dm": dm_ok, "announced": announced}
+
     @app_commands.command(name="warn", description="警告成員並發送 embed 通知")
     @app_commands.describe(member="要警告的成員", reason="警告理由", announce="是否同時發送到通告頻道")
     async def warn(self, interaction: discord.Interaction, member: discord.Member, reason: str, announce: bool = False):
@@ -122,7 +146,11 @@ class WarnCog(commands.Cog):
                                "Choose the next action. You will be asked for a reason, and the member will be notified."),
                 color=discord.Color.red(),
             )
-            await interaction.followup.send(embed=panel, view=WarnActionView(self, member.id, interaction.locale), ephemeral=True)
+            try:
+                await interaction.followup.send(embed=panel, view=WarnActionView(self, member.id, interaction.locale), ephemeral=True)
+            except Exception:
+                logging.exception("警告處置面板發送失敗")
+                await interaction.followup.send(tr(interaction.locale, "❌ 無法顯示處置面板，請通知開發者查看日誌。", "❌ Could not show the action panel. Please ask the developer to check the logs."), ephemeral=True)
 
     async def take_action(self, guild, member_id, kind, reason, minutes, actor_locale):
         en = guild_en(self.bot, guild.id)
@@ -202,7 +230,7 @@ class WarnActionView(discord.ui.View):
         super().__init__(timeout=900)
         self.cog = cog
         self.member_id = member_id
-        en = (locale or "").lower().startswith("en")
+        en = is_en_locale(locale)
         labels = [
             ("ban", "Ban" if en else "封鎖", discord.ButtonStyle.danger),
             ("timeout", "Timeout" if en else "禁言", discord.ButtonStyle.secondary),

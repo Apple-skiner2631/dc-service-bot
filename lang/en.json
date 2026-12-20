@@ -2286,5 +2286,9 @@
   "部分功能可能無法運作，缺少：": "Some features may not work. Missing: ",
   "指令使用量（近 7 天）": "Command usage (last 7 days)",
   "最近活動": "Recent activity",
-  "請先點選要插入的輸入框": "Click a text field first"
+  "請先點選要插入的輸入框": "Click a text field first",
+  "警告成員": "Warn member",
+  "警告理由": "Warning reason",
+  "已警告": "Warned",
+  "請使用處罰面板處理": "use the punish panel to act"
 }
