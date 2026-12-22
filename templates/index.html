@@ -520,8 +520,8 @@ body.has-unsaved{padding-bottom:64px}
 .gx-step{background:#1a1f2b;color:#cfd3de;border:0;width:34px;height:34px;font-size:18px;cursor:pointer;transition:background .12s}
 .gx-step:hover{background:#262d40;color:#fff}
 .gx-num-val{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
-input[type=checkbox]{-webkit-appearance:none;appearance:none;width:40px;height:22px;border-radius:999px;background:#2a2f3d;position:relative;cursor:pointer;margin:0;flex:none;transition:background .2s}
-input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#cfd3de;transition:transform .2s,background .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:inline-block;vertical-align:middle;width:40px;height:22px;border-radius:999px;background:#2a2f3d;position:relative;cursor:pointer;margin:0;padding:0;flex:none;transition:background .2s;border:0}
+input[type=checkbox]::after{content:"";position:absolute;top:50%;left:3px;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:#cfd3de;transition:transform .2s,background .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 input[type=checkbox]:checked{background:#5865f2}
 input[type=checkbox]:checked::after{transform:translateX(18px);background:#fff}
 input[type=checkbox]:focus-visible{outline:2px solid rgba(88,101,242,.5);outline-offset:2px}
@@ -530,6 +530,8 @@ select:focus{outline:none;border-color:#5865f2;box-shadow:0 0 0 3px rgba(88,101,
 option{background:#171a22;color:#e6e8ee}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start}
+.blocks .blk.wide{grid-column:1/-1}
 .gx-grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .gx-card{background:#171a22;border:1px solid #242936;border-radius:16px;padding:14px;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
 .gx-card:hover{transform:translateY(-2px);border-color:#3a4256;box-shadow:0 10px 26px rgba(0,0,0,.35)}
@@ -1617,6 +1619,7 @@ async function welcome(id, box, mode = "welcome") {
 }
 
 async function members(id, box) {
+  const en = LANG === "en";
   box.replaceChildren(phead("成員管理", "搜尋成員，處罰、調整身分組，或加入白名單與授權操作。"));
   let s;
   try { s = await api(`/api/guilds/${id}/settings`); } catch (e) { return toast(e.message); }
@@ -1881,7 +1884,7 @@ async function music(id, box) {
     blk("現在播放", "目前的歌曲與控制，每幾秒自動更新。", now, { wide: true }),
     blk("播放音樂", d.available ? "貼上網址，機器人會加入語音頻道並開始播放，新的歌會取代目前播放。" : "音樂模組尚未載入。", mk("div", { className: "form" },
       field("語音頻道", voiceSel), field("音樂網址", url), field("發出播放面板的頻道（選填）", textSel), mk("div", {}, play))),
-    blk("播放單", "每個伺服器各自的播放單。可加入網址或上傳音檔，選擇語音頻道後即可播放。", plHost, { wide: true }),
+    blk("播放單", "每個伺服器各自的播放單。可加入網址或上傳音檔，選擇語音頻道後即可播放。", plHost),
     blk("文字轉語音 (TTS)", "在語音頻道朗讀文字。若未選頻道，會使用機器人目前所在的語音頻道。", mk("div", { className: "form" },
       field("語音頻道（選填）", ttsVoice), field("語言", ttsLang), field("文字", ttsText), mk("div", {}, ttsBtn)))));
   playlistPanel(id, plHost);
