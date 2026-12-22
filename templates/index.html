@@ -489,6 +489,71 @@ body.has-unsaved{padding-bottom:64px}
   .statgrid{grid-template-columns:1fr 1fr!important}
   .content .hd,.content .form{flex-wrap:wrap}
 }
+@keyframes gxFade{from{opacity:0}to{opacity:1}}
+@keyframes gxPop{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes gxFadeOut{to{opacity:0}}
+.gx-overlay{position:fixed;inset:0;background:rgba(5,7,12,.62);display:flex;align-items:center;justify-content:center;z-index:310;animation:gxFade .18s ease both;padding:16px;backdrop-filter:blur(4px)}
+.gx-overlay.gx-out{animation:gxFadeOut .16s ease both}
+.gx-box{background:#171a22;border:1px solid #2a2f3d;border-radius:18px;width:min(760px,100%);max-height:88vh;overflow:auto;padding:22px;animation:gxPop .26s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 30px 80px rgba(0,0,0,.55);color:#e6e8ee}
+.gx-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.gx-title{font-size:18px;font-weight:700}
+.gx-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:16px}
+@media (max-width:760px){.gx-grid{grid-template-columns:1fr}}
+.gx-pane{background:#11141a;border:1px solid #232836;border-radius:14px;padding:14px}
+.gx-section{color:#8b93a7;font-size:12px;margin:6px 0 8px;letter-spacing:.04em}
+.gx-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.gx-col{display:block;margin:10px 0}
+.gx-label{color:#b7bdcb;font-size:13px}
+.gx-input{width:100%;box-sizing:border-box;background:#0b0d12;border:1px solid #2a2f3d;border-radius:10px;padding:10px 12px;color:#e6e8ee;font:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+.gx-input:focus{border-color:#5865f2;box-shadow:0 0 0 3px rgba(88,101,242,.25)}
+.gx-area{resize:vertical;min-height:84px}
+.gx-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.gx-chip{background:#1f2431;border:1px solid #2c3345;color:#a9b4ff;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;transition:transform .12s,background .15s}
+.gx-chip:hover{background:#262d40;transform:translateY(-1px)}
+.gx-preview{background:#0b0d12;border-left:3px solid #5865f2;border-radius:10px;padding:12px;min-height:48px;font-size:13px;line-height:1.6;color:#d9dde8;white-space:pre-wrap}
+.gx-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.gx-btn{background:#5865f2;color:#fff;border:0;border-radius:10px;padding:9px 18px;font-weight:600;cursor:pointer;transition:transform .12s,filter .15s}
+.gx-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.gx-btn.ghost{background:#1f2431;color:#b7bdcb}
+.gx-btn.small{padding:6px 12px;font-size:13px}
+.gx-stepper{display:inline-flex;align-items:center;background:#0b0d12;border:1px solid #2a2f3d;border-radius:10px;overflow:hidden}
+.gx-step{background:#1a1f2b;color:#cfd3de;border:0;width:34px;height:34px;font-size:18px;cursor:pointer;transition:background .12s}
+.gx-step:hover{background:#262d40;color:#fff}
+.gx-num-val{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:40px;height:22px;border-radius:999px;background:#2a2f3d;position:relative;cursor:pointer;margin:0;flex:none;transition:background .2s}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#cfd3de;transition:transform .2s,background .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+input[type=checkbox]:checked{background:#5865f2}
+input[type=checkbox]:checked::after{transform:translateX(18px);background:#fff}
+input[type=checkbox]:focus-visible{outline:2px solid rgba(88,101,242,.5);outline-offset:2px}
+select{-webkit-appearance:none;appearance:none;background-color:#0b0d12;border:1px solid #2a2f3d;color:#e6e8ee;border-radius:10px;padding:9px 34px 9px 12px;font:inherit;cursor:pointer;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%238b93a7' stroke-width='1.6' fill='none'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
+select:focus{outline:none;border-color:#5865f2;box-shadow:0 0 0 3px rgba(88,101,242,.25)}
+option{background:#171a22;color:#e6e8ee}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.gx-grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.gx-card{background:#171a22;border:1px solid #242936;border-radius:16px;padding:14px;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
+.gx-card:hover{transform:translateY(-2px);border-color:#3a4256;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.gx-card.off{opacity:.7}
+.gx-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gx-card-name{font-weight:700;font-size:15px}
+.gx-card-sub{color:#8b93a7;font-size:12px;margin-top:8px;line-height:1.5}
+.gx-card-msg{color:#6f7890;font-size:11px;margin-top:8px}
+.gx-pill{font-size:11px;padding:3px 9px;border-radius:999px;background:#242936;color:#8b93a7;white-space:nowrap}
+.gx-pill.on{background:rgba(74,222,128,.14);color:#4ade80}
+.gx-log{padding:8px 0;border-top:1px solid #262b37;font-size:13px}
+.gx-log-t{color:#6f7890;font-size:11px;margin-top:2px}
+.pl-scroll{max-height:380px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#2a2f3d transparent}
+.pl-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#161a22;border:1px solid #232836;margin-bottom:8px;transition:transform .12s,border-color .15s}
+.pl-row:hover{transform:translateX(2px);border-color:#3a4256}
+.pl-idx{width:22px;color:#6f7890;font-size:12px;text-align:center}
+.pl-meta{flex:1;min-width:0}
+.pl-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.pl-kind{color:#6f7890;font-size:11px;margin-top:2px}
+.pl-tools{display:flex;gap:4px}
+.pl-ico{background:#1f2431;border:0;color:#b7bdcb;width:30px;height:30px;border-radius:8px;cursor:pointer;transition:background .12s,color .12s}
+.pl-ico:hover{background:#2a3146;color:#fff}
+.pl-ico.play{background:#5865f2;color:#fff}
+.pl-ico.del:hover{background:rgba(237,66,69,.2);color:#ed4245}
 </style>
 </head>
 <body>
@@ -1037,18 +1102,19 @@ function playlistPanel(id, host) {
   };
 
   const draw = () => {
-    const rows = state.items.map((it, n) => mk("div", { className: "card", style: "display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:12px" },
-      mk("span", { className: "mute small", style: "width:24px", textContent: String(n + 1) }),
-      mk("div", { style: "flex:1;min-width:0" },
-        mk("div", { textContent: it.title, style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }),
-        mk("div", { className: "mute small", textContent: it.kind === "file" ? (en ? "Uploaded file" : "上傳音檔") : (en ? "Web link" : "網址") })),
-      btn("▲", "ghost sm", () => act("move", { id: it.id, dir: -1 })),
-      btn("▼", "ghost sm", () => act("move", { id: it.id, dir: 1 })),
-      btn(en ? "Play" : "播放", "sm", () => {
-        if (!pickVoice) return toast(en ? "No voice channel available" : "沒有可用的語音頻道");
-        act("play", { id: it.id, voice_id: pickVoice, text_id: (state.texts[0] || {}).id || null }, en ? "Playing" : "開始播放");
-      }),
-      btn(en ? "Remove" : "移除", "danger sm", () => act("remove", { id: it.id }, en ? "Removed" : "已移除"))));
+    const rows = state.items.map((it, n) => mk("div", { className: "pl-row" },
+      mk("span", { className: "pl-idx", textContent: String(n + 1) }),
+      mk("div", { className: "pl-meta" },
+        mk("div", { className: "pl-title", textContent: it.title }),
+        mk("div", { className: "pl-kind", textContent: it.kind === "file" ? (en ? "Uploaded file" : "上傳音檔") : (en ? "Web link" : "網址") })),
+      mk("div", { className: "pl-tools" },
+        mk("button", { type: "button", className: "pl-ico", title: en ? "Move up" : "上移", textContent: "▲", onclick: () => act("move", { id: it.id, dir: -1 }) }),
+        mk("button", { type: "button", className: "pl-ico", title: en ? "Move down" : "下移", textContent: "▼", onclick: () => act("move", { id: it.id, dir: 1 }) }),
+        mk("button", { type: "button", className: "pl-ico play", title: en ? "Play" : "播放", textContent: "▶", onclick: () => {
+          if (!pickVoice) return toast(en ? "No voice channel available" : "沒有可用的語音頻道");
+          act("play", { id: it.id, voice_id: pickVoice, text_id: (state.texts[0] || {}).id || null }, en ? "Playing" : "開始播放");
+        } }),
+        mk("button", { type: "button", className: "pl-ico del", title: en ? "Remove" : "移除", textContent: "✕", onclick: () => act("remove", { id: it.id }, en ? "Removed" : "已移除") }))));
 
     const voicePicker = state.voices.length
       ? mk("div", { style: "margin-bottom:12px" },
@@ -1065,7 +1131,7 @@ function playlistPanel(id, host) {
         btn(en ? "Import zip" : "匯入 zip", "ghost sm", importZip)),
       voicePicker,
       !state.storage ? mk("div", { className: "mute small", style: "margin-bottom:10px;color:#f5b942", textContent: en ? "Audio storage (B2) is not configured. Uploads are disabled; URL tracks still work." : "尚未設定音檔儲存（B2），上傳功能停用；網址歌曲仍可使用。" }) : "",
-      state.items.length ? mk("div", {}, ...rows) : mk("div", { className: "mute", textContent: en ? "The playlist is empty." : "播放單是空的。" })
+      state.items.length ? mk("div", { className: "pl-scroll" }, ...rows) : mk("div", { className: "mute", textContent: en ? "The playlist is empty." : "播放單是空的。" })
     );
   };
 
@@ -1085,10 +1151,54 @@ const GUARD_FEATURES = [
   { key: "mass_kick", zh: "防亂踢", en: "Block mass kicks", fields: [["count", "次數", "kicks"], ["seconds", "秒內", "seconds"]] },
 ];
 
+const GUARD_META = {
+  rate: { vars: ["user", "count", "seconds", "minutes"], zh: "%user% 在 %seconds% 秒內發言超過 %count% 則，已禁言 %minutes% 分鐘", en: "%user% sent more than %count% messages in %seconds%s and was timed out for %minutes% min" },
+  dup: { vars: ["user", "count", "seconds", "minutes"], zh: "%user% 短時間內重複發送相同內容，已刪除並禁言 %minutes% 分鐘", en: "%user% repeated the same message; deleted and timed out for %minutes% min" },
+  mention: { vars: ["user", "minutes"], zh: "%user% 無權使用 @everyone / @here，已刪除並禁言 %minutes% 分鐘", en: "%user% used @everyone/@here without permission; timed out for %minutes% min" },
+  newlink: { vars: ["user", "days", "minutes"], zh: "帳號未滿 %days% 天的 %user% 發送連結，已刪除並禁言 %minutes% 分鐘", en: "%user% (account under %days% days) posted a link; timed out for %minutes% min" },
+  webhook: { vars: ["id"], zh: "已刪除未授權 Webhook（ID %id%）發送的訊息", en: "Deleted a message from unauthorized webhook (ID %id%)" },
+  mass_create: { vars: ["user", "count", "seconds", "minutes"], zh: "%user% 在 %seconds% 秒內大量建立頻道或身分組，已禁言 %minutes% 分鐘", en: "%user% created many channels or roles in %seconds%s; timed out for %minutes% min" },
+  role_escalation: { vars: ["user", "role"], zh: "身分組 %role% 被提升為管理員（操作者：%user%），已自動還原", en: "Role %role% was granted Administrator (by %user%); reverted" },
+  mass_dm: { vars: ["user", "count", "seconds"], zh: "%user% 的 /dm 次數已達上限", en: "%user% reached the /dm limit" },
+  bot_join: { vars: ["user", "id"], zh: "未授權的機器人 %user%（ID %id%）已被踢出", en: "Unauthorized bot %user% (ID %id%) was kicked" },
+  mass_kick: { vars: ["user", "count", "seconds"], zh: "%user% 在 %seconds% 秒內踢出超過 %count% 人，已暫停其踢人權限", en: "%user% kicked more than %count% members in %seconds%s; kick permission suspended" },
+};
+const GUARD_SAMPLE = { user: "Alice", count: 15, seconds: 60, minutes: 10, days: 7, id: "123456789012345678", role: "Mod" };
+
+function fillGuard(t, vals) {
+  return String(t).replace(/%(\w+)%/g, (m, k) => (vals[k] !== undefined ? String(vals[k]) : m));
+}
+
+function gxSwitch(checked, onChange) {
+  const box = mk("input", { type: "checkbox", checked: !!checked });
+  box.onchange = () => onChange(box.checked);
+  return box;
+}
+
+function gxStepper(value, min, max, onChange) {
+  let v = Math.min(max, Math.max(min, Number(value) || min));
+  const out = mk("span", { className: "gx-num-val", textContent: String(v) });
+  const set = nv => { v = Math.min(max, Math.max(min, nv)); out.textContent = String(v); onChange(v); };
+  return mk("div", { className: "gx-stepper" },
+    mk("button", { type: "button", className: "gx-step", textContent: "−", onclick: () => set(v - 1) }),
+    out,
+    mk("button", { type: "button", className: "gx-step", textContent: "+", onclick: () => set(v + 1) }));
+}
+
+function gxOpen(content) {
+  const overlay = mk("div", { className: "gx-overlay" });
+  const close = () => { overlay.classList.add("gx-out"); setTimeout(() => overlay.remove(), 160); };
+  overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+  const box = mk("div", { className: "gx-box" }, ...content(close));
+  overlay.append(box);
+  document.body.append(overlay);
+  return close;
+}
+
 async function guardPage(id, box) {
   const en = LANG === "en";
   const body = mk("div");
-  box.replaceChildren(phead(en ? "Guard" : "防護系統", en ? "Turn on protections and set thresholds. Whitelisted members, the owner, developers, operators and administrators are exempt." : "依需求啟用防護並調整門檻。白名單、擁有者、開發者、操作權限成員與管理員免罰。"), body);
+  box.replaceChildren(phead(en ? "Guard" : "防護系統", en ? "Click a protection to configure it, including the announcement it sends." : "點選任一防護即可設定門檻與通告內容。"), body);
   let cfgState = null, logs = [], quarantine = [];
 
   const load = async () => {
@@ -1099,63 +1209,106 @@ async function guardPage(id, box) {
     } catch (e) { toast(e.message); }
   };
 
-  const save = async () => {
+  const persist = async (msg) => {
     try {
       await api(`/api/guilds/${id}/guard`, { config: cfgState });
-      toast(en ? "Saved" : "已儲存");
+      toast(msg || (en ? "Saved" : "已儲存"));
       load();
     } catch (e) { toast(e.message); }
   };
 
   const restore = async (member) => {
-    try {
-      await api(`/api/guilds/${id}/guard/restore`, { member });
-      toast(en ? "Permissions restored" : "已還原權限");
-      load();
-    } catch (e) { toast(e.message); }
+    try { await api(`/api/guilds/${id}/guard/restore`, { member }); toast(en ? "Permissions restored" : "已還原權限"); load(); }
+    catch (e) { toast(e.message); }
   };
 
-  const numberField = (key, f, label, unit, min, max) => mk("label", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px" },
-    mk("span", { className: "mute small", textContent: `${label}` }),
-    mk("span", { style: "display:flex;align-items:center;gap:6px" },
-      mk("input", { type: "number", min: String(min), max: String(max), value: String(cfgState[key][f]), style: "width:90px",
-        onchange: e => { cfgState[key][f] = Math.min(max, Math.max(min, parseInt(e.target.value, 10) || min)); } }),
-      mk("span", { className: "mute small", textContent: unit })));
+  const summary = (f, c) => {
+    if (f.key === "role_escalation") return en ? "Reverts Administrator grants" : "自動還原管理員提權";
+    if (f.key === "webhook") return en ? `${(c.allowed || []).length} allowed webhook(s)` : `${(c.allowed || []).length} 個允許的 Webhook`;
+    if (f.key === "bot_join") return en ? `${(c.allowed || []).length} allowed bot(s)` : `${(c.allowed || []).length} 個允許的機器人`;
+    const parts = (f.fields || []).map(([field, zh, enL]) => `${c[field]} ${en ? enL : zh}`);
+    return parts.join(" · ");
+  };
 
-  const BOUNDS = { count: [2, 500], seconds: [5, 86400], minutes: [1, 40320], days: [0, 365] };
+  const openFeature = (f) => {
+    const c = JSON.parse(JSON.stringify(cfgState[f.key]));
+    const meta = GUARD_META[f.key] || { vars: [], zh: "", en: "" };
+    const tplBox = mk("textarea", { className: "gx-input gx-area", rows: 3, placeholder: en ? meta.en : meta.zh, value: c.msg || "" });
+    const preview = mk("div", { className: "gx-preview" });
+    const updatePreview = () => { const t = tplBox.value.trim() || (en ? meta.en : meta.zh); preview.textContent = fillGuard(t, GUARD_SAMPLE); };
+    tplBox.addEventListener("input", updatePreview);
+
+    const insertVar = (name) => {
+      const s = tplBox.selectionStart ?? tplBox.value.length, e = tplBox.selectionEnd ?? s;
+      tplBox.value = tplBox.value.slice(0, s) + `%${name}%` + tplBox.value.slice(e);
+      tplBox.focus(); tplBox.setSelectionRange(s + name.length + 2, s + name.length + 2);
+      updatePreview();
+    };
+    const chips = mk("div", { className: "gx-chips" }, ...meta.vars.map(v => mk("button", { type: "button", className: "gx-chip", textContent: `%${v}%`, onclick: () => insertVar(v) })));
+
+    const fieldRows = (f.fields || []).map(([field, zh, enL]) => {
+      const [min, max] = { count: [2, 500], seconds: [5, 86400], minutes: [1, 40320], days: [0, 365] }[field] || [1, 99999];
+      return mk("div", { className: "gx-row" }, mk("span", { className: "gx-label", textContent: en ? enL : zh }),
+        gxStepper(c[field], min, max, v => { c[field] = v; }));
+    });
+    const listRow = f.list ? mk("label", { className: "gx-col" },
+      mk("span", { className: "gx-label", textContent: en ? f.list[1] : f.list[0] }),
+      mk("input", { className: "gx-input", type: "text", value: (c.allowed || []).join(", "), placeholder: "123456789012345678",
+        onchange: e => { c.allowed = e.target.value.split(/[\s,，]+/).filter(x => /^\d+$/.test(x)); } })) : "";
+
+    const toggle = gxSwitch(c.on, v => { c.on = v; });
+    const save = (close) => {
+      c.msg = tplBox.value.trim();
+      cfgState[f.key] = c;
+      close();
+      persist();
+    };
+
+    gxOpen(close => {
+      updatePreview();
+      return [
+        mk("div", { className: "gx-head" }, mk("div", { className: "gx-title", textContent: en ? f.en : f.zh }), toggle),
+        mk("div", { className: "gx-grid" },
+          mk("div", { className: "gx-pane" },
+            mk("div", { className: "gx-section", textContent: en ? "Thresholds" : "門檻" }),
+            ...fieldRows, listRow),
+          mk("div", { className: "gx-pane" },
+            mk("div", { className: "gx-section", textContent: en ? "Announcement" : "通告內容" }),
+            tplBox,
+            chips,
+            mk("div", { className: "gx-section", textContent: en ? "Preview" : "預覽" }),
+            preview)),
+        mk("div", { className: "gx-actions" },
+          mk("button", { type: "button", className: "gx-btn ghost", textContent: en ? "Cancel" : "取消", onclick: close }),
+          mk("button", { type: "button", className: "gx-btn", textContent: en ? "Save" : "儲存", onclick: () => save(close) })),
+      ];
+    });
+  };
 
   const draw = () => {
-    const featureCards = GUARD_FEATURES.map(f => {
+    const cards = GUARD_FEATURES.map(f => {
       const c = cfgState[f.key];
-      const head = mk("div", { style: "display:flex;align-items:center;justify-content:space-between" },
-        mk("div", { className: "bold", textContent: en ? f.en : f.zh }),
-        mk("input", { type: "checkbox", checked: !!c.on, style: "width:20px;height:20px", onchange: e => { c.on = e.target.checked; } }));
-      const fields = (f.fields || []).map(([field, zhLabel, enLabel]) => {
-        const [min, max] = BOUNDS[field] || [1, 99999];
-        return numberField(f.key, field, en ? enLabel : zhLabel, "", min, max);
-      });
-      const list = f.list ? mk("label", { style: "display:block;margin-top:10px" },
-        mk("span", { className: "mute small", textContent: en ? f.list[1] : f.list[0] }),
-        mk("input", { type: "text", value: (c.allowed || []).join(", "), placeholder: "123456789012345678", style: "width:100%;margin-top:6px",
-          onchange: e => { c.allowed = e.target.value.split(/[\s,，]+/).filter(x => /^\d+$/.test(x)); } })) : "";
-      return mk("div", { className: "card", style: "margin-bottom:10px" }, head, ...fields, list);
+      return mk("div", { className: "gx-card" + (c.on ? "" : " off"), onclick: () => openFeature(f) },
+        mk("div", { className: "gx-card-top" },
+          mk("span", { className: "gx-card-name", textContent: en ? f.en : f.zh }),
+          mk("span", { className: "gx-pill" + (c.on ? " on" : ""), textContent: c.on ? (en ? "On" : "已啟用") : (en ? "Off" : "未啟用") })),
+        mk("div", { className: "gx-card-sub", textContent: summary(f, c) }),
+        mk("div", { className: "gx-card-msg", textContent: c.msg ? (en ? "Custom announcement" : "已自訂通告") : (en ? "Default announcement" : "使用預設通告") }));
     });
 
-    const logRows = logs.length ? logs.slice(0, 30).map(e => mk("div", { style: "padding:8px 0;border-top:1px solid #262b37" },
-      mk("div", { textContent: en ? e.en : e.zh, style: "font-size:13px" }),
-      mk("div", { className: "mute small", textContent: new Date(e.t * 1000).toLocaleString() })))
+    const logRows = logs.length ? logs.slice(0, 30).map(e => mk("div", { className: "gx-log" },
+      mk("div", { textContent: en ? e.en : e.zh }),
+      mk("div", { className: "gx-log-t", textContent: new Date(e.t * 1000).toLocaleString() })))
       : [emptyNote()];
-
-    const quarantineRows = quarantine.length ? quarantine.map(q => mk("div", { className: "card", style: "display:flex;align-items:center;justify-content:space-between;margin-bottom:8px" },
-      mk("div", {}, mk("div", { textContent: `${en ? "Member" : "成員"} ${q.member}` }), mk("div", { className: "mute small", textContent: `${q.roles.length} ${en ? "role(s) suspended" : "個身分組已暫停"}` })),
-      btn(en ? "Restore" : "還原", "sm", () => restore(q.member)))) : [emptyNote()];
+    const quarantineRows = quarantine.length ? quarantine.map(q => mk("div", { className: "gx-log" },
+      mk("div", { className: "gx-row" },
+        mk("span", { textContent: `${en ? "Member" : "成員"} ${q.member} · ${q.roles.length} ${en ? "role(s)" : "個身分組"}` }),
+        mk("button", { type: "button", className: "gx-btn small", textContent: en ? "Restore" : "還原", onclick: () => restore(q.member) })))) : [emptyNote()];
 
     body.replaceChildren(
-      mk("div", { className: "form", style: "margin-bottom:12px" }, btn(en ? "Save settings" : "儲存設定", "sm", save)),
-      ...featureCards,
-      mk("div", { className: "blk wide", style: "margin-top:6px" }, mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: en ? "Suspended permissions" : "被隔離的權限" }))), ...quarantineRows),
-      mk("div", { className: "blk wide" }, mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: en ? "Recent actions" : "最近的防護紀錄" }))), ...logRows)
-    );
+      mk("div", { className: "gx-grid-cards" }, ...cards),
+      mk("div", { className: "blk wide", style: "margin-top:14px" }, mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: en ? "Suspended permissions" : "被隔離的權限" }))), ...quarantineRows),
+      mk("div", { className: "blk wide" }, mk("div", { className: "hd" }, mk("div", {}, mk("h3", { textContent: en ? "Recent actions" : "最近的防護紀錄" }))), ...logRows));
   };
 
   await load();
@@ -1485,7 +1638,7 @@ async function members(id, box) {
     const wl = tgl(m.wl, async (on, el) => { if (!(await post("access", { list: "wl", enabled: on }, "已儲存"))) el.checked = !on; });
     const op = tgl(m.op, async (on, el) => { if (!(await post("access", { list: "op", enabled: on }, "已儲存"))) el.checked = !on; });
     const active = [];
-    active.push(mk("div", { style: "margin-bottom:8px" }, btn(L("警告成員"), "gray sm", async () => {
+    active.push(mk("div", { style: "margin-bottom:8px;display:flex;gap:8px" }, btn(L("警告成員"), "gray sm", async () => {
       const res = await askReasonWithOption(L("警告成員"), L("警告理由"), LANG === "en" ? "Send announcement to the announcement channel" : "同時發送公告到通告頻道", false);
       if (!res) return;
       try {
@@ -1494,7 +1647,7 @@ async function members(id, box) {
         if (r.count >= 3) await warnActionDialog(id, m);
         load();
       } catch (e) { toast(e.message); }
-    })));
+    }), (m.warns || []).filter(w => !w.revoked).length >= 3 ? btn(en ? "Action menu" : "處置選單", "danger sm", () => warnActionDialog(id, m)) : ""));
     const warnRecs = m.warns || [];
     if (warnRecs.length) {
       const live = warnRecs.filter(w => !w.revoked).length;

@@ -31,6 +31,16 @@ BOUNDS = {
 }
 
 
+MSG_MAX = 300
+
+
+def fill_template(template, values):
+    out = template
+    for key, value in values.items():
+        out = out.replace(f"%{key}%", str(value))
+    return out
+
+
 def guard_db(bot):
     if not hasattr(bot, "guard_db"):
         bot.guard_db = {}
@@ -45,6 +55,7 @@ def normalize(data):
     for key, default in DEFAULTS.items():
         src = data.get(key) if isinstance(data.get(key), dict) else {}
         out[key]["on"] = bool(src.get("on", default["on"]))
+        out[key]["msg"] = str(src.get("msg", "") or "").strip()[:MSG_MAX]
         for field, value in default.items():
             if field == "on":
                 continue
@@ -101,7 +112,10 @@ class GuardCog(commands.Cog):
         entries = self.bot.guard_log.setdefault(guild.id, collections.deque(maxlen=LOG_MAX))
         entries.append({"t": int(time.time()), "zh": zh, "en": en_text})
 
-    async def report(self, guild, zh, en_text, owner=False):
+    async def report(self, guild, zh, en_text, owner=False, key=None, vars=None):
+        custom = cfg(self.bot, guild.id).get(key, {}).get("msg") if key else ""
+        if custom:
+            zh = en_text = fill_template(custom, vars or {})
         self.log(guild, zh, en_text)
         channel = punish_channel(self.bot, guild)
         if channel:
@@ -166,7 +180,8 @@ class GuardCog(commands.Cog):
                 await self.purge([message])
                 await self.report(guild,
                     f"已刪除未授權 Webhook 發送的訊息（Webhook ID {message.webhook_id}）",
-                    f"Deleted a message from an unauthorized webhook (ID {message.webhook_id})", owner=True)
+                    f"Deleted a message from an unauthorized webhook (ID {message.webhook_id})", owner=True,
+                    key="webhook", vars={"user": message.webhook_id, "id": message.webhook_id})
             return
 
         member = message.author
@@ -188,7 +203,8 @@ class GuardCog(commands.Cog):
                 await self.timeout(member, c["rate"]["minutes"], "防護：防刷頻")
                 await self.report(guild,
                     f"{member.name} 在 {c['rate']['seconds']} 秒內發言超過 {c['rate']['count']} 則，已禁言 {c['rate']['minutes']} 分鐘",
-                    f"{member.name} sent more than {c['rate']['count']} messages in {c['rate']['seconds']}s and was timed out for {c['rate']['minutes']} min")
+                    f"{member.name} sent more than {c['rate']['count']} messages in {c['rate']['seconds']}s and was timed out for {c['rate']['minutes']} min",
+                    key="rate", vars={"user": member.name, "count": c["rate"]["count"], "seconds": c["rate"]["seconds"], "minutes": c["rate"]["minutes"]})
                 return
 
         if c["dup"]["on"] and message.content:
@@ -199,7 +215,8 @@ class GuardCog(commands.Cog):
                 await self.timeout(member, c["dup"]["minutes"], "防護：洗版")
                 await self.report(guild,
                     f"{member.name} 短時間內重複發送相同內容，已刪除並禁言 {c['dup']['minutes']} 分鐘",
-                    f"{member.name} repeated the same message; deleted and timed out for {c['dup']['minutes']} min")
+                    f"{member.name} repeated the same message; deleted and timed out for {c['dup']['minutes']} min",
+                    key="dup", vars={"user": member.name, "count": c["dup"]["count"], "seconds": c["dup"]["seconds"], "minutes": c["dup"]["minutes"]})
                 return
 
         if c["mention"]["on"] and message.mention_everyone and not member.guild_permissions.mention_everyone:
@@ -207,7 +224,8 @@ class GuardCog(commands.Cog):
             await self.timeout(member, c["mention"]["minutes"], "防護：@everyone")
             await self.report(guild,
                 f"{member.name} 無權使用 @everyone / @here，已刪除並禁言 {c['mention']['minutes']} 分鐘",
-                f"{member.name} used @everyone/@here without permission; deleted and timed out for {c['mention']['minutes']} min")
+                f"{member.name} used @everyone/@here without permission; deleted and timed out for {c['mention']['minutes']} min",
+                key="mention", vars={"user": member.name, "minutes": c["mention"]["minutes"]})
             return
 
         if c["newlink"]["on"] and LINK_RE.search(message.content or ""):
@@ -217,7 +235,8 @@ class GuardCog(commands.Cog):
                 await self.timeout(member, c["newlink"]["minutes"], "防護：新帳號連結")
                 await self.report(guild,
                     f"帳號建立未滿 {c['newlink']['days']} 天的 {member.name} 發送連結，已刪除並禁言 {c['newlink']['minutes']} 分鐘",
-                    f"{member.name} (account under {c['newlink']['days']} days old) posted a link; deleted and timed out for {c['newlink']['minutes']} min")
+                    f"{member.name} (account under {c['newlink']['days']} days old) posted a link; deleted and timed out for {c['newlink']['minutes']} min",
+                    key="newlink", vars={"user": member.name, "days": c["newlink"]["days"], "minutes": c["newlink"]["minutes"]})
 
     # ---------- unknown bots ----------
     @commands.Cog.listener()
@@ -234,7 +253,7 @@ class GuardCog(commands.Cog):
         await self.report(member.guild,
             f"未授權的機器人 {member.name}（ID {member.id}）已被踢出。如需放行，請將其 ID 加入允許清單",
             f"Unauthorized bot {member.name} (ID {member.id}) was kicked. Add its ID to the allow list to permit it",
-            owner=True)
+            owner=True, key="bot_join", vars={"user": member.name, "id": member.id})
 
     # ---------- mass kick ----------
     @commands.Cog.listener()
@@ -264,7 +283,7 @@ class GuardCog(commands.Cog):
         await self.report(guild,
             f"{actor.name} 在 {c['mass_kick']['seconds']} 秒內踢出超過 {c['mass_kick']['count']} 人，已暫停其踢出權限",
             f"{actor.name} kicked more than {c['mass_kick']['count']} members in {c['mass_kick']['seconds']}s; kick permission suspended",
-            owner=True)
+            owner=True, key="mass_kick", vars={"user": actor.name, "count": c["mass_kick"]["count"], "seconds": c["mass_kick"]["seconds"]})
 
     # ---------- mass create channels / roles ----------
     async def _mass_create(self, guild, action, target_id, label_zh, label_en):
@@ -285,7 +304,7 @@ class GuardCog(commands.Cog):
         await self.report(guild,
             f"{actor.name} 在 {c['mass_create']['seconds']} 秒內大量建立{label_zh}，已禁言 {c['mass_create']['minutes']} 分鐘",
             f"{actor.name} created many {label_en} in {c['mass_create']['seconds']}s; timed out for {c['mass_create']['minutes']} min",
-            owner=True)
+            owner=True, key="mass_create", vars={"user": actor.name, "count": c["mass_create"]["count"], "seconds": c["mass_create"]["seconds"], "minutes": c["mass_create"]["minutes"]})
 
     @commands.Cog.listener()
     async def on_guild_channel_create(self, channel):
@@ -316,7 +335,7 @@ class GuardCog(commands.Cog):
         await self.report(guild,
             f"身分組 {after.name} 被提升為管理員（操作者：{who}），已自動還原",
             f"Role {after.name} was granted Administrator (by {who}); the change was reverted",
-            owner=True)
+            owner=True, key="role_escalation", vars={"user": who, "role": after.name})
 
     # ---------- /dm rate limit (called from the dm command) ----------
     def dm_allowed(self, guild, user_id):

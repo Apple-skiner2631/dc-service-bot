@@ -248,12 +248,39 @@ class WarnActionView(discord.ui.View):
             admin = admin_cog(self.cog.bot)
             if not admin or not admin.is_allowed(interaction):
                 return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Insufficient permissions."), ephemeral=True)
-            await interaction.response.send_modal(WarnActionModal(self.cog, self.member_id, kind, interaction.locale))
+            await interaction.response.send_message(
+                tr(interaction.locale, "要同時發送公告到通告頻道嗎？", "Also post an announcement to the announcement channel?"),
+                view=AnnounceChoiceView(self.cog, self.member_id, kind, interaction.locale),
+                ephemeral=True,
+            )
+        return callback
+
+
+class AnnounceChoiceView(discord.ui.View):
+    def __init__(self, cog, member_id, kind, locale):
+        super().__init__(timeout=300)
+        self.cog = cog
+        self.member_id = member_id
+        self.kind = kind
+        self.locale = locale
+        yes = discord.ui.Button(label=tr(locale, "發送公告", "Send announcement"), style=discord.ButtonStyle.primary)
+        no = discord.ui.Button(label=tr(locale, "不發送", "Don't send"), style=discord.ButtonStyle.secondary)
+        yes.callback = self._choose(True)
+        no.callback = self._choose(False)
+        self.add_item(yes)
+        self.add_item(no)
+
+    def _choose(self, announce):
+        async def callback(interaction: discord.Interaction):
+            admin = admin_cog(self.cog.bot)
+            if not admin or not admin.is_allowed(interaction):
+                return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Insufficient permissions."), ephemeral=True)
+            await interaction.response.send_modal(WarnActionModal(self.cog, self.member_id, self.kind, interaction.locale, announce))
         return callback
 
 
 class WarnActionModal(discord.ui.Modal):
-    def __init__(self, cog, member_id, kind, locale):
+    def __init__(self, cog, member_id, kind, locale, announce=True):
         titles = {
             "ban": tr(locale, "封鎖成員", "Ban member"),
             "kick": tr(locale, "踢出成員", "Kick member"),
@@ -264,6 +291,7 @@ class WarnActionModal(discord.ui.Modal):
         self.cog = cog
         self.member_id = member_id
         self.kind = kind
+        self.announce_flag = announce
         self.reason = discord.ui.TextInput(
             label=tr(locale, "為何被警告", "Why were they warned?"),
             style=discord.TextStyle.paragraph, required=True, max_length=500,
@@ -277,11 +305,7 @@ class WarnActionModal(discord.ui.Modal):
                 required=True, max_length=5, placeholder="10",
             )
             self.add_item(self.minutes)
-        self.announce = discord.ui.TextInput(
-            label=tr(locale, "發送公告？（y 是 / n 否）", "Send announcement? (y / n)"),
-            required=False, max_length=3, default="y",
-        )
-        self.add_item(self.announce)
+
 
     async def on_submit(self, interaction: discord.Interaction):
         minutes = 0
@@ -292,8 +316,7 @@ class WarnActionModal(discord.ui.Modal):
                     raise ValueError
             except ValueError:
                 return await interaction.response.send_message(tr(interaction.locale, "❌ 請輸入 1 到 40320 之間的分鐘數。", "❌ Enter a number of minutes from 1 to 40320."), ephemeral=True)
-        announce = self.announce.value.strip().lower() not in ("n", "no", "否", "0")
-        ok, status = await self.cog.take_action(interaction.guild, self.member_id, self.kind, self.reason.value.strip(), minutes, interaction.locale, announce)
+        ok, status = await self.cog.take_action(interaction.guild, self.member_id, self.kind, self.reason.value.strip(), minutes, interaction.locale, self.announce_flag)
         if ok:
             text = tr(interaction.locale, "✅ 已執行處置並通知成員。", "✅ Action applied and the member was notified.")
         elif isinstance(status, tuple) and status[0] == "missing":
