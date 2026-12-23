@@ -650,11 +650,36 @@ button:disabled,.btn:disabled,.gx-btn:disabled,.gx-step:disabled{opacity:.45;cur
   transition:background var(--c-ease),box-shadow var(--c-ease)}
 input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;margin:0;border-radius:50%;background:#cfd3de;
   box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s ease,background var(--c-ease)}
-input[type=checkbox]:checked{background:var(--c-ok)}
+input[type=checkbox]:checked{background:var(--c-accent)}
 input[type=checkbox]:checked::after{transform:translateX(18px);background:#fff}
 input[type=checkbox]:focus-visible{outline:none;box-shadow:var(--c-ring)}
 input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .switch>span,.switch>div{line-height:1.3}
+
+/* schedule page: the form and the Cron guide span the full content width instead of half of it */
+.blocks>.sched-grid{grid-column:1/-1;min-width:0}
+.sched-grid{grid-template-columns:minmax(0,640px) minmax(260px,360px);justify-content:start;gap:18px}
+@media(max-width:900px){.sched-grid{grid-template-columns:1fr}}
+
+/* welcome editor: variable chips wrap inline, body text gets room, preview column keeps its width */
+.var-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.var-chips .gx-chip{width:auto}
+.split{grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:24px}
+.split textarea{min-height:150px;resize:vertical}
+.split .form{min-width:0}
+
+/* member management: grouped sections with a shared grid */
+.mem-body{display:flex;flex-direction:column;gap:14px}
+.mem-sec{border:1px solid var(--c-line);border-radius:12px;padding:14px;background:#171b23;display:flex;flex-direction:column;gap:12px}
+.mem-sec-h{font-size:13px;font-weight:700;color:var(--c-mute);letter-spacing:.02em}
+.mem-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.mem-grid2>.field{min-width:0}
+.mem-align{align-items:end}
+.mem-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.mem-actions.inline{justify-content:flex-start;align-items:center;height:var(--c-h)}
+.mem-inline-toggle{min-height:var(--c-h);align-self:end}
+.mem-toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 18px}
+@media(max-width:640px){.mem-grid2{grid-template-columns:1fr}.mem-actions{justify-content:stretch}.mem-actions>*{flex:1 1 auto}}
 </style>
 </head>
 <body>
@@ -907,7 +932,11 @@ const phead = (title, desc, right) => mk("div", { className: "ph" }, mk("div", {
 
 function acc(title, desc, body, opts = {}) {
   const el = mk("div", { className: "acc" + (opts.open ? " open" : "") });
-  const head = mk("div", { className: "acc-h", onclick: e => { if (!e.target.closest(".tg")) el.classList.toggle("open"); } },
+  const head = mk("div", { className: "acc-h", onclick: e => {
+    if (e.target.closest(".tg")) return;
+    el.classList.toggle("open");
+    if (opts.onToggle) opts.onToggle(el.classList.contains("open"));
+  } },
     opts.lead || "", mk("div", { className: "grow" }, mk("div", { className: "t", textContent: title }), desc ? mk("div", { className: "mute small", textContent: desc }) : ""),
     opts.toggle || "", mk("span", { className: "chev", textContent: "⌄" }));
   el.append(head, mk("div", { className: "acc-b" }, ...[].concat(body)));
@@ -928,8 +957,8 @@ function insertToken(token) {
   el.setSelectionRange(s + token.length, s + token.length);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
-const varChips = () => mk("div", { className: "form", style: "margin-top:4px" },
-  ...["%user%", "%username%", "%guild%", "%count%", "%avatar%"].map(tok => mk("button", { className: "btn gray sm", textContent: tok, onclick: () => insertToken(tok) })));
+const varChips = () => mk("div", { className: "gx-chips var-chips" },
+  ...["%user%", "%username%", "%guild%", "%count%", "%avatar%"].map(tok => mk("button", { type: "button", className: "gx-chip", textContent: tok, onclick: () => insertToken(tok) })));
 const PERM_LABELS = {
   manage_channels: ["管理頻道", "Manage Channels"], manage_roles: ["管理身分組", "Manage Roles"],
   manage_messages: ["管理訊息", "Manage Messages"], send_messages: ["發送訊息", "Send Messages"],
@@ -1862,12 +1891,12 @@ async function welcome(id, box, mode = "welcome") {
         field("循環色盤（開啟循環時依序使用）", palette),
         mk("div", { className: "row", style: "gap:8px" }, btn("儲存", "", save), testBtn)),
       mk("div", { className: "psticky" }, mk("div", { className: "mute small", style: "margin-bottom:8px", textContent: "即時預覽" }), prev.el)), { wide: true }),
-    blk("自動分發身分組", "新成員與機器人加入時，自動給予的身分組。", mk("div", { className: "form" }, field("新成員身分組", memberRole), field("機器人身分組", botRole), mk("div", {}, btn("儲存", "", save)))),
   ];
   const selfBlocks = [
     blk("發送位置", "選擇要發送的頻道，以及用按鈕還是下拉選單。每次「發送」都會發一則新訊息（不編輯舊的），同一個伺服器最多 10 則。", mk("div", { className: "form" }, field("發送頻道", srChannel), field("訊息類型", srType))),
     blk("訊息內容", "標題與內文，內文支援 Markdown。", mk("div", { className: "form" }, field("標題", srTitle), field("內文", srContent))),
     blk("身分組清單", "最多 15 個，成員按按鈕或選單即可領取或移除。", [field("身分組", list), mk("div", { style: "margin-top:14px" }, send)], { wide: true }),
+    blk("自動分發身分組", "新成員與機器人加入時，自動給予的身分組。", mk("div", { className: "form" }, field("新成員身分組", memberRole), field("機器人身分組", botRole), mk("div", {}, btn("儲存", "", save)))),
   ];
   box.replaceChildren(mode === "selfroles" ? phead(L("身分組領取"), L("發出一則按鈕或下拉選單訊息，讓成員自己領取身分組。")) : phead(L("歡迎訊息"), L("歡迎新成員，並自動分發身分組。"), mk("label", { className: "switch" }, "啟用歡迎訊息", master)),
     blocks(...(mode === "selfroles" ? selfBlocks : welcomeBlocks)));
@@ -1879,6 +1908,8 @@ async function members(id, box) {
   let s;
   try { s = await api(`/api/guilds/${id}/settings`); } catch (e) { return toast(e.message); }
   const state = { f: "" };
+  const openIds = new Set();
+  const toggleOpen = (key, on) => { if (on) openIds.add(key); else openIds.delete(key); };
   const input = mk("input", { placeholder: "搜尋名稱或 ID" });
   input.setAttribute("aria-label", "搜尋成員");
   const tabs = mk("div", { className: "tabs" });
@@ -1886,7 +1917,9 @@ async function members(id, box) {
   const row = m => {
     const reason = mk("input", { placeholder: "原因（選填）", maxLength: 200 });
     const action = pick([{ id: "timeout", name: "禁言" }, { id: "kick", name: "踢出" }, { id: "ban", name: "封鎖" }], "timeout");
-    const minutes = mk("input", { type: "number", value: 10, min: 1, max: 40320 });
+    let minutesVal = 10;
+    const minutes = { get value() { return minutesVal; } };
+    const minutesStep = gxStepper(10, 1, 40320, v => { minutesVal = v; });
     let announce = true;
     const ann = tgl(true, on => { announce = on; });
     const role = pick(s.roles, "", "選擇身分組");
@@ -1896,7 +1929,8 @@ async function members(id, box) {
     const wl = tgl(m.wl, async (on, el) => { if (!(await post("access", { list: "wl", enabled: on }, "已儲存"))) el.checked = !on; });
     const op = tgl(m.op, async (on, el) => { if (!(await post("access", { list: "op", enabled: on }, "已儲存"))) el.checked = !on; });
     const active = [];
-    active.push(mk("div", { style: "margin-bottom:8px;display:flex;gap:8px" }, btn(L("警告成員"), "gray sm", async () => {
+    // Warn buttons live in the punishment row, next to "執行處罰", not floating above the section.
+    const warnActions = mk("div", { className: "mem-actions inline" }, btn(L("警告成員"), "gray", async () => {
       const res = await askReasonWithOption(L("警告成員"), L("警告理由"), LANG === "en" ? "Send announcement to the announcement channel" : "同時發送公告到通告頻道", false);
       if (!res) return;
       try {
@@ -1905,7 +1939,7 @@ async function members(id, box) {
         if (r.count >= 3) await warnActionDialog(id, m);
         load();
       } catch (e) { toast(e.message); }
-    }), (m.warns || []).filter(w => !w.revoked).length >= 3 ? btn(en ? "Action menu" : "處置選單", "danger sm", () => warnActionDialog(id, m)) : ""));
+    }), (m.warns || []).filter(w => !w.revoked).length >= 3 ? btn(en ? "Action menu" : "處置選單", "danger", () => warnActionDialog(id, m)) : "");
     const warnRecs = m.warns || [];
     if (warnRecs.length) {
       const live = warnRecs.filter(w => !w.revoked).length;
@@ -1929,21 +1963,27 @@ async function members(id, box) {
           try { await api(`/api/guilds/${id}/untimeout`, { member_id: m.id }); toast("已解除禁言"); load(); } catch (e) { toast(e.message); }
         }))));
     }
-    const body = mk("div", { className: "form" },
+    const sec = (title, ...kids) => mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: title }), ...kids);
+    const body = mk("div", { className: "mem-body" },
       ...active,
-      mk("div", { className: "bold", textContent: "處罰" }),
-      mk("div", { className: "two" }, field("動作", action), field("原因", reason)),
-      mk("div", { className: "two" }, field("禁言分鐘（僅禁言）", minutes), mk("label", { className: "switch", style: "align-self:end" }, ann, "發送通告")),
-      mk("div", {}, btn("執行處罰", "danger", async () => {
+      sec("處罰",
+        mk("div", { className: "mem-grid2" }, field("動作", action), field("原因", reason)),
+        mk("div", { className: "mem-grid2 mem-align" },
+          field("禁言分鐘（僅禁言）", minutesStep),
+          mk("label", { className: "switch mem-inline-toggle" }, ann, "發送通告")),
+        mk("div", { className: "mem-actions" }, warnActions, btn("執行處罰", "danger", async () => {
         if (await askConfirm(LANG === "en" ? `Apply "${action.options[action.selectedIndex].text}" to ${m.display}?` : `確定要對 ${m.display} 執行「${action.options[action.selectedIndex].text}」嗎？`)) await post("punish", { action: action.value, reason: reason.value, minutes: +minutes.value, announce }, "已執行處罰");
-      })),
-      mk("div", { className: "bold", textContent: "身分組" }),
-      mk("div", { className: "two" }, field("選擇身分組", role), mk("div", { className: "row", style: "align-self:end" },
-        btn("新增", "sm", () => role.value && post("member_role", { role_id: role.value, add: true }, "已新增")),
-        btn("移除", "ghost sm", () => role.value && post("member_role", { role_id: role.value, add: false }, "已移除")))),
-      mk("label", { className: "switch" }, wl, "白名單（免疫陷阱與處罰）"),
-      mk("label", { className: "switch" }, op, "授權操作（可使用後台與指令，僅擁有者與開發者可調整）"));
-    return acc(m.display + (m.bot ? "　機器人" : "") + (m.timeout_until && m.timeout_until * 1000 > Date.now() ? "　🔇禁言中" : ""), `@${m.name}　${m.roles.join("、") || "沒有身分組"}`, body, { lead: avatar(m.display, m.avatar, 36, true) });
+        }))),
+      sec("身分組",
+        mk("div", { className: "mem-grid2 mem-align" }, field("選擇身分組", role),
+          mk("div", { className: "mem-actions inline" },
+            btn("新增", "sm", () => role.value && post("member_role", { role_id: role.value, add: true }, "已新增")),
+            btn("移除", "ghost sm", () => role.value && post("member_role", { role_id: role.value, add: false }, "已移除"))))),
+      sec("權限",
+        mk("div", { className: "mem-toggles" },
+          mk("label", { className: "switch" }, wl, "白名單（免疫陷阱與處罰）"),
+          mk("label", { className: "switch" }, op, "授權操作（可使用後台與指令，僅擁有者與開發者可調整）"))));
+    return acc(m.display + (m.bot ? "　機器人" : "") + (m.timeout_until && m.timeout_until * 1000 > Date.now() ? "　🔇禁言中" : ""), `@${m.name}　${m.roles.join("、") || "沒有身分組"}`, body, { lead: avatar(m.display, m.avatar, 36, true), open: openIds.has("m" + m.id), onToggle: on => toggleOpen("m" + m.id, on) });
   };
   const banRow = b => {
     const body = mk("div", { className: "form" },
@@ -1952,7 +1992,7 @@ async function members(id, box) {
         if (!await askConfirm(`${L("確定解除封鎖")} ${b.display}?`)) return;
         try { await api(`/api/guilds/${id}/unban`, { user_id: b.id }); toast("已解除封鎖"); load(); } catch (e) { toast(e.message); }
       })));
-    return acc(b.display, `@${b.name}　${b.id}`, body, { lead: avatar(b.display, b.avatar, 36, true) });
+    return acc(b.display, `@${b.name}　${b.id}`, body, { lead: avatar(b.display, b.avatar, 36, true), open: openIds.has("b" + b.id), onToggle: on => toggleOpen("b" + b.id, on) });
   };
   const load = async () => {
     tabs.replaceChildren(...[["", "全部"], ["timeout", "懲罰中"], ["ban", "封鎖名單"], ["wl", "白名單"], ["op", "授權成員"]].map(([k, t]) => mk("button", { className: "tab" + (state.f === k ? " on" : ""), textContent: t, onclick: () => { state.f = k; load(); } })));
@@ -1971,7 +2011,11 @@ async function members(id, box) {
   box.append(mk("div", { className: "bar" }, input), tabs, list);
   await load();
   // 自動更新懲罰倒數與名單（約每 8 秒）
-  const auto = setInterval(() => { if (document.body.contains(list)) load(); else clearInterval(auto); }, 8000);
+  const auto = setInterval(() => {
+    if (!document.body.contains(list)) return clearInterval(auto);
+    if (list.querySelector(".acc.open") || list.contains(document.activeElement)) return;
+    load();
+  }, 8000);
 }
 
 async function tickets(id, box) {
