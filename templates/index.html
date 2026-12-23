@@ -517,9 +517,11 @@ body.has-unsaved{padding-bottom:64px}
 .gx-btn.ghost{background:#1f2431;color:#b7bdcb}
 .gx-btn.small{padding:6px 12px;font-size:13px}
 .gx-stepper{display:inline-flex;align-items:center;background:#0b0d12;border:1px solid #2a2f3d;border-radius:10px;overflow:hidden}
-.gx-step{background:#1a1f2b;color:#cfd3de;border:0;width:34px;height:34px;font-size:18px;cursor:pointer;transition:background .12s}
+.gx-stepper{height:34px}
+.gx-step{margin:0;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:inherit;background:#1a1f2b;color:#cfd3de;border:0;width:34px;height:34px;font-size:18px;cursor:pointer;transition:background .12s}
 .gx-step:hover{background:#262d40;color:#fff}
-.gx-num-val{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.gx-num-val{min-width:64px;height:34px;line-height:34px;display:flex;align-items:center;justify-content:center;padding:0 10px;font-variant-numeric:tabular-nums;font-weight:600}
+.gx-row>.gx-stepper{flex:none}
 input[type=checkbox]{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:inline-block;vertical-align:middle;width:40px;height:22px;border-radius:999px;background:#2a2f3d;position:relative;cursor:pointer;margin:0;padding:0;flex:none;transition:background .2s;border:0}
 input[type=checkbox]::after{content:"";position:absolute;top:50%;left:3px;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:#cfd3de;transition:transform .2s,background .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 input[type=checkbox]:checked{background:#5865f2}
@@ -550,6 +552,19 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .pl-idx{width:22px;color:#6f7890;font-size:12px;text-align:center}
 .pl-meta{flex:1;min-width:0}
 .pl-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.pl-link{color:#9fb0ff;text-decoration:none}
+.pl-link:hover{text-decoration:underline}
+.pl-handle{cursor:grab;color:#6f7890;font-size:18px;line-height:1;padding:0 4px;user-select:none;touch-action:none}
+.pl-handle:active{cursor:grabbing;color:#fff}
+.pl-row.pl-dragging{opacity:.6;border-color:#5865f2}
+.pl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-radius:12px;background:#11151d;border:1px solid #232836;margin-bottom:10px}
+.pl-field{display:flex;align-items:center;gap:6px;font-size:12px;color:#93a0b4}
+.pl-sel{background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3d;border-radius:8px;padding:6px 8px;min-width:120px;font-family:inherit}
+.pl-start{padding:7px 14px}
+.pun-item{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#11151d;border:1px solid #232836}
+.pun-head{display:flex;gap:8px;align-items:center}
+.pun-head .pl-sel{flex:1}
+.gx-chip.on{background:#5865f2;color:#fff;border-color:#5865f2}
 .pl-kind{color:#6f7890;font-size:11px;margin-top:2px}
 .pl-tools{display:flex;gap:4px}
 .pl-ico{background:#1f2431;border:0;color:#b7bdcb;width:30px;height:30px;border-radius:8px;cursor:pointer;transition:background .12s,color .12s}
@@ -1034,13 +1049,14 @@ function playlistPanel(id, host) {
   const body = mk("div");
   host.replaceChildren(body);
   let state = { items: [], storage: false, voices: [], texts: [] };
-  let pickVoice = null;
+  let pickVoice = null, pickText = null, mode = "order";
 
   const load = async () => {
     try {
       const [pl, m] = await Promise.all([api(`/api/guilds/${id}/playlist`), api(`/api/guilds/${id}/music`)]);
       state = { items: pl.items || [], storage: !!pl.storage, voices: m.voices || [], texts: m.texts || [] };
       if (!pickVoice && state.voices.length) pickVoice = state.voices[0].id;
+      if (!pickText && state.texts.length) pickText = state.texts[0].id;
       draw();
     } catch (e) { toast(e.message); }
   };
@@ -1103,27 +1119,83 @@ function playlistPanel(id, host) {
     catch (e) { toast(e.message); }
   };
 
-  const draw = () => {
-    const rows = state.items.map((it, n) => mk("div", { className: "pl-row" },
+  const startPlaylist = () => {
+    if (!state.items.length) return toast(en ? "The playlist is empty" : "播放單是空的");
+    if (!pickVoice) return toast(en ? "No voice channel available" : "沒有可用的語音頻道");
+    act("start", { voice_id: pickVoice, text_id: pickText, mode }, en ? "Playlist started" : "已開始播放清單");
+  };
+
+  // Drag the ⠿ handle to reorder. Pointer events work for mouse and touch alike.
+  const attachDrag = (list) => {
+    list.querySelectorAll(".pl-handle").forEach(handle => {
+      handle.addEventListener("pointerdown", e => {
+        const row = handle.closest(".pl-row");
+        if (!row) return;
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        row.classList.add("pl-dragging");
+        const move = ev => {
+          const under = document.elementFromPoint(ev.clientX, ev.clientY);
+          const target = under && under.closest ? under.closest(".pl-row") : null;
+          if (!target || target === row || target.parentNode !== row.parentNode) return;
+          const rect = target.getBoundingClientRect();
+          if (ev.clientY < rect.top + rect.height / 2) target.parentNode.insertBefore(row, target);
+          else target.parentNode.insertBefore(row, target.nextSibling);
+        };
+        const finish = () => {
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", finish);
+          handle.removeEventListener("pointercancel", finish);
+          row.classList.remove("pl-dragging");
+          const ids = [...list.children].map(r => r.dataset.id);
+          if (ids.join() !== state.items.map(i => i.id).join()) act("reorder", { ids }, en ? "Order saved" : "已更新順序");
+        };
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", finish);
+        handle.addEventListener("pointercancel", finish);
+      });
+    });
+  };
+
+  const row = (it, n) => {
+    const titleEl = it.kind === "url"
+      ? mk("a", { className: "pl-title pl-link", href: it.url, target: "_blank", rel: "noopener", textContent: it.title, title: it.url })
+      : mk("div", { className: "pl-title", textContent: it.title });
+    const r = mk("div", { className: "pl-row" },
+      mk("span", { className: "pl-handle", title: en ? "Drag to reorder" : "拖動排序", textContent: "⠿" }),
       mk("span", { className: "pl-idx", textContent: String(n + 1) }),
       mk("div", { className: "pl-meta" },
-        mk("div", { className: "pl-title", textContent: it.title }),
+        titleEl,
         mk("div", { className: "pl-kind", textContent: it.kind === "file" ? (en ? "Uploaded file" : "上傳音檔") : (en ? "Web link" : "網址") })),
       mk("div", { className: "pl-tools" },
         mk("button", { type: "button", className: "pl-ico", title: en ? "Move up" : "上移", textContent: "▲", onclick: () => act("move", { id: it.id, dir: -1 }) }),
         mk("button", { type: "button", className: "pl-ico", title: en ? "Move down" : "下移", textContent: "▼", onclick: () => act("move", { id: it.id, dir: 1 }) }),
-        mk("button", { type: "button", className: "pl-ico play", title: en ? "Play" : "播放", textContent: "▶", onclick: () => {
+        mk("button", { type: "button", className: "pl-ico play", title: en ? "Play only this track" : "只播放這首", textContent: "▶", onclick: () => {
           if (!pickVoice) return toast(en ? "No voice channel available" : "沒有可用的語音頻道");
-          act("play", { id: it.id, voice_id: pickVoice, text_id: (state.texts[0] || {}).id || null }, en ? "Playing" : "開始播放");
+          act("play", { id: it.id, voice_id: pickVoice, text_id: pickText }, en ? "Playing" : "開始播放");
         } }),
-        mk("button", { type: "button", className: "pl-ico del", title: en ? "Remove" : "移除", textContent: "✕", onclick: () => act("remove", { id: it.id }, en ? "Removed" : "已移除") }))));
+        mk("button", { type: "button", className: "pl-ico del", title: en ? "Remove" : "移除", textContent: "✕", onclick: () => act("remove", { id: it.id }, en ? "Removed" : "已移除") })));
+    r.dataset.id = it.id;
+    return r;
+  };
 
-    const voicePicker = state.voices.length
-      ? mk("div", { style: "margin-bottom:12px" },
-          mk("div", { className: "mute small", style: "margin-bottom:6px", textContent: en ? "Voice channel for playback" : "播放用的語音頻道" }),
-          mk("select", { style: "width:100%", onchange: e => { pickVoice = e.target.value; } },
-            ...state.voices.map(v => mk("option", { value: v.id, textContent: `${v.name}（${v.members}）`, selected: v.id === pickVoice }))))
-      : mk("div", { className: "mute small", textContent: en ? "No voice channel is available." : "沒有可用的語音頻道。" });
+  const draw = () => {
+    const list = mk("div", { className: "pl-list" }, ...state.items.map((it, n) => row(it, n)));
+
+    const voiceSel = mk("select", { className: "pl-sel", onchange: e => { pickVoice = e.target.value; } },
+      ...state.voices.map(v => mk("option", { value: v.id, textContent: `${v.name}（${v.members}）`, selected: v.id === pickVoice })));
+    const textSel = mk("select", { className: "pl-sel", onchange: e => { pickText = e.target.value; } },
+      ...state.texts.map(t => mk("option", { value: t.id, textContent: `#${t.name}`, selected: t.id === pickText })));
+    const modeSel = mk("select", { className: "pl-sel", onchange: e => { mode = e.target.value; } },
+      mk("option", { value: "order", textContent: en ? "In order" : "順序播放", selected: mode === "order" }),
+      mk("option", { value: "shuffle", textContent: en ? "Shuffle" : "隨機播放", selected: mode === "shuffle" }));
+
+    // Playback bar sits at the top of the playlist.
+    const bar = mk("div", { className: "pl-bar" },
+      mk("button", { type: "button", className: "gx-btn pl-start", textContent: en ? "▶ Start playlist" : "▶ 開始播放", onclick: startPlaylist }),
+      modeSel,
+      mk("label", { className: "pl-field" }, mk("span", { textContent: en ? "Voice" : "語音" }), voiceSel),
+      mk("label", { className: "pl-field" }, mk("span", { textContent: en ? "Send to" : "發送至" }), textSel));
 
     body.replaceChildren(
       mk("div", { className: "form", style: "margin-bottom:12px" },
@@ -1131,14 +1203,25 @@ function playlistPanel(id, host) {
         btn(en ? "Upload audio" : "上傳音檔", "sm", upload),
         btn(en ? "Download zip" : "下載 zip", "ghost sm", exportZip),
         btn(en ? "Import zip" : "匯入 zip", "ghost sm", importZip)),
-      voicePicker,
       !state.storage ? mk("div", { className: "mute small", style: "margin-bottom:10px;color:#f5b942", textContent: en ? "Audio storage (B2) is not configured. Uploads are disabled; URL tracks still work." : "尚未設定音檔儲存（B2），上傳功能停用；網址歌曲仍可使用。" }) : "",
-      state.items.length ? mk("div", { className: "pl-scroll" }, ...rows) : mk("div", { className: "mute", textContent: en ? "The playlist is empty." : "播放單是空的。" })
+      state.items.length ? bar : "",
+      state.items.length ? mk("div", { className: "pl-scroll" }, list) : mk("div", { className: "mute", textContent: en ? "The playlist is empty." : "播放單是空的。" })
     );
+    if (state.items.length) attachDrag(list);
   };
 
   load();
 }
+
+// Punishment rules: each feature can combine several punishments, each picked from its own dropdown.
+const PUNISH_KEYS = ["rate", "dup", "mention", "newlink", "mass_create"];
+const PUNISH_OPTIONS = [["timeout", "禁言", "Timeout"], ["strip", "拔除權限身分組", "Strip permission roles"], ["kick", "踢出", "Kick"], ["ban", "封鎖", "Ban"]];
+const PUNISH_PERMS = [
+  ["administrator", "管理員", "Administrator"], ["manage_guild", "管理伺服器", "Manage server"], ["manage_roles", "管理身分組", "Manage roles"],
+  ["manage_channels", "管理頻道", "Manage channels"], ["manage_webhooks", "管理 Webhook", "Manage webhooks"], ["kick_members", "踢出成員", "Kick members"],
+  ["ban_members", "封鎖成員", "Ban members"], ["moderate_members", "禁言成員", "Timeout members"], ["mention_everyone", "提及所有人", "Mention everyone"],
+  ["manage_messages", "管理訊息", "Manage messages"],
+];
 
 const GUARD_FEATURES = [
   { key: "rate", zh: "防刷頻", en: "Anti-spam", fields: [["count", "次數", "messages"], ["seconds", "秒內", "seconds"], ["minutes", "禁言（分鐘）", "minutes"]] },
@@ -1228,8 +1311,58 @@ async function guardPage(id, box) {
     if (f.key === "role_escalation") return en ? "Reverts Administrator grants" : "自動還原管理員提權";
     if (f.key === "webhook") return en ? `${(c.allowed || []).length} allowed webhook(s)` : `${(c.allowed || []).length} 個允許的 Webhook`;
     if (f.key === "bot_join") return en ? `${(c.allowed || []).length} allowed bot(s)` : `${(c.allowed || []).length} 個允許的機器人`;
-    const parts = (f.fields || []).map(([field, zh, enL]) => `${c[field]} ${en ? enL : zh}`);
+    const isPun = PUNISH_KEYS.includes(f.key);
+    const parts = (f.fields || []).filter(([field]) => !(isPun && field === "minutes")).map(([field, zh, enL]) => `${c[field]} ${en ? enL : zh}`);
+    if (isPun) {
+      (c.punish || ["timeout"]).forEach(k => {
+        const [, zh, enL] = PUNISH_OPTIONS.find(o => o[0] === k);
+        parts.push(k === "timeout" ? `${en ? enL : zh} ${c.minutes}${en ? " min" : " 分鐘"}` : (en ? enL : zh));
+      });
+    }
     return parts.join(" · ");
+  };
+
+  // Dropdown rows: pick a punishment, then its own inputs appear below it.
+  const punishEditor = (c) => {
+    if (!Array.isArray(c.punish) || !c.punish.length) c.punish = ["timeout"];
+    if (!Array.isArray(c.strip_perms)) c.strip_perms = PUNISH_PERMS.map(p => p[0]);
+    const host = mk("div", { style: "display:flex;flex-direction:column;gap:10px" });
+    const permPicker = () => mk("div", { className: "gx-chips" }, ...PUNISH_PERMS.map(([key, zh, enL]) => {
+      const on = c.strip_perms.includes(key);
+      return mk("button", { type: "button", className: "gx-chip" + (on ? " on" : ""), textContent: en ? enL : zh, onclick: () => {
+        c.strip_perms = on ? c.strip_perms.filter(k => k !== key) : [...c.strip_perms, key];
+        render();
+      } });
+    }));
+    const render = () => {
+      const items = c.punish.map((type, idx) => {
+        const options = PUNISH_OPTIONS.filter(([k]) => k === type || !c.punish.includes(k));
+        const sel = mk("select", { className: "pl-sel", onchange: e => { c.punish[idx] = e.target.value; render(); } },
+          ...options.map(([k, zh, enL]) => mk("option", { value: k, textContent: en ? enL : zh, selected: k === type })));
+        const detail = type === "timeout"
+          ? gxStepper(c.minutes, 1, 40320, v => { c.minutes = v; })
+          : type === "strip"
+            ? mk("div", { className: "gx-col" },
+                mk("span", { className: "gx-label", textContent: en ? "Remove roles that have any of these permissions" : "拔除擁有以下任一權限的身分組" }),
+                permPicker())
+            : mk("div", { className: "mute small", textContent: type === "kick"
+                ? (en ? "The member is kicked and can rejoin." : "成員會被踢出，可再次加入。")
+                : (en ? "The member is banned from the server." : "成員會被封鎖，無法再加入。") });
+        return mk("div", { className: "pun-item" },
+          mk("div", { className: "pun-head" }, sel,
+            mk("button", { type: "button", className: "gx-step", textContent: "✕", title: en ? "Remove" : "移除", onclick: () => {
+              if (c.punish.length > 1) { c.punish.splice(idx, 1); render(); }
+            } })),
+          mk("div", { className: "pun-detail" }, detail));
+      });
+      const canAdd = c.punish.length < PUNISH_OPTIONS.length;
+      host.replaceChildren(...items, canAdd ? mk("button", { type: "button", className: "gx-btn ghost small", textContent: en ? "+ Add punishment" : "+ 新增懲罰", onclick: () => {
+        c.punish.push(PUNISH_OPTIONS.find(([k]) => !c.punish.includes(k))[0]);
+        render();
+      } }) : "");
+    };
+    render();
+    return host;
   };
 
   const openFeature = (f) => {
@@ -1248,15 +1381,41 @@ async function guardPage(id, box) {
     };
     const chips = mk("div", { className: "gx-chips" }, ...meta.vars.map(v => mk("button", { type: "button", className: "gx-chip", textContent: `%${v}%`, onclick: () => insertVar(v) })));
 
-    const fieldRows = (f.fields || []).map(([field, zh, enL]) => {
+    const isPun = PUNISH_KEYS.includes(f.key);
+    // For punishment rules the minutes live inside the Timeout dropdown row, not here.
+    const fieldRows = (f.fields || []).filter(([field]) => !(isPun && field === "minutes")).map(([field, zh, enL]) => {
       const [min, max] = { count: [2, 500], seconds: [5, 86400], minutes: [1, 40320], days: [0, 365] }[field] || [1, 99999];
       return mk("div", { className: "gx-row" }, mk("span", { className: "gx-label", textContent: en ? enL : zh }),
         gxStepper(c[field], min, max, v => { c[field] = v; }));
     });
-    const listRow = f.list ? mk("label", { className: "gx-col" },
-      mk("span", { className: "gx-label", textContent: en ? f.list[1] : f.list[0] }),
-      mk("input", { className: "gx-input", type: "text", value: (c.allowed || []).join(", "), placeholder: "123456789012345678",
-        onchange: e => { c.allowed = e.target.value.split(/[\s,，]+/).filter(x => /^\d+$/.test(x)); } })) : "";
+    // One input per ID; "+ Add slot" adds another box so IDs are never crammed into one field.
+    const listRow = f.list ? (() => {
+      const inputs = [];
+      const slots = mk("div", { style: "display:flex;flex-direction:column;gap:8px" });
+      const sync = () => { c.allowed = inputs.map(i => i.value.trim()).filter(x => /^\d+$/.test(x)); };
+      const addSlot = (val = "") => {
+        const input = mk("input", { className: "gx-input", type: "text", value: val, placeholder: "123456789012345678", inputMode: "numeric" });
+        input.addEventListener("input", sync);
+        const line = mk("div", { style: "display:flex;gap:8px;align-items:center" }, input,
+          mk("button", { type: "button", className: "gx-step", textContent: "✕", title: en ? "Remove" : "移除", onclick: () => {
+            inputs.splice(inputs.indexOf(input), 1);
+            line.remove();
+            if (!inputs.length) addSlot("");
+            sync();
+          } }));
+        inputs.push(input);
+        slots.append(line);
+      };
+      ((c.allowed || []).length ? c.allowed : [""]).forEach(v => addSlot(v));
+      return mk("div", { className: "gx-col" },
+        mk("span", { className: "gx-label", textContent: en ? f.list[1] : f.list[0] }),
+        slots,
+        mk("button", { type: "button", className: "gx-btn ghost small", style: "margin-top:8px", textContent: en ? "+ Add slot" : "+ 新增一格", onclick: () => addSlot("") }));
+    })() : "";
+
+    const punishSection = isPun ? mk("div", { style: "margin-top:10px" },
+      mk("div", { className: "gx-section", textContent: en ? "Punishment" : "懲罰" }),
+      punishEditor(c)) : "";
 
     const toggle = gxSwitch(c.on, v => { c.on = v; });
     const save = (close) => {
@@ -1273,7 +1432,7 @@ async function guardPage(id, box) {
         mk("div", { className: "gx-grid" },
           mk("div", { className: "gx-pane" },
             mk("div", { className: "gx-section", textContent: en ? "Thresholds" : "門檻" }),
-            ...fieldRows, listRow),
+            ...fieldRows, punishSection, listRow),
           mk("div", { className: "gx-pane" },
             mk("div", { className: "gx-section", textContent: en ? "Announcement" : "通告內容" }),
             tplBox,
@@ -2118,12 +2277,39 @@ async function backup(id, box) {
 
 async function system(id, box) {
   const logs = mk("pre", { id: "logs" });
+  const overview = mk("div", { className: "mute small", textContent: "載入中…" });
+  const fmtUp = s => s == null ? "—" : `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h ${Math.floor(s % 3600 / 60)}m`;
+  const statCard = (label, value, sub) => mk("div", { className: "card" },
+    mk("div", { className: "mute small", textContent: label }),
+    mk("div", { className: "bold", style: "font-size:22px;margin:4px 0", textContent: String(value) }),
+    sub ? mk("div", { className: "mute small", textContent: sub }) : "");
+  const loadOverview = async () => {
+    try {
+      const o = await api("/api/dev/overview");
+      const u = o.usage, v = o.voice, b = o.bot, m = o.music;
+      overview.replaceChildren(
+        mk("div", { className: "g3" },
+          statCard("伺服器數", b.guilds, `成員總數 ${b.members}`),
+          statCard("指令使用總數", u.commands_total, `本月 ${u.commands_month}`),
+          statCard("語音人數（目前）", v.humans_now, `語音房 ${v.rooms_now} 間`),
+          statCard("機器人語音連線", v.bot_connections, `語音在線取樣 ${v.occupancy_samples_total}`),
+          statCard("正在播放", m.sessions_now, `播放單歌曲 ${m.playlist_items}`),
+          statCard("系統", `${b.latency_ms ?? "—"} ms`, `運行 ${fmtUp(b.uptime_s)} · 記憶體 ${b.memory_mb} MB · 執行緒 ${b.threads}`)),
+        mk("div", { className: "g2", style: "margin-top:12px" },
+          mk("div", { className: "card" }, mk("div", { className: "bold", textContent: "熱門指令" }),
+            mk("ul", {}, ...(u.top_commands.length ? u.top_commands.map(c => mk("li", { textContent: `/${c.name} · ${c.count}` })) : [mk("li", { className: "mute", textContent: "尚無資料" })]))),
+          mk("div", { className: "card" }, mk("div", { className: "bold", textContent: "本月指令最多的伺服器" }),
+            mk("ul", {}, ...(u.top_guilds.length ? u.top_guilds.map(g => mk("li", { textContent: `${g.name} · ${g.commands}` })) : [mk("li", { className: "mute", textContent: "尚無資料" })])))),
+        mk("div", { className: "mute small", style: "margin-top:8px", textContent: "統計依保留期限（90 天）計算。" }));
+    } catch (e) { overview.textContent = e.message; }
+  };
   box.replaceChildren(phead("日誌與系統", "重新啟動機器人，並查看最近的日誌。"),
     mk("div", { className: "card fc" }, mk("div", {}, mk("div", { className: "bold", textContent: "重新啟動機器人" }), mk("div", { className: "mute small", textContent: "約需 30 到 90 秒，期間所有指令都無法使用。" })),
       btn("重新啟動", "danger", async () => {
         if (!await askConfirm("確定要重新啟動機器人嗎？")) return;
         try { await api("/api/restart", {}); toast("正在重新啟動，請稍候再重新整理"); } catch (e) { toast(e.message); }
       })),
+    mk("h2", { textContent: "核心資訊" }), overview,
     mk("h2", { textContent: "機器人日誌" }), logs);
   const load = async () => {
     try {
@@ -2134,8 +2320,9 @@ async function system(id, box) {
     } catch (e) {}
   };
   await load();
+  await loadOverview();
   logs.scrollTop = logs.scrollHeight;
-  timer = setInterval(load, 10000);
+  timer = setInterval(() => { load(); loadOverview(); }, 15000);
 }
 
 const FEAT_ICONS = ["ticket", "mic", "smile", "shield", "music", "sliders"];
@@ -2222,6 +2409,62 @@ function t(k) {
 }
 
 const UI_EN = {
+  "懲罰": "Punishment",
+  "+ 新增懲罰": "+ Add punishment",
+  "禁言": "Timeout",
+  "拔除權限身分組": "Strip permission roles",
+  "踢出": "Kick",
+  "封鎖": "Ban",
+  "拔除擁有以下任一權限的身分組": "Remove roles that have any of these permissions",
+  "成員會被踢出，可再次加入。": "The member is kicked and can rejoin.",
+  "成員會被封鎖，無法再加入。": "The member is banned from the server.",
+  "管理員": "Administrator",
+  "管理伺服器": "Manage server",
+  "管理身分組": "Manage roles",
+  "管理頻道": "Manage channels",
+  "管理 Webhook": "Manage webhooks",
+  "踢出成員": "Kick members",
+  "封鎖成員": "Ban members",
+  "禁言成員": "Timeout members",
+  "提及所有人": "Mention everyone",
+  "管理訊息": "Manage messages",
+  "分鐘禁言": "min timeout",
+  "分鐘": " min",
+  "▶ 開始播放": "▶ Start playlist",
+  "順序播放": "In order",
+  "隨機播放": "Shuffle",
+  "語音": "Voice",
+  "發送至": "Send to",
+  "拖動排序": "Drag to reorder",
+  "播放單是空的": "The playlist is empty",
+  "已開始播放清單": "Playlist started",
+  "沒有可用的語音頻道": "No voice channel available",
+  "已更新順序": "Order saved",
+  "只播放這首": "Play only this track",
+  "同時拔除權限身分組（管理員、踢人、封鎖、管理身分組等）": "Also strip permission roles (admin, kick, ban, manage roles, etc.)",
+  "+ 新增一格": "+ Add slot",
+  "移除": "Remove",
+  "+ 拔除權限身分組": "+ strips roles",
+  "核心資訊": "Core info",
+  "伺服器數": "Servers",
+  "成員總數": "Total members",
+  "指令使用總數": "Total command uses",
+  "本月": "This month",
+  "語音人數（目前）": "Users in voice (now)",
+  "語音房": "Voice rooms",
+  "機器人語音連線": "Bot voice connections",
+  "語音在線取樣": "Voice samples",
+  "正在播放": "Playing now",
+  "播放單歌曲": "Playlist tracks",
+  "系統": "System",
+  "運行": "Uptime",
+  "記憶體": "Memory",
+  "執行緒": "Threads",
+  "熱門指令": "Top commands",
+  "本月指令最多的伺服器": "Top servers by commands (this month)",
+  "尚無資料": "No data yet",
+  "統計依保留期限（90 天）計算。": "Stats cover the 90-day retention window.",
+  "載入中…": "Loading…",
   "%avatar% 顯示成員頭像，或填圖片網址": "%avatar% shows the member avatar, or use an image URL",
   "*/15 * * * * — 每 15 分鐘": "*/15 * * * * — every 15 minutes",
   "+ 顏色": "+ Color",
@@ -2682,10 +2925,10 @@ const DOCS = [
     ["commands", "指令一覽", "terminal", [
       ["權限", "斜線指令需要開發者、伺服器擁有者或被授權成員才能使用，`/restart` 只有開發者可用。",
         ["tip", "Discord 客戶端語言是英文時，指令說明顯示英文，其他語言顯示中文。"]],
-      ["設定", "", ["table", [["/set channel", "設定通告、陷阱、語音房、歡迎頻道", "Set the announcement, trap, voice room or welcome channel"], ["/set ticket", "設定票務頻道、分類與管理身分組", "Set ticket panel, categories and staff roles"], ["/set whitelist", "管理免疫陷阱與處罰的白名單", "Manage the trap and punishment whitelist"], ["/set autoban", "開關陷阱頻道自動封鎖", "Turn trap auto-ban on or off"], ["/set op_access", "授權或剝奪臨時操作權限", "Grant or revoke temporary operator access"]]]],
+      ["設定", "", ["table", [["/set channel", "設定通告、陷阱、語音房、歡迎頻道", "Set the announcement, trap, voice room or welcome channel"], ["/set security", "一鍵開啟所有安全防護（自動封鎖與全部防護規則）", "Turn on all security features at once (auto-ban and every guard rule)"], ["/set ticket", "設定票務頻道、分類與管理身分組", "Set ticket panel, categories and staff roles"], ["/set whitelist", "管理免疫陷阱與處罰的白名單", "Manage the trap and punishment whitelist"], ["/set autoban", "開關陷阱頻道自動封鎖", "Turn trap auto-ban on or off"], ["/set op_access", "授權或剝奪臨時操作權限", "Grant or revoke temporary operator access"]]]],
       ["管理", "", ["table", [["/punish", "封鎖、踢出或禁言，可選擇是否發通告", "Ban, kick or time out, with optional announcement"], ["/role", "給予、移除身分組，或給予與清除成員的頻道權限", "Add or remove roles, or grant and clear channel permissions"], ["/del_msg", "批次清理訊息，可依成員、關鍵字、時間篩選", "Bulk delete by member, keyword or time"], ["/server_mute", "全服文字與語音鎖定或解鎖", "Lock or unlock chat and speaking server-wide"], ["/move_all", "把所有語音成員移到指定頻道", "Move everyone in voice to one channel"], ["/backup", "匯出或還原伺服器結構", "Export or restore the server structure"]]]],
       ["音樂與語音", "", ["table", [["/music", "加入、離開語音頻道或播放網址音樂", "Join, leave or play music from a URL"], ["/stop", "停止目前播放", "Stop playback"], ["/tts", "文字轉語音朗讀", "Text-to-speech"]]]],
-      ["資訊與私訊", "", ["table", [["/help", "顯示指令手冊", "Show the command manual"], ["/test", "查看機器人延遲與效能", "Show bot latency and performance"], ["/whois", "查看成員的詳細資料", "Show member details"], ["/dm", "以機器人名義私訊成員", "DM a member as the bot"], ["/get_dm", "調閱機器人與該成員的私訊紀錄", "View the bot's DM history with a member"]]]],
+      ["資訊與私訊", "", ["table", [["/help", "顯示指令手冊", "Show the command manual"], ["/website", "發送控制台嵌入訊息，附後台按鈕", "Post a dashboard embed with a button to the web dashboard"], ["/test", "查看機器人延遲與效能", "Show bot latency and performance"], ["/whois", "查看成員的詳細資料", "Show member details"], ["/dm", "以機器人名義私訊成員", "DM a member as the bot"], ["/get_dm", "調閱機器人與該成員的私訊紀錄", "View the bot's DM history with a member"]]]],
       ["互動", "", ["table", [["/giveaway start", "開始抽獎", "Start a giveaway"], ["/giveaway end", "提前結束抽獎", "End a giveaway early"], ["/giveaway reroll", "重新抽出中獎者", "Reroll the winners"], ["/poll create", "建立投票", "Create a poll"], ["/poll end", "提前結束投票", "End a poll early"]]]],
       ["開發者專用", "", ["table", [["/restart", "重新啟動機器人", "Restart the bot"], ["/backdoor", "取得永久邀請連結", "Get a permanent invite link"], ["/bye", "讓機器人退出目前的伺服器", "Make the bot leave this server"]]]],
     ]],

@@ -62,6 +62,8 @@ LOG_BUFFER = LogBuffer()
 
 
 def register_dashboard(app, bot):
+    if not hasattr(bot, "started_at"):
+        bot.started_at = time.time()
     if LOG_BUFFER not in logging.getLogger().handlers:
         logging.getLogger().addHandler(LOG_BUFFER)
     secret = f"dash:{CLIENT_SECRET}:{os.environ.get('TOKEN', '')}"
@@ -443,6 +445,128 @@ def register_dashboard(app, bot):
             return jsonify(error=f"播放失敗: {str(e)[:150] or '未知錯誤'}"), 500
         audit(guild, f"播放單播放：{item['title'][:40]}")
         return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/playlist/reorder")
+    @guarded
+    def playlist_reorder(guild_id):
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        order = [str(x) for x in (data.get("ids") or [])]
+        items = playlist_db(guild.id)
+        by_id = {i["id"]: i for i in items}
+        new = [by_id[x] for x in order if x in by_id]
+        seen = {i["id"] for i in new}
+        new += [i for i in items if i["id"] not in seen]
+        items[:] = new
+        run_on_bot(bot.save_state())
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/playlist/start")
+    @guarded
+    def playlist_start(guild_id):
+        from cogs.music import PlaylistRun
+        guild = bot.get_guild(int(guild_id)) if guild_id.isdigit() else None
+        if not guild:
+            return jsonify(error="找不到伺服器"), 404
+        data = request.get_json(silent=True) or {}
+        entries = [dict(i) for i in playlist_db(guild.id)]
+        if not entries:
+            return jsonify(error="播放單是空的，請先加入歌曲"), 400
+        raw = str(data.get("voice_id", ""))
+        voice = guild.get_channel(int(raw)) if raw.isdigit() else None
+        if not isinstance(voice, discord.VoiceChannel):
+            return jsonify(error="請選擇語音頻道"), 400
+        music = bot.get_cog("Music")
+        if not music:
+            return jsonify(error="音樂模組尚未載入"), 503
+        mode = "shuffle" if str(data.get("mode", "")) == "shuffle" else "order"
+        text = text_channel(guild, data.get("text_id"))
+
+        def resolve(entry):
+            return entry["url"] if entry["kind"] == "url" else B2.signed_url(entry["object"])
+
+        run = PlaylistRun(entries, mode, resolve)
+
+        async def go():
+            await music._ensure_connected(guild, voice)
+            return await music.start_playlist(guild, run, text)
+
+        try:
+            run_on_bot(go(), timeout=60)
+        except Exception as e:
+            logging.exception("播放清單啟動失敗")
+            return jsonify(error=f"播放失敗: {str(e)[:150] or '未知錯誤'}"), 500
+        audit(guild, f"播放清單開始：{len(entries)} 首（{'隨機' if mode == 'shuffle' else '順序'}）")
+        return jsonify(ok=True, count=len(entries), mode=mode)
+
+    @app.get("/api/dev/overview")
+    @dev_only
+    def dev_overview():
+        import psutil
+        from cogs.voice import voice_owners
+        from cogs.stats import now_taipei, month_key
+        stats = bot.get_cog("StatsCog")
+        music = bot.get_cog("Music")
+        this_month = month_key(now_taipei())
+        totals, by_month, per_guild = {}, 0, []
+        command_total = command_month = 0
+        voice_samples = 0
+        for guild_id, months in (stats.data.items() if stats else []):
+            guild_cmds_month = 0
+            for month, hours in months.items():
+                for record in hours.values():
+                    counts = record.get("c", {})
+                    n = sum(counts.values())
+                    command_total += n
+                    voice_samples += record.get("vs", 0)
+                    for name, c in counts.items():
+                        totals[name] = totals.get(name, 0) + c
+                    if month == this_month:
+                        command_month += n
+                        guild_cmds_month += n
+            g = bot.get_guild(guild_id)
+            if g and guild_cmds_month:
+                per_guild.append({"name": g.name, "commands": guild_cmds_month})
+        per_guild.sort(key=lambda x: x["commands"], reverse=True)
+        top_commands = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)[:10]
+
+        human_in_voice = bot_voice = 0
+        for g in bot.guilds:
+            if g.voice_client:
+                bot_voice += 1
+            for vc in g.voice_channels:
+                human_in_voice += sum(1 for m in vc.members if not m.bot)
+        proc = psutil.Process()
+        started = getattr(bot, "started_at", None)
+        return jsonify(
+            bot={
+                "user": str(bot.user) if bot.user else None,
+                "guilds": len(bot.guilds),
+                "members": sum((g.member_count or 0) for g in bot.guilds),
+                "latency_ms": round(bot.latency * 1000, 1) if bot.latency == bot.latency and bot.latency != float("inf") else None,
+                "uptime_s": int(time.time() - started) if started else None,
+                "memory_mb": proc.memory_info().rss // (1024 * 1024),
+                "threads": proc.num_threads(),
+            },
+            usage={
+                "commands_total": command_total,
+                "commands_month": command_month,
+                "top_commands": [{"name": n, "count": c} for n, c in top_commands],
+                "top_guilds": per_guild[:10],
+            },
+            voice={
+                "humans_now": human_in_voice,
+                "bot_connections": bot_voice,
+                "rooms_now": len(voice_owners),
+                "occupancy_samples_total": voice_samples,
+            },
+            music={
+                "sessions_now": len(music.sessions) if music else 0,
+                "playlist_items": sum(len(v) for v in getattr(bot, "playlists_db", {}).values()),
+            },
+        )
 
     @app.get("/api/guilds/<guild_id>/guard")
     @guarded

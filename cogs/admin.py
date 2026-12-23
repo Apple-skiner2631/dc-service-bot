@@ -374,6 +374,7 @@ class Admin(commands.Cog):
                 T("⚙️ 管理與設定", "⚙️ Settings & moderation"),
                 [
                     ("`/set`", T("一個指令完成所有設定：通告/陷阱/語音房/歡迎頻道、白名單、自動封鎖、操作權限、票務", "All settings in one command: channels, allow list, auto-ban, operator access, tickets")),
+                    ("`/set security`", T("一鍵開啟所有安全防護：自動封鎖與全部防護規則，可選填陷阱頻道", "Turn on every security feature at once: auto-ban and all guard rules, with an optional trap channel")),
                     ("`/lang`", T("設定伺服器公開訊息語言（中文或英文）", "Set the language for public server messages (Chinese or English)")),
                     ("`/punish`", T("懲處成員：封鎖、踢出或禁言", "Ban, kick or timeout a member")),
                     ("`/role`", T("身分組管理：給予、移除、全體給予或全體移除", "Roles: give, remove, give to all or remove from all")),
@@ -414,6 +415,7 @@ class Admin(commands.Cog):
                 T("工具", "Tools"),
                 T("🛠️ 工具與資料", "🛠️ Tools & data"),
                 [
+                    ("`/website`", T("發送控制台嵌入訊息，附後台按鈕", "Post a dashboard embed with a button to the web dashboard")),
                     ("`/test`", T("檢視機器人狀態與效能", "View bot status and performance")),
                     ("`/whois`", T("查看成員資料與頭像", "View a member's details and avatar")),
                     ("`/backup`", T("導出或還原伺服器結構", "Export or restore the server structure")),
@@ -461,6 +463,7 @@ class Admin(commands.Cog):
         ("票務：新增管理身分組 ticket staff add", "ticket_staff_add"),
         ("票務：移除管理身分組 ticket staff remove", "ticket_staff_remove"),
         ("票務：檢視目前設定 ticket info", "ticket_info"),
+        ("安全防護：一鍵全開 security", "security"),
     ]
 
     @app_commands.command(name="set", description="伺服器參數設定（單一指令，依項目選擇）")
@@ -527,6 +530,30 @@ class Admin(commands.Cog):
             self.bot.autoban_db[g] = enabled
             await self.bot.save_state()
             return await interaction.response.send_message(tr(loc, f"✅ 自動封鎖已{'開啟' if enabled else '關閉'}", f"✅ Auto-ban is now {'on' if enabled else 'off'}"), ephemeral=True)
+
+        if setting == "security":
+            from cogs.guard import cfg as guard_cfg
+            trap_text = ""
+            if isinstance(channel, discord.TextChannel):
+                miss = missing_channel(channel, ["view_channel", "send_messages", "embed_links"])
+                if miss:
+                    return await interaction.response.send_message(sentence(miss, is_en_locale(loc), channel.mention), ephemeral=True)
+                config["trap"] = channel.id
+                trap_text = tr(loc, f"\n• 陷阱頻道：{channel.mention}", f"\n• Trap channel: {channel.mention}")
+            else:
+                trap_text = tr(loc, "\n• 陷阱頻道：未變更（可選填文字頻道一併設定）", "\n• Trap channel: unchanged (pick a text channel to set it too)")
+            self.bot.autoban_db[g] = True
+            guard = guard_cfg(self.bot, g)
+            for rule in guard.values():
+                rule["on"] = True
+            self.bot.guard_db[g] = guard
+            await self.bot.save_state()
+            count = len(guard)
+            return await interaction.response.send_message(
+                tr(loc,
+                   f"🛡️ **安全防護已全部開啟**\n• 自動封鎖：開啟\n• 防護規則：全部 {count} 項開啟" + trap_text,
+                   f"🛡️ **All security features are on**\n• Auto-ban: on\n• Guard rules: all {count} enabled" + trap_text),
+                ephemeral=True)
 
         if setting in ("op_add", "op_remove"):
             if member is None:
@@ -672,13 +699,17 @@ class Admin(commands.Cog):
     async def lang_cmd(self, interaction: discord.Interaction, language: str):
         if not self.is_allowed(interaction):
             return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Insufficient permissions."), ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
         self.bot.config_db.setdefault(interaction.guild_id, {})["lang"] = language
         await self.bot.save_state()
+        # Rename existing voice rooms to the new language right away (no manual /relang needed).
+        from cogs.voice import relocalize_rooms
+        rooms = await relocalize_rooms(self.bot, interaction.guild, language == "en")
         if language == "en":
-            text = tr(interaction.locale, "✅ 伺服器語言已設為英文。之後新發的面板與訊息會使用英文，既有訊息請重新發送。", "✅ Server language set to English. New panels and messages will use English; resend existing ones to update them.")
+            text = tr(interaction.locale, f"✅ 伺服器語言已設為英文。語音包廂已更新 {rooms} 間；新發的面板與訊息會使用英文，既有訊息請重新發送。", f"✅ Server language set to English. Updated {rooms} voice room(s). New panels and messages will use English; resend existing ones to update them.")
         else:
-            text = tr(interaction.locale, "✅ 伺服器語言已設為中文。之後新發的面板與訊息會使用中文，既有訊息請重新發送。", "✅ Server language set to Chinese. New panels and messages will use Chinese; resend existing ones to update them.")
-        await interaction.response.send_message(text, ephemeral=True)
+            text = tr(interaction.locale, f"✅ 伺服器語言已設為中文。語音包廂已更新 {rooms} 間；新發的面板與訊息會使用中文，既有訊息請重新發送。", f"✅ Server language set to Chinese. Updated {rooms} voice room(s). New panels and messages will use Chinese; resend existing ones to update them.")
+        await interaction.followup.send(text, ephemeral=True)
 
     @app_commands.command(name="punish", description="懲處成員")
     @app_commands.choices(action=[

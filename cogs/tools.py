@@ -1,7 +1,13 @@
+import os
+
 import discord
 from discord import app_commands
 from discord.ext import commands
 import psutil
+
+from translator import tr
+
+DEFAULT_DASHBOARD_URL = "https://server-cat-2631.onrender.com"
 
 
 class Tools(commands.Cog):
@@ -45,6 +51,50 @@ class Tools(commands.Cog):
         embed.add_field(name="🌐 伺服器數", value=str(len(self.bot.guilds)), inline=True)
 
         await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @app_commands.command(name="website", description="發送控制台連結的嵌入訊息（附後台按鈕）")
+    async def website(self, interaction: discord.Interaction):
+        if not self.is_allowed(interaction):
+            return await interaction.response.send_message(tr(interaction.locale, "❌ 權限不足。", "❌ Insufficient permissions."), ephemeral=True)
+
+        loc = interaction.locale
+        base = (os.environ.get("DASHBOARD_URL") or DEFAULT_DASHBOARD_URL).rstrip("/")
+
+        description = tr(
+            loc,
+            "### 歡迎使用 Server.cat 控制台\n"
+            "在網頁後台管理伺服器，不必記住每一條指令。\n\n"
+            "- 🎫 **票務系統**：開票面板、工單分類與管理身分組\n"
+            "- 🔊 **語音包廂**：自動建立與管理臨時語音房\n"
+            "- 👋 **歡迎訊息**：新成員加入時自動招呼\n"
+            "- 🛡️ **安全防護**：陷阱頻道與多項防護規則\n"
+            "- 🎉 **抽獎與投票**：一鍵發起互動\n\n"
+            "> 點下方按鈕即可開啟後台。",
+            "### Welcome to the Server.cat dashboard\n"
+            "Manage your server from the web, no need to memorize every command.\n\n"
+            "- 🎫 **Tickets**: panel, categories and staff roles\n"
+            "- 🔊 **Voice rooms**: temporary rooms created automatically\n"
+            "- 👋 **Welcome messages**: greet new members automatically\n"
+            "- 🛡️ **Security**: trap channel and multiple guard rules\n"
+            "- 🎉 **Giveaways & polls**: start interactions in one click\n\n"
+            "> Click the button below to open the dashboard.",
+        )
+        embed = discord.Embed(
+            title=tr(loc, "🐱 Server.cat 控制台", "🐱 Server.cat Dashboard"),
+            url=base,
+            description=description,
+            color=0x5865F2,
+        )
+        embed.set_footer(text="Server.cat")
+
+        view = discord.ui.View()
+        view.add_item(discord.ui.Button(
+            label=tr(loc, "打開控制台", "Open dashboard"),
+            style=discord.ButtonStyle.link,
+            url=base,
+            emoji="🌐",
+        ))
+        await interaction.response.send_message(embed=embed, view=view)
 
     @app_commands.command(name="whois", description="查看指定成員的詳細資料與頭像")
     @app_commands.describe(member="目標成員")

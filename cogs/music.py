@@ -2,6 +2,7 @@ import asyncio
 import io
 import logging
 import os
+import random
 import re
 import time
 import shutil
@@ -11,7 +12,8 @@ from discord.ext import commands
 import edge_tts
 import requests
 import yt_dlp
-import time
+
+from translator import guild_en
 
 BILIBILI_COOKIE = os.getenv("BILI_COOKIE", "").replace("\r", "").replace("\n", "").replace('"', "")
 
@@ -71,8 +73,53 @@ def fetch_bilibili_info(url: str):
         return None
 
 
+BUTTON_TEXT = {
+    "play_pause": ("暫停/繼續", "Pause / Resume"),
+    "toggle_loop": ("重複", "Repeat"),
+    "volume_up": ("音量 +", "Volume +"),
+    "volume_down": ("音量 -", "Volume -"),
+    "refresh_panel": ("更新進度", "Refresh"),
+    "stop_player": ("停止播放", "Stop"),
+    "leave_vc": ("退出頻道", "Leave"),
+}
+
+STATUS_TEXT = {
+    "正在播放": "Playing",
+    "已暫停播放": "Paused",
+    "播放結束": "Playback ended",
+    "播放清單結束": "Playlist ended",
+    "來源被雲端主機拒絕，請換連結": "The source was refused by the host. Please try another link.",
+}
+
+
+class PlaylistRun:
+    """A playlist that keeps cycling: in order, or reshuffled on every pass."""
+
+    def __init__(self, entries, mode, resolve):
+        self.entries = list(entries)
+        self.mode = "shuffle" if mode == "shuffle" else "order"
+        self.resolve = resolve  # entry -> playable source URL (resolved at play time)
+        self.queue = []
+        self.pos = -1
+        self.fail_streak = 0
+
+    def _new_cycle(self):
+        self.queue = list(range(len(self.entries)))
+        if self.mode == "shuffle":
+            random.shuffle(self.queue)
+        self.pos = -1
+
+    def next_entry(self):
+        if not self.entries:
+            raise ValueError("播放清單是空的")
+        if self.pos + 1 >= len(self.queue):
+            self._new_cycle()
+        self.pos += 1
+        return self.entries[self.queue[self.pos]]
+
+
 class PlayerControlView(discord.ui.View):
-    def __init__(self, interaction, url, audio_url, title, duration, uploader):
+    def __init__(self, interaction, url, audio_url, title, duration, uploader, en=False, playlist=None, text_channel=None):
         super().__init__(timeout=None)
         self.initial_interaction = interaction
         self.url = url
@@ -80,6 +127,9 @@ class PlayerControlView(discord.ui.View):
         self.title = title
         self.duration = duration
         self.uploader = uploader
+        self.en = en
+        self.playlist = playlist
+        self.text_channel = text_channel
         self.is_looping = True
         self.manual_stop = False
         self.current_volume = 1.0
@@ -87,6 +137,18 @@ class PlayerControlView(discord.ui.View):
         self.paused_at = None
         self.paused_total = 0
         self.message = None
+        if self.en:
+            for name, (_, english) in BUTTON_TEXT.items():
+                getattr(self, name).label = english
+        self.toggle_loop.label = self._loop_label()
+
+    def _t(self, zh, en):
+        return en if self.en else zh
+
+    def _loop_label(self):
+        if self.en:
+            return f"Repeat: {'on' if self.is_looping else 'off'}"
+        return f"重複: {'開' if self.is_looping else '關'}"
 
     def _elapsed(self) -> int:
         now = time.time()
@@ -95,7 +157,7 @@ class PlayerControlView(discord.ui.View):
 
     def _create_progress_bar(self):
         if not self.duration:
-            return "🔴 ─── 直播或未知長度 ───"
+            return self._t("🔴 ─── 直播或未知長度 ───", "🔴 ─── Live or unknown length ───")
         elapsed = self._elapsed()
         total = int(self.duration)
         if elapsed > total:
@@ -109,18 +171,27 @@ class PlayerControlView(discord.ui.View):
         return f"`{elapsed_str}` {bar} `{total_str}`"
 
     def _get_embed(self, status="正在播放"):
-        embed = discord.Embed(title=f"🎵 {status}", color=0x3498db if status == "正在播放" else 0x95a5a6)
-        embed.add_field(name="🎵 歌名", value=f"[{self.title}]({self.url})", inline=False)
-        embed.add_field(name="📤 上傳者", value=self.uploader, inline=True)
-        embed.add_field(name="🔊 音量", value=f"{int(self.current_volume * 100)}%", inline=True)
-        embed.add_field(name="⏱️ 播放進度", value=self._create_progress_bar(), inline=False)
-        embed.set_footer(text=f"🔄 自動循環: {'開啟' if self.is_looping else '關閉'}")
+        shown = (STATUS_TEXT.get(status, status) if self.en else status)
+        embed = discord.Embed(title=f"🎵 {shown}", color=0x3498db if status == "正在播放" else 0x95a5a6)
+        track = f"[{self.title}]({self.url})" if self.url else self.title
+        embed.add_field(name=self._t("🎵 歌名", "🎵 Track"), value=track, inline=False)
+        embed.add_field(name=self._t("📤 上傳者", "📤 Uploaded by"), value=self.uploader, inline=True)
+        embed.add_field(name=self._t("🔊 音量", "🔊 Volume"), value=f"{int(self.current_volume * 100)}%", inline=True)
+        if self.playlist is not None and self.playlist.entries:
+            pl = self.playlist
+            mode = self._t("隨機播放", "Shuffle") if pl.mode == "shuffle" else self._t("順序播放", "In order")
+            embed.add_field(name=self._t("📚 播放清單", "📚 Playlist"), value=f"{pl.pos + 1}/{len(pl.entries)} · {mode}", inline=True)
+            footer = self._t("🔄 播放清單自動循環", "🔄 Playlist loops automatically")
+        else:
+            footer = self._t(f"🔄 自動循環: {'開啟' if self.is_looping else '關閉'}", f"🔄 Repeat: {'on' if self.is_looping else 'off'}")
+        embed.add_field(name=self._t("⏱️ 播放進度", "⏱️ Progress"), value=self._create_progress_bar(), inline=False)
+        embed.set_footer(text=footer)
         return embed
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         cog = interaction.client.get_cog("Music")
         if cog and cog.sessions.get(interaction.guild.id) is not self:
-            await interaction.response.send_message("❌ 此播放面板已失效（已有新的播放或已結束）", ephemeral=True)
+            await interaction.response.send_message(self._t("❌ 此播放面板已失效（已有新的播放或已結束）", "❌ This player panel is no longer active (a new track started or playback ended)."), ephemeral=True)
             return False
 
         vc = interaction.guild.voice_client
@@ -132,14 +203,14 @@ class PlayerControlView(discord.ui.View):
         if privileged or (vc and user_vc and user_vc == vc.channel):
             return True
 
-        await interaction.response.send_message("❌ 你必須和機器人在同一個語音頻道才能操作。", ephemeral=True)
+        await interaction.response.send_message(self._t("❌ 你必須和機器人在同一個語音頻道才能操作。", "❌ You must be in the same voice channel as the bot to use this."), ephemeral=True)
         return False
 
     @discord.ui.button(label="暫停/繼續", style=discord.ButtonStyle.blurple, emoji="⏯️", row=0)
     async def play_pause(self, interaction: discord.Interaction, button: discord.ui.Button):
         vc = interaction.guild.voice_client
         if not vc:
-            return await interaction.response.send_message("❌ 機器人不在語音頻道中", ephemeral=True)
+            return await interaction.response.send_message(self._t("❌ 機器人不在語音頻道中", "❌ The bot is not in a voice channel"), ephemeral=True)
         if vc.is_playing():
             vc.pause()
             self.paused_at = time.time()
@@ -151,12 +222,12 @@ class PlayerControlView(discord.ui.View):
                 self.paused_at = None
             await interaction.response.edit_message(embed=self._get_embed("正在播放"), view=self)
         else:
-            await interaction.response.send_message("⚠️ 目前沒有正在播放的音訊", ephemeral=True)
+            await interaction.response.send_message(self._t("⚠️ 目前沒有正在播放的音訊", "⚠️ Nothing is playing right now"), ephemeral=True)
 
     @discord.ui.button(label="重複: 開", style=discord.ButtonStyle.green, emoji="🔁", row=0)
     async def toggle_loop(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.is_looping = not self.is_looping
-        button.label = f"重複: {'開' if self.is_looping else '關'}"
+        button.label = self._loop_label()
         button.style = discord.ButtonStyle.green if self.is_looping else discord.ButtonStyle.gray
         await interaction.response.edit_message(embed=self._get_embed(), view=self)
 
@@ -164,7 +235,7 @@ class PlayerControlView(discord.ui.View):
     async def volume_up(self, interaction: discord.Interaction, button: discord.ui.Button):
         vc = interaction.guild.voice_client
         if not vc or not vc.source:
-            return await interaction.response.send_message("❌ 目前沒有正在播放的音訊", ephemeral=True)
+            return await interaction.response.send_message(self._t("❌ 目前沒有正在播放的音訊", "❌ Nothing is playing right now"), ephemeral=True)
         self.current_volume = min(self.current_volume + 0.1, 2.0)
         if isinstance(vc.source, discord.PCMVolumeTransformer):
             vc.source.volume = self.current_volume
@@ -174,7 +245,7 @@ class PlayerControlView(discord.ui.View):
     async def volume_down(self, interaction: discord.Interaction, button: discord.ui.Button):
         vc = interaction.guild.voice_client
         if not vc or not vc.source:
-            return await interaction.response.send_message("❌ 目前沒有正在播放的音訊", ephemeral=True)
+            return await interaction.response.send_message(self._t("❌ 目前沒有正在播放的音訊", "❌ Nothing is playing right now"), ephemeral=True)
         self.current_volume = max(self.current_volume - 0.1, 0.0)
         if isinstance(vc.source, discord.PCMVolumeTransformer):
             vc.source.volume = self.current_volume
@@ -188,8 +259,8 @@ class PlayerControlView(discord.ui.View):
     async def stop_player(self, interaction: discord.Interaction, button: discord.ui.Button):
         vc = interaction.guild.voice_client
         if not vc:
-            return await interaction.response.send_message("❌ 機器人不在語音頻道中", ephemeral=True)
-        await interaction.response.send_message("⏹️ 已停止播放", ephemeral=True)
+            return await interaction.response.send_message(self._t("❌ 機器人不在語音頻道中", "❌ The bot is not in a voice channel"), ephemeral=True)
+        await interaction.response.send_message(self._t("⏹️ 已停止播放", "⏹️ Playback stopped"), ephemeral=True)
         cog = interaction.client.get_cog("Music")
         if cog:
             await cog._stop_playback(interaction.guild)
@@ -202,8 +273,8 @@ class PlayerControlView(discord.ui.View):
     async def leave_vc(self, interaction: discord.Interaction, button: discord.ui.Button):
         vc = interaction.guild.voice_client
         if not vc:
-            return await interaction.response.send_message("❌ 機器人不在語音頻道中", ephemeral=True)
-        await interaction.response.send_message("🚪 已斷開連線", ephemeral=True)
+            return await interaction.response.send_message(self._t("❌ 機器人不在語音頻道中", "❌ The bot is not in a voice channel"), ephemeral=True)
+        await interaction.response.send_message(self._t("🚪 已斷開連線", "🚪 Disconnected"), ephemeral=True)
         cog = interaction.client.get_cog("Music")
         if cog:
             await cog._stop_playback(interaction.guild)
@@ -279,6 +350,18 @@ class Music(commands.Cog):
             vc = guild.voice_client
             # 403 / Forbidden 不重試，也不循環
             blocked = error and ("403" in str(error) or "Forbidden" in str(error))
+            if view.playlist is not None:
+                run = view.playlist
+                run.fail_streak = run.fail_streak + 1 if error else 0
+                if run.fail_streak < len(run.entries):
+                    self.bot.loop.create_task(self._advance_playlist(guild, view))
+                    return
+                # every track in a row failed: stop instead of spinning forever
+                self.sessions.pop(guild.id, None)
+                if view.message:
+                    status = "來源被雲端主機拒絕，請換連結" if blocked else "播放清單結束"
+                    self.bot.loop.create_task(self.refresh_panel(view, status))
+                return
             if view.is_looping and not error and not blocked and vc and vc.is_connected() and not vc.is_playing():
                 try:
                     view.start_time = time.time()
@@ -351,9 +434,49 @@ class Music(commands.Cog):
             logging.exception("播放過程發生例外狀況")
             await interaction.followup.send(f"❌ 播放失敗: `{str(e)[:100]}`", ephemeral=True)
 
-    async def start_playback(self, guild: discord.Guild, url: str, text_channel=None, interaction=None):
+    async def start_playlist(self, guild: discord.Guild, run: PlaylistRun, text_channel=None):
+        if not run.entries:
+            raise ValueError("播放清單是空的")
         await self._stop_playback(guild)
         await asyncio.sleep(0.3)
+        run.fail_streak = 0
+        return await self.start_playback(guild, None, text_channel, None, playlist=run)
+
+    async def _advance_playlist(self, guild: discord.Guild, view: PlayerControlView):
+        """Move to the next track of a running playlist, keeping the same panel message."""
+        run = view.playlist
+        if self.sessions.get(guild.id) is not view:
+            return
+        while True:
+            try:
+                await self.start_playback(guild, None, view.text_channel, None, playlist=run)
+                return
+            except Exception:
+                logging.exception("播放清單切換下一首失敗")
+                run.fail_streak += 1
+                if run.fail_streak >= len(run.entries):
+                    break
+        self.sessions.pop(guild.id, None)
+        if view.message:
+            await self._safe_edit(view.message, view)
+
+    async def start_playback(self, guild: discord.Guild, url, text_channel=None, interaction=None, playlist=None):
+        entry = None
+        prev_message = None
+        if playlist is not None:
+            # Playlist mode: pick the next track and swap out the running track without a new panel.
+            entry = playlist.next_entry()
+            url = playlist.resolve(entry)
+            prev = self.sessions.pop(guild.id, None)
+            if prev:
+                prev.manual_stop = True
+                prev_message = prev.message
+            vc = guild.voice_client
+            if vc and (vc.is_playing() or vc.is_paused()):
+                vc.stop()
+        else:
+            await self._stop_playback(guild)
+            await asyncio.sleep(0.3)
 
         loop = asyncio.get_running_loop()
         is_bilibili = "bilibili.com" in url or "b23.tv" in url
@@ -394,7 +517,11 @@ class Music(commands.Cog):
                 "options": "-vn -ac 2 -ar 48000",
             }
 
-        view = PlayerControlView(interaction, url, play_source_url, title, duration, uploader)
+        display_url = entry.get("url") if entry is not None else url
+        view = PlayerControlView(
+            interaction, display_url, play_source_url, title, duration, uploader,
+            en=guild_en(self.bot, guild.id), playlist=playlist, text_channel=text_channel,
+        )
         self.sessions[guild.id] = view
         try:
             self._play_with_loop(guild, view, ffmpeg_opts)
@@ -405,7 +532,11 @@ class Music(commands.Cog):
 
         if text_channel:
             try:
-                view.message = await text_channel.send(embed=view._get_embed(), view=view)
+                if prev_message is not None:
+                    view.message = prev_message
+                    await view.message.edit(embed=view._get_embed(), view=view)
+                else:
+                    view.message = await text_channel.send(embed=view._get_embed(), view=view)
             except discord.HTTPException:
                 logging.warning("發送播放面板失敗，音樂仍會繼續播放")
         return view

@@ -13,13 +13,24 @@ from translator import guild_en
 LINK_RE = re.compile(r"(https?://\S+|discord\.gg/\S+|discord(?:app)?\.com/invite/\S+)", re.IGNORECASE)
 LOG_MAX = 100
 
+# Permissions that make a role "dangerous" for the strip-roles punishment.
+DANGEROUS_PERMS = (
+    "administrator", "manage_guild", "manage_roles", "manage_channels", "manage_webhooks",
+    "kick_members", "ban_members", "moderate_members", "mention_everyone", "manage_messages",
+)
+
+
+# Punishments a rule can combine. "strip" removes roles holding any of strip_perms.
+PUNISH_TYPES = ("timeout", "strip", "kick", "ban")
+
+
 DEFAULTS = {
-    "rate": {"on": True, "count": 15, "seconds": 60, "minutes": 10},
-    "dup": {"on": True, "count": 4, "seconds": 30, "minutes": 10},
-    "mention": {"on": True, "minutes": 10},
-    "newlink": {"on": True, "days": 7, "minutes": 60},
+    "rate": {"on": True, "count": 15, "seconds": 60, "minutes": 10, "punish": ["timeout"], "strip_perms": list(DANGEROUS_PERMS)},
+    "dup": {"on": True, "count": 4, "seconds": 30, "minutes": 10, "punish": ["timeout"], "strip_perms": list(DANGEROUS_PERMS)},
+    "mention": {"on": True, "minutes": 10, "punish": ["timeout"], "strip_perms": list(DANGEROUS_PERMS)},
+    "newlink": {"on": True, "days": 7, "minutes": 60, "punish": ["timeout"], "strip_perms": list(DANGEROUS_PERMS)},
     "webhook": {"on": True, "allowed": []},
-    "mass_create": {"on": True, "count": 5, "seconds": 60, "minutes": 60},
+    "mass_create": {"on": True, "count": 5, "seconds": 60, "minutes": 60, "punish": ["timeout"], "strip_perms": list(DANGEROUS_PERMS)},
     "role_escalation": {"on": True},
     "mass_dm": {"on": True, "count": 10, "seconds": 3600},
     "bot_join": {"on": True, "allowed": []},
@@ -32,7 +43,6 @@ BOUNDS = {
 
 
 MSG_MAX = 300
-
 
 def fill_template(template, values):
     out = template
@@ -58,6 +68,23 @@ def normalize(data):
         out[key]["msg"] = str(src.get("msg", "") or "").strip()[:MSG_MAX]
         for field, value in default.items():
             if field == "on":
+                continue
+            if field == "punish":
+                if isinstance(src.get("punish"), list):
+                    raw = src["punish"]
+                elif "strip" in src:  # legacy boolean from older saves
+                    raw = ["timeout"] + (["strip"] if src.get("strip") else [])
+                else:
+                    raw = value
+                picked = []
+                for item in raw:
+                    if item in PUNISH_TYPES and item not in picked:
+                        picked.append(item)
+                out[key]["punish"] = picked or ["timeout"]
+                continue
+            if field == "strip_perms":
+                raw = src.get("strip_perms", value) if isinstance(src.get("strip_perms", value), list) else []
+                out[key]["strip_perms"] = [perm for perm in raw if perm in DANGEROUS_PERMS]
                 continue
             if field == "allowed":
                 ids = src.get("allowed", value)
@@ -149,6 +176,42 @@ class GuardCog(commands.Cog):
         except discord.HTTPException:
             return False
 
+    async def punish(self, member, key, c, reason):
+        """Apply every punishment the rule has selected (any combination)."""
+        rule = c[key]
+        acts = rule.get("punish") or ["timeout"]
+        ok = True
+        if "strip" in acts:
+            perms = set(rule.get("strip_perms") or [])
+            roles = [
+                r for r in member.roles
+                if not r.is_default() and not r.managed
+                and any(getattr(r.permissions, perm) for perm in perms)
+            ]
+            if roles:
+                try:
+                    await member.remove_roles(*roles, reason=reason)
+                    store = guard_db(self.bot).setdefault(member.guild.id, {}).setdefault("_quarantine", {})
+                    store[str(member.id)] = [r.id for r in roles]
+                    self.bot.request_save()
+                except discord.HTTPException:
+                    logging.warning("防護拔除權限身分組失敗")
+        if "ban" in acts:
+            try:
+                await member.ban(reason=reason)
+                return True
+            except discord.HTTPException:
+                return False
+        if "kick" in acts:
+            try:
+                await member.kick(reason=reason)
+                return True
+            except discord.HTTPException:
+                return False
+        if "timeout" in acts:
+            ok = await self.timeout(member, rule.get("minutes", 10), reason)
+        return ok
+
     def count_recent(self, key, seconds, limit_store):
         now = time.time()
         dq = limit_store[key]
@@ -200,7 +263,7 @@ class GuardCog(commands.Cog):
             if len(recent) > c["rate"]["count"]:
                 await self.purge(recent)
                 dq.clear()
-                await self.timeout(member, c["rate"]["minutes"], "防護：防刷頻")
+                await self.punish(member, "rate", c, "防護：防刷頻")
                 await self.report(guild,
                     f"{member.name} 在 {c['rate']['seconds']} 秒內發言超過 {c['rate']['count']} 則，已禁言 {c['rate']['minutes']} 分鐘",
                     f"{member.name} sent more than {c['rate']['count']} messages in {c['rate']['seconds']}s and was timed out for {c['rate']['minutes']} min",
@@ -212,7 +275,7 @@ class GuardCog(commands.Cog):
             if len(same) >= c["dup"]["count"]:
                 await self.purge(same)
                 dq.clear()
-                await self.timeout(member, c["dup"]["minutes"], "防護：洗版")
+                await self.punish(member, "dup", c, "防護：洗版")
                 await self.report(guild,
                     f"{member.name} 短時間內重複發送相同內容，已刪除並禁言 {c['dup']['minutes']} 分鐘",
                     f"{member.name} repeated the same message; deleted and timed out for {c['dup']['minutes']} min",
@@ -221,7 +284,7 @@ class GuardCog(commands.Cog):
 
         if c["mention"]["on"] and message.mention_everyone and not member.guild_permissions.mention_everyone:
             await self.purge([message])
-            await self.timeout(member, c["mention"]["minutes"], "防護：@everyone")
+            await self.punish(member, "mention", c, "防護：@everyone")
             await self.report(guild,
                 f"{member.name} 無權使用 @everyone / @here，已刪除並禁言 {c['mention']['minutes']} 分鐘",
                 f"{member.name} used @everyone/@here without permission; deleted and timed out for {c['mention']['minutes']} min",
@@ -232,7 +295,7 @@ class GuardCog(commands.Cog):
             age_days = (discord.utils.utcnow() - member.created_at).total_seconds() / 86400
             if age_days < c["newlink"]["days"]:
                 await self.purge([message])
-                await self.timeout(member, c["newlink"]["minutes"], "防護：新帳號連結")
+                await self.punish(member, "newlink", c, "防護：新帳號連結")
                 await self.report(guild,
                     f"帳號建立未滿 {c['newlink']['days']} 天的 {member.name} 發送連結，已刪除並禁言 {c['newlink']['minutes']} 分鐘",
                     f"{member.name} (account under {c['newlink']['days']} days old) posted a link; deleted and timed out for {c['newlink']['minutes']} min",
@@ -300,7 +363,7 @@ class GuardCog(commands.Cog):
         if count < c["mass_create"]["count"]:
             return
         self.events[("create", guild.id, actor.id)].clear()
-        await self.timeout(actor_member, c["mass_create"]["minutes"], "防護：大量建立")
+        await self.punish(actor_member, "mass_create", c, "防護：大量建立")
         await self.report(guild,
             f"{actor.name} 在 {c['mass_create']['seconds']} 秒內大量建立{label_zh}，已禁言 {c['mass_create']['minutes']} 分鐘",
             f"{actor.name} created many {label_en} in {c['mass_create']['seconds']}s; timed out for {c['mass_create']['minutes']} min",

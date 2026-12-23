@@ -471,7 +471,7 @@ class VoiceMaster(commands.Cog):
         if not category or not isinstance(category, discord.CategoryChannel):
             return
 
-        name = f"{member.display_name}{TEMP_SUFFIX}"[:100]
+        name = tmsg(guild_en(self.bot, guild.id), "voice_room_name", name=member.display_name)[:100]
         overwrites = dict(category.overwrites)
         overwrites[member] = discord.PermissionOverwrite(**OWNER_PERMS)
 

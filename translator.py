@@ -3,6 +3,11 @@ from discord import app_commands
 
 EN = {
     "顯示旅行者系統指令手冊": "Show the command manual",
+    "安全防護：一鍵全開 security": "Security: turn everything on at once",
+    "發送控制台連結的嵌入訊息（附後台按鈕）": "Post a dashboard embed with a button to the web dashboard",
+    "一鍵開啟所有安全防護：自動封鎖與全部防護規則，可選填陷阱頻道": "Turn on every security feature at once: auto-ban and all guard rules, with an optional trap channel",
+    "發送控制台嵌入訊息，附後台按鈕": "Post a dashboard embed with a button to the web dashboard",
+    "陷阱頻道：未變更（可選填文字頻道一併設定）": "Trap channel: unchanged (pick a text channel to set it too)",
     "系統與頻道參數設定": "System and channel settings",
     "設定通告、陷阱或語音房頻道": "Set the announcement, trap, voice room or welcome channel",
     "管理免疫處罰與陷阱的白名單成員": "Manage members immune to punishments and the trap",
