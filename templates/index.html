@@ -565,6 +565,19 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .pun-head{display:flex;gap:8px;align-items:center}
 .pun-head .pl-sel{flex:1}
 .gx-chip.on{background:#5865f2;color:#fff;border-color:#5865f2}
+/* playlist layout: keep the title and the action buttons from overlapping */
+.pl-scroll{overflow-x:hidden}
+.pl-row{min-width:0}
+.pl-row>*{flex:none}
+.pl-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pl-meta .pl-title{max-width:100%}
+.pl-tools{display:flex;gap:4px;flex:none}
+.pl-tools .pl-ico{width:28px;height:28px}
+.pl-bar{gap:10px}
+.pl-bar>.pl-start{flex:1 1 100%}
+.pl-field{flex:1 1 150px;min-width:0;white-space:nowrap}
+.pl-field>span{flex:none}
+.pl-sel{min-width:0;width:100%;flex:1 1 auto}
 .pl-kind{color:#6f7890;font-size:11px;margin-top:2px}
 .pl-tools{display:flex;gap:4px}
 .pl-ico{background:#1f2431;border:0;color:#b7bdcb;width:30px;height:30px;border-radius:8px;cursor:pointer;transition:background .12s,color .12s}

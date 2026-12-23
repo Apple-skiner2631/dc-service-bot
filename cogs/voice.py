@@ -62,6 +62,39 @@ async def _purge_bot_panels(channel, match):
                 pass
 
 
+def text_welcome_embed(en, room_name, owner_name, text_mention, icon_url=None):
+    """Welcome card for a voice room's private text channel: title, notes as a field, owner footer."""
+    if en:
+        embed = discord.Embed(
+            title=f"💬 {room_name}",
+            description=f"Welcome to the private text channel of **{room_name}**.",
+            color=discord.Color.green(),
+        )
+        embed.add_field(name="📌 About", value=(
+            "• Temporary text area for this voice room.\n"
+            "• Deleted automatically once the voice room is empty.\n"
+            "• The owner or staff can delete it anytime with the button below."), inline=False)
+        embed.add_field(name="🔗 Channel", value=text_mention, inline=True)
+        embed.add_field(name="👑 Owner", value=owner_name, inline=True)
+    else:
+        embed = discord.Embed(
+            title=f"💬 {room_name}",
+            description=f"歡迎來到 **{room_name}** 的專屬文字頻道。",
+            color=discord.Color.green(),
+        )
+        embed.add_field(name="📌 說明", value=(
+            "• 此頻道是此語音包廂的臨時文字討論區。\n"
+            "• 語音包廂清空後，此文字頻道會自動刪除。\n"
+            "• 房主或管理人員可隨時點下方按鈕刪除此頻道。"), inline=False)
+        embed.add_field(name="🔗 頻道", value=text_mention, inline=True)
+        embed.add_field(name="👑 房主", value=owner_name, inline=True)
+    if icon_url:
+        embed.set_footer(text=("Server.cat · voice room" if en else "Server.cat · 語音包廂"), icon_url=icon_url)
+    else:
+        embed.set_footer(text=("Server.cat · voice room" if en else "Server.cat · 語音包廂"))
+    return embed
+
+
 async def relocalize_rooms(bot, guild, en):
     updated = 0
     panel_titles = {tmsg(True, "voice_panel_title"), tmsg(False, "voice_panel_title")}
@@ -105,11 +138,7 @@ async def relocalize_rooms(bot, guild, en):
             except discord.HTTPException:
                 logging.warning(f"重新命名文字頻道失敗: {text.id}")
             await _purge_bot_panels(text, is_text_welcome)
-            welcome = discord.Embed(
-                title=tmsg(en, "voice_text_title", channel=new_name),
-                description=tmsg(en, "voice_text_desc", mention=text.mention),
-                color=discord.Color.green(),
-            )
+            welcome = text_welcome_embed(en, new_name, owner.display_name if owner else owner_name, text.mention)
             try:
                 await text.send(embed=welcome, view=localize_view(en, DeleteTextChannelView()))
             except discord.HTTPException:
@@ -367,12 +396,7 @@ class ChannelSettingsSelect(Select):
                 return await interaction.followup.send(f"❌ 建立專屬文字頻道失敗: {e}", ephemeral=True)
 
             _en = guild_en(interaction.client, interaction.guild_id)
-            welcome_embed = discord.Embed(
-                title=tmsg(_en, "voice_text_title", channel=channel.name),
-                description=tmsg(_en, "voice_text_desc", mention=text_channel.mention),
-                color=discord.Color.green()
-            )
-            welcome_embed.set_footer(text=tmsg(_en, "voice_text_footer", name=interaction.user.display_name), icon_url=interaction.user.display_avatar.url)
+            welcome_embed = text_welcome_embed(_en, channel.name, interaction.user.display_name, text_channel.mention, icon_url=interaction.user.display_avatar.url)
 
             await text_channel.send(embed=welcome_embed, view=localize_view(_en, DeleteTextChannelView()))
             await interaction.followup.send(f"✅ 已為您建立專屬文字頻道：{text_channel.mention}", ephemeral=True)
