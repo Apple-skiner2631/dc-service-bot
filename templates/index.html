@@ -522,6 +522,9 @@ body.has-unsaved{padding-bottom:64px}
 .gx-step:hover{background:#262d40;color:#fff}
 .gx-num-val{min-width:64px;height:34px;line-height:34px;display:flex;align-items:center;justify-content:center;padding:0 10px;font-variant-numeric:tabular-nums;font-weight:600}
 .gx-row>.gx-stepper{flex:none}
+.gx-num-val{width:64px;border:0;background:transparent;color:inherit;font:inherit;text-align:center;outline:none;-moz-appearance:textfield}
+.gx-num-val:focus{background:#161a22;box-shadow:inset 0 0 0 1px #5865f2;border-radius:6px}
+.gx-num-val::-webkit-outer-spin-button,.gx-num-val::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input[type=checkbox]{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:inline-block;vertical-align:middle;width:40px;height:22px;border-radius:999px;background:#2a2f3d;position:relative;cursor:pointer;margin:0;padding:0;flex:none;transition:background .2s;border:0}
 input[type=checkbox]::after{content:"";position:absolute;top:50%;left:3px;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:#cfd3de;transition:transform .2s,background .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 input[type=checkbox]:checked{background:#5865f2}
@@ -564,7 +567,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .pun-item{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#11151d;border:1px solid #232836}
 .pun-head{display:flex;gap:8px;align-items:center}
 .pun-head .pl-sel{flex:1}
-.gx-chip.on{background:#5865f2;color:#fff;border-color:#5865f2}
+.gx-chip.on{background:#23a55a;color:#fff;border:1px solid #23a55a;font-weight:600}
+.gx-chip.off{background:transparent;color:#6f7890;border:1px dashed #4a5166}
+.gx-chip.off:hover{color:#b7bdcb;border-color:#7b8399}
 /* playlist layout: keep the title and the action buttons from overlapping */
 .pl-scroll{overflow-x:hidden}
 .pl-row{min-width:0}
@@ -578,12 +583,78 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .pl-field{flex:1 1 150px;min-width:0;white-space:nowrap}
 .pl-field>span{flex:none}
 .pl-sel{min-width:0;width:100%;flex:1 1 auto}
+/* visible dropdown arrow (native arrow is hidden by the custom styling) */
+select.pl-sel{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding-right:30px;cursor:pointer;background-color:#0b0d12;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b7bdcb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+select.pl-sel:hover{border-color:#3a4256}
 .pl-kind{color:#6f7890;font-size:11px;margin-top:2px}
 .pl-tools{display:flex;gap:4px}
 .pl-ico{background:#1f2431;border:0;color:#b7bdcb;width:30px;height:30px;border-radius:8px;cursor:pointer;transition:background .12s,color .12s}
 .pl-ico:hover{background:#2a3146;color:#fff}
 .pl-ico.play{background:#5865f2;color:#fff}
 .pl-ico.del:hover{background:rgba(237,66,69,.2);color:#ed4245}
+
+/* ===== Unified interactive controls (single design system) ===== */
+:root{--c-radius:10px;--c-h:40px;--c-h-sm:34px;--c-bg:#0b0d12;--c-bg-2:#161a22;--c-line:#2a2f3d;--c-line-hi:#3a4256;--c-accent:#5865f2;--c-ok:#23a55a;--c-text:#e6e8ee;--c-mute:#8f9ab0;--c-ring:0 0 0 3px rgba(88,101,242,.28);--c-ease:.15s ease}
+
+/* text-like fields: inputs, textareas and selects share one look */
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),
+textarea,select,.gx-input,.cf-input,.pl-sel{
+  box-sizing:border-box;font:inherit;color:var(--c-text);background:var(--c-bg);
+  border:1px solid var(--c-line);border-radius:var(--c-radius);min-height:var(--c-h);
+  padding:8px 12px;outline:none;transition:border-color var(--c-ease),box-shadow var(--c-ease),background var(--c-ease)}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):hover,textarea:hover,select:hover{border-color:var(--c-line-hi)}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,textarea:focus,select:focus,.gx-input:focus,.cf-input:focus,.pl-sel:focus{border-color:var(--c-accent);box-shadow:var(--c-ring)}
+::placeholder{color:#5b6378;opacity:1}
+select,.pl-sel{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding-right:34px;cursor:pointer;background-color:var(--c-bg);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b7bdcb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center}
+option{background:#161a22;color:var(--c-text)}
+
+/* buttons: one shape, one size, one hover and focus treatment */
+button,.btn,.gx-btn,.pl-ico,.gx-step,.gx-chip{
+  font:inherit;font-weight:600;border-radius:var(--c-radius);cursor:pointer;border:1px solid transparent;
+  transition:background var(--c-ease),border-color var(--c-ease),color var(--c-ease),filter var(--c-ease),transform var(--c-ease),box-shadow var(--c-ease)}
+button:focus-visible,.btn:focus-visible,.gx-btn:focus-visible,.pl-ico:focus-visible,.gx-step:focus-visible,.gx-chip:focus-visible{outline:none;box-shadow:var(--c-ring)}
+button:disabled,.btn:disabled,.gx-btn:disabled,.gx-step:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
+.gx-btn,.btn,button.sm{min-height:var(--c-h-sm);padding:8px 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2}
+.gx-btn.small,.btn.sm,button.sm{min-height:30px;padding:5px 12px;font-size:13px}
+.gx-btn:not(.ghost){background:var(--c-accent);color:#fff}
+.gx-btn.ghost,.btn.ghost,.btn.gray{background:#1f2431;color:#c8cdd9;border-color:#2c3345}
+.gx-btn.ghost:hover,.btn.ghost:hover{background:#2a3146;color:#fff;border-color:#3a4256}
+.gx-btn.danger,.btn.danger{background:#da373c;color:#fff}
+.gx-btn:hover,.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.gx-btn:active,.btn:active{transform:translateY(0) scale(.98)}
+
+/* small icon buttons and steppers share the same square size */
+.gx-step,.pl-ico{width:var(--c-h-sm);height:var(--c-h-sm);padding:0;display:inline-flex;align-items:center;justify-content:center;line-height:1;background:#1f2431;color:#cfd3de;border-color:#2c3345;font-size:16px}
+.gx-step:hover,.pl-ico:hover{background:#2a3146;color:#fff;border-color:#3a4256}
+.pl-ico.play{background:var(--c-accent);color:#fff;border-color:var(--c-accent)}
+.pl-ico.del:hover{background:rgba(218,55,60,.18);color:#ff6b6e;border-color:rgba(218,55,60,.45)}
+.gx-stepper{display:inline-flex;align-items:stretch;border:1px solid var(--c-line);border-radius:var(--c-radius);background:var(--c-bg);overflow:hidden;height:var(--c-h-sm)}
+.gx-stepper .gx-step{border-radius:0;border:0;background:#161a22}
+.gx-stepper .gx-step:hover{background:#2a3146}
+.gx-stepper .gx-num-val{height:100%;min-height:0;padding:0 8px;border:0;border-radius:0;background:transparent}
+.gx-stepper .gx-num-val:focus{box-shadow:inset 0 0 0 1px var(--c-accent);background:#11151d}
+
+/* chips (permission picks and the variable chips) */
+.gx-chip{min-height:30px;padding:4px 12px;font-size:12px;border-radius:999px;background:#1f2431;color:#b7bdcb;border:1px solid #2c3345}
+.gx-chip:hover{background:#2a3146;color:#fff}
+.gx-chip.on{background:var(--c-ok);color:#fff;border-color:var(--c-ok)}
+.gx-chip.off{background:transparent;color:#6f7890;border:1px dashed #4a5166}
+
+/* toggle switch: a fixed 40×22 track; the knob never leaves the track */
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:var(--c-h-sm);cursor:pointer;user-select:none}
+.switch input[type=checkbox],input[type=checkbox]{
+  -webkit-appearance:none;appearance:none;position:relative;flex:0 0 40px;width:40px;min-width:40px;height:22px;min-height:22px;max-width:40px;
+  padding:0;margin:0;border:0;border-radius:999px;background:#3a4054;cursor:pointer;box-sizing:border-box;
+  transition:background var(--c-ease),box-shadow var(--c-ease)}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;margin:0;border-radius:50%;background:#cfd3de;
+  box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s ease,background var(--c-ease)}
+input[type=checkbox]:checked{background:var(--c-ok)}
+input[type=checkbox]:checked::after{transform:translateX(18px);background:#fff}
+input[type=checkbox]:focus-visible{outline:none;box-shadow:var(--c-ring)}
+input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
+.switch>span,.switch>div{line-height:1.3}
 </style>
 </head>
 <body>
@@ -1275,8 +1346,20 @@ function gxSwitch(checked, onChange) {
 
 function gxStepper(value, min, max, onChange) {
   let v = Math.min(max, Math.max(min, Number(value) || min));
-  const out = mk("span", { className: "gx-num-val", textContent: String(v) });
-  const set = nv => { v = Math.min(max, Math.max(min, nv)); out.textContent = String(v); onChange(v); };
+  // The value is a real input: type a number, use ↑/↓, and it is clamped on blur or Enter.
+  const out = mk("input", { className: "gx-num-val", type: "text", inputMode: "numeric", value: String(v), "aria-label": String(min) + "–" + String(max) });
+  const set = nv => {
+    v = Math.min(max, Math.max(min, Math.round(Number(nv)) || min));
+    out.value = String(v);
+    onChange(v);
+  };
+  out.addEventListener("input", () => { out.value = out.value.replace(/[^0-9]/g, "").slice(0, 7); });
+  out.addEventListener("change", () => set(out.value));
+  out.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); out.blur(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); set(v + 1); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); set(v - 1); }
+  });
   return mk("div", { className: "gx-stepper" },
     mk("button", { type: "button", className: "gx-step", textContent: "−", onclick: () => set(v - 1) }),
     out,
@@ -1342,7 +1425,7 @@ async function guardPage(id, box) {
     const host = mk("div", { style: "display:flex;flex-direction:column;gap:10px" });
     const permPicker = () => mk("div", { className: "gx-chips" }, ...PUNISH_PERMS.map(([key, zh, enL]) => {
       const on = c.strip_perms.includes(key);
-      return mk("button", { type: "button", className: "gx-chip" + (on ? " on" : ""), textContent: en ? enL : zh, onclick: () => {
+      return mk("button", { type: "button", className: "gx-chip" + (on ? " on" : " off"), textContent: (on ? "✓ " : "○ ") + (en ? enL : zh), "aria-pressed": String(on), onclick: () => {
         c.strip_perms = on ? c.strip_perms.filter(k => k !== key) : [...c.strip_perms, key];
         render();
       } });
