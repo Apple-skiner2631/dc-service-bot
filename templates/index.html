@@ -630,7 +630,7 @@ button:disabled,.btn:disabled,.gx-btn:disabled,.gx-step:disabled{opacity:.45;cur
 .gx-step:hover,.pl-ico:hover{background:#2a3146;color:#fff;border-color:#3a4256}
 .pl-ico.play{background:var(--c-accent);color:#fff;border-color:var(--c-accent)}
 .pl-ico.del:hover{background:rgba(218,55,60,.18);color:#ff6b6e;border-color:rgba(218,55,60,.45)}
-.gx-stepper{display:inline-flex;align-items:stretch;border:1px solid var(--c-line);border-radius:var(--c-radius);background:var(--c-bg);overflow:hidden;height:var(--c-h-sm)}
+.gx-stepper{display:inline-flex;align-items:stretch;border:1px solid var(--c-line);border-radius:var(--c-radius);background:var(--c-bg);overflow:hidden;height:var(--c-h-sm);width:max-content;max-width:100%;flex:0 0 auto}
 .gx-stepper .gx-step{border-radius:0;border:0;background:#161a22}
 .gx-stepper .gx-step:hover{background:#2a3146}
 .gx-stepper .gx-num-val{height:100%;min-height:0;padding:0 8px;border:0;border-radius:0;background:transparent}
@@ -680,6 +680,11 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
 .mem-inline-toggle{min-height:var(--c-h);align-self:end}
 .mem-toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 18px}
 @media(max-width:640px){.mem-grid2{grid-template-columns:1fr}.mem-actions{justify-content:stretch}.mem-actions>*{flex:1 1 auto}}
+
+/* hero buttons: larger, easier to hit */
+.heroL .btn,.heroL button{min-height:48px;padding:12px 26px;font-size:16px;border-radius:12px}
+/* sidebar: follow the real viewport height and stay reachable while scrolling */
+.side{height:calc(100dvh - 56px);max-height:calc(100dvh - 56px);align-self:flex-start;overflow-y:auto;overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -1058,6 +1063,7 @@ function lineChart(points) {
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
   svg.append(svgEl("line", { x1: P, y1: H - P, x2: W - P, y2: H - P, stroke: "#2b2f3a" }));
   svg.append(svgEl("polyline", { points: points.map((p, i) => `${x(i)},${y(p.m)}`).join(" "), fill: "none", stroke: "#5865f2", "stroke-width": 2.5 }));
+  if (points.length === 1) svg.append(svgEl("circle", { cx: x(0), cy: y(points[0].m), r: 5, fill: "#5865f2" }));
   svg.append(svgText(String(max), 4, P + 4), svgText(String(min), 4, H - P), svgText(hourLabel(points[0].t), P, H - 6), svgText(hourLabel(points[points.length - 1].t), W - P, H - 6, "end"));
   return mk("div", {}, svg);
 }
@@ -1895,8 +1901,8 @@ async function welcome(id, box, mode = "welcome") {
   const selfBlocks = [
     blk("發送位置", "選擇要發送的頻道，以及用按鈕還是下拉選單。每次「發送」都會發一則新訊息（不編輯舊的），同一個伺服器最多 10 則。", mk("div", { className: "form" }, field("發送頻道", srChannel), field("訊息類型", srType))),
     blk("訊息內容", "標題與內文，內文支援 Markdown。", mk("div", { className: "form" }, field("標題", srTitle), field("內文", srContent))),
-    blk("身分組清單", "最多 15 個，成員按按鈕或選單即可領取或移除。", [field("身分組", list), mk("div", { style: "margin-top:14px" }, send)], { wide: true }),
     blk("自動分發身分組", "新成員與機器人加入時，自動給予的身分組。", mk("div", { className: "form" }, field("新成員身分組", memberRole), field("機器人身分組", botRole), mk("div", {}, btn("儲存", "", save)))),
+    blk("身分組清單", "最多 15 個，成員按按鈕或選單即可領取或移除。", [field("身分組", list), mk("div", { style: "margin-top:14px" }, send)], { wide: true }),
   ];
   box.replaceChildren(mode === "selfroles" ? phead(L("身分組領取"), L("發出一則按鈕或下拉選單訊息，讓成員自己領取身分組。")) : phead(L("歡迎訊息"), L("歡迎新成員，並自動分發身分組。"), mk("label", { className: "switch" }, "啟用歡迎訊息", master)),
     blocks(...(mode === "selfroles" ? selfBlocks : welcomeBlocks)));
@@ -2549,6 +2555,17 @@ function t(k) {
 }
 
 const UI_EN = {
+  "更新防護設定": "Updated guard settings",
+  "成員人數趨勢": "Member count trend",
+  "語音包廂使用時段": "Voice room usage hours",
+  "指令使用頻率": "Command usage",
+  "每小時平均在包廂中的人數（星期 × 小時）": "Average people in rooms per hour (weekday × hour)",
+  "每日指令次數": "Daily command count",
+  "最常用的指令": "Most used commands",
+  "近 7 天": "Last 7 days",
+  "近 30 天": "Last 30 days",
+  "近 90 天": "Last 90 days",
+  "統計資料依保留期限（90 天）計算。": "Stats cover the 90-day retention window.",
   "懲罰": "Punishment",
   "+ 新增懲罰": "+ Add punishment",
   "禁言": "Timeout",
@@ -3092,9 +3109,9 @@ const DOCS = [
 
 
 const DOCS_TITLE_EN = { start:"Quick start", dashboard:"Dashboard", welcome:"Welcome messages", selfroles:"Self roles", voice:"Voice rooms", tickets:"Tickets", security:"Trap & punishment", music:"Music & TTS", engage:"Giveaways & polls", commands:"Commands", faq:"FAQ", schedule:"Scheduling" };
-const PAGE_COLOR = { schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
-const PAGE_DESC = { schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽。", faq: "遇到問題先看這裡。" };
-const PAGE_DESC_EN = { schedule: "Automate messages, end giveaways/polls, backups and roles with Cron or a one-time time.", engage: "Create giveaways and polls and view their status.", start: "From invite to first setup in about five minutes.", dashboard: "Manage your server in the browser.", welcome: "Custom welcome messages and auto role assignment.", selfroles: "Let members claim roles with buttons or menus.", voice: "Join a trigger channel to get a private voice room.", tickets: "Open, handle and close tickets by category.", security: "Trap channel protection and punish commands.", music: "Play music and text-to-speech.", commands: "Full command list.", faq: "Start here when something goes wrong." };
+const PAGE_COLOR = { warn: "#fb7185", playlist: "#38bdf8", stats: "#34d399", guard: "#f43f5e", schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
+const PAGE_DESC = { warn: "用 /warn 或成員頁警告，累積 3 次可執行處置。", playlist: "每個伺服器各自的播放單，可排序、隨機播放並自動循環。", stats: "成員人數、語音包廂使用時段與指令使用頻率。", guard: "自動偵測洗版、大量建立、亂踢等行為並處罰。", schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽。", faq: "遇到問題先看這裡。" };
+const PAGE_DESC_EN = { warn: "Warn with /warn or on the member page; three warnings unlock actions.", playlist: "Each server's own playlist: reorder, shuffle, and loop automatically.", stats: "Member count, voice room usage hours and command frequency.", guard: "Automatically detect spam, mass creation, mass kicks and more, then punish.", schedule: "Automate messages, end giveaways/polls, backups and roles with Cron or a one-time time.", engage: "Create giveaways and polls and view their status.", start: "From invite to first setup in about five minutes.", dashboard: "Manage your server in the browser.", welcome: "Custom welcome messages and auto role assignment.", selfroles: "Let members claim roles with buttons or menus.", voice: "Join a trigger channel to get a private voice room.", tickets: "Open, handle and close tickets by category.", security: "Trap channel protection and punish commands.", music: "Play music and text-to-speech.", commands: "Full command list.", faq: "Start here when something goes wrong." };
 
 const colored = p => {
   const wrap = document.createElement("span");
