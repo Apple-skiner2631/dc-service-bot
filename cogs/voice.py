@@ -2,7 +2,6 @@ import asyncio
 import logging
 
 import discord
-from permutil import set_flags
 from discord.ext import commands
 from discord.ui import View, Button, Modal, TextInput, Select, UserSelect
 from translator import guild_en, localize_embed, localize_view, msg as tmsg
@@ -447,16 +446,16 @@ class ChannelPermissionsSelect(Select):
             await interaction.response.defer(ephemeral=True)
             try:
                 if selected == "lock":
-                    await set_flags(channel, guild.default_role, connect=False)
+                    await channel.set_permissions(guild.default_role, connect=False)
                     msg = "🔒 頻道已上鎖，其他成員無法隨意加入。"
                 elif selected == "unlock":
-                    await set_flags(channel, guild.default_role, connect=None)
+                    await channel.set_permissions(guild.default_role, connect=None)
                     msg = "🔓 頻道已解鎖，所有成員皆可加入。"
                 elif selected == "ghost":
-                    await set_flags(channel, guild.default_role, view_channel=False)
+                    await channel.set_permissions(guild.default_role, view_channel=False)
                     msg = "👻 頻道已隱藏 (隱身模式)。"
                 else:
-                    await set_flags(channel, guild.default_role, view_channel=None)
+                    await channel.set_permissions(guild.default_role, view_channel=None)
                     msg = "⭕ 頻道已解除隱藏，公開顯示。"
                 await interaction.followup.send(msg, ephemeral=True)
             except discord.HTTPException as e:

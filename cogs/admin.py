@@ -11,7 +11,6 @@ from discord import app_commands
 from discord.ext import commands
 from translator import tr, guild_en, msg as tmsg, localize_embed, localize_view, is_en_locale
 from permissions_util import CORE_PERMISSIONS, missing_channel, missing_guild, sentence
-from permutil import set_flags
 
 
 MAX_BACKUP_ROLES = 250
@@ -901,14 +900,14 @@ class Admin(commands.Cog):
 
         for ch in interaction.guild.text_channels:
             try:
-                await set_flags(ch, everyone, send_messages=value)
+                await ch.set_permissions(everyone, send_messages=value)
             except discord.HTTPException as e:
                 failed += 1
                 logging.warning(f"server_mute 文字頻道失敗 {ch.name}: {e}")
 
         for ch in interaction.guild.voice_channels:
             try:
-                await set_flags(ch, everyone, speak=value)
+                await ch.set_permissions(everyone, speak=value)
             except discord.HTTPException as e:
                 failed += 1
                 logging.warning(f"server_mute 語音頻道失敗 {ch.name}: {e}")

@@ -25,7 +25,6 @@ from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, get_welcome, publish_selfro
 from translator import guild_en, msg as tmsg
 from b2_store import B2, B2Error, MAX_UPLOAD_BYTES
 from permissions_util import CORE_PERMISSIONS, missing_guild
-from permutil import set_flags
 
 STARTED_AT = time.time()
 CLIENT_SECRET = os.environ.get("DISCORD_CLIENT_SECRET", "")
@@ -1779,12 +1778,12 @@ def register_dashboard(app, bot):
         async def go():
             for ch in guild.text_channels:
                 try:
-                    await set_flags(ch, guild.default_role, send_messages=value)
+                    await ch.set_permissions(guild.default_role, send_messages=value)
                 except discord.HTTPException:
                     pass
             for ch in guild.voice_channels:
                 try:
-                    await set_flags(ch, guild.default_role, speak=value)
+                    await ch.set_permissions(guild.default_role, speak=value)
                 except discord.HTTPException:
                     pass
 
@@ -1842,7 +1841,7 @@ def register_dashboard(app, bot):
         async def go():
             await ch.edit(**kwargs)
             if isinstance(ch, discord.TextChannel) and "locked" in body:
-                await set_flags(ch, guild.default_role, send_messages=False if body.get("locked") else None)
+                await ch.set_permissions(guild.default_role, send_messages=False if body.get("locked") else None)
 
         try:
             run_on_bot(go(), timeout=30)
