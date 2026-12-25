@@ -25,6 +25,7 @@ from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, get_welcome, publish_selfro
 from translator import guild_en, msg as tmsg
 from b2_store import B2, B2Error, MAX_UPLOAD_BYTES
 from permissions_util import CORE_PERMISSIONS, missing_guild
+from permutil import set_flags
 
 STARTED_AT = time.time()
 CLIENT_SECRET = os.environ.get("DISCORD_CLIENT_SECRET", "")
@@ -94,7 +95,7 @@ def register_dashboard(app, bot):
 
     AUDIT = {}
     RESTORE_JOBS = {}
-    AUDIT_LABELS = {"settings": "修改設定", "autoban": "切換陷阱自動封鎖", "staff": "調整票務管理身分組", "welcome": "儲存歡迎設定", "selfrole": "發送身分組領取訊息", "leave": "停止並離開語音頻道"}
+    AUDIT_LABELS = {"settings": "修改設定", "autoban": "切換陷阱自動封鎖", "staff": "調整票務管理身分組", "welcome": "儲存歡迎設定", "selfrole": "發送身分組領取訊息", "leave": "停止並離開語音頻道", "channel_edit": "修改頻道", "channel_create": "建立頻道", "channel_delete": "刪除頻道"}
 
     def audit(guild, text):
         AUDIT.setdefault(guild.id, deque(maxlen=100)).appendleft({"t": int(time.time()), "u": session.get("name", "?"), "x": text})
@@ -1778,12 +1779,12 @@ def register_dashboard(app, bot):
         async def go():
             for ch in guild.text_channels:
                 try:
-                    await ch.set_permissions(guild.default_role, send_messages=value)
+                    await set_flags(ch, guild.default_role, send_messages=value)
                 except discord.HTTPException:
                     pass
             for ch in guild.voice_channels:
                 try:
-                    await ch.set_permissions(guild.default_role, speak=value)
+                    await set_flags(ch, guild.default_role, speak=value)
                 except discord.HTTPException:
                     pass
 
@@ -1792,6 +1793,106 @@ def register_dashboard(app, bot):
         except Exception as e:
             return jsonify(error=f"執行失敗: {e}"), 500
         audit(guild, "全服發言鎖定" if status == "lock" else "解除全服發言鎖定")
+        return jsonify(ok=True)
+
+    @app.get("/api/guilds/<guild_id>/channel_list")
+    @guarded
+    def channel_list(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        everyone = guild.default_role
+        cats = [{"id": str(c.id), "name": c.name} for c in guild.categories]
+        items = []
+        for ch in guild.channels:
+            if isinstance(ch, discord.TextChannel):
+                items.append({
+                    "id": str(ch.id), "name": ch.name, "type": "text",
+                    "category_id": str(ch.category_id or ""), "topic": ch.topic or "",
+                    "slowmode": ch.slowmode_delay, "nsfw": ch.nsfw,
+                    "locked": ch.overwrites_for(everyone).send_messages is False,
+                })
+            elif isinstance(ch, discord.VoiceChannel):
+                items.append({
+                    "id": str(ch.id), "name": ch.name, "type": "voice",
+                    "category_id": str(ch.category_id or ""), "user_limit": ch.user_limit,
+                    "bitrate": ch.bitrate // 1000,
+                })
+        return jsonify(categories=cats, channels=items)
+
+    @app.post("/api/guilds/<guild_id>/channel_edit")
+    @guarded
+    def channel_edit(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        raw = str(body.get("channel_id", ""))
+        ch = guild.get_channel(int(raw)) if raw.isdigit() else None
+        if not isinstance(ch, (discord.TextChannel, discord.VoiceChannel)):
+            return jsonify(error="找不到頻道"), 404
+        name = str(body.get("name", "")).strip()[:100]
+        if not name:
+            return jsonify(error="名稱不能空白"), 400
+        kwargs = {"name": name}
+        if isinstance(ch, discord.TextChannel):
+            kwargs["topic"] = str(body.get("topic", ""))[:1024]
+            kwargs["slowmode_delay"] = to_int(body.get("slowmode"), 0, 21600, 0)
+            kwargs["nsfw"] = bool(body.get("nsfw"))
+        else:
+            kwargs["user_limit"] = to_int(body.get("user_limit"), 0, 99, 0)
+            kwargs["bitrate"] = to_int(body.get("bitrate"), 8, 96, 64) * 1000
+
+        async def go():
+            await ch.edit(**kwargs)
+            if isinstance(ch, discord.TextChannel) and "locked" in body:
+                await set_flags(ch, guild.default_role, send_messages=False if body.get("locked") else None)
+
+        try:
+            run_on_bot(go(), timeout=30)
+        except discord.HTTPException as e:
+            return jsonify(error=f"Discord 拒絕：{getattr(e, 'text', '') or e}"), 400
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/channel_create")
+    @guarded
+    def channel_create(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        kind = body.get("kind")
+        name = str(body.get("name", "")).strip()[:100]
+        if kind not in ("text", "voice") or not name:
+            return jsonify(error="參數錯誤"), 400
+        raw = str(body.get("category_id") or "")
+        cat = guild.get_channel(int(raw)) if raw.isdigit() else None
+        if not isinstance(cat, discord.CategoryChannel):
+            cat = None
+
+        async def go():
+            if kind == "text":
+                return await guild.create_text_channel(name, category=cat)
+            return await guild.create_voice_channel(name, category=cat)
+
+        try:
+            run_on_bot(go(), timeout=30)
+        except discord.HTTPException as e:
+            return jsonify(error=f"Discord 拒絕：{getattr(e, 'text', '') or e}"), 400
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        return jsonify(ok=True)
+
+    @app.post("/api/guilds/<guild_id>/channel_delete")
+    @guarded
+    def channel_delete(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        raw = str((request.get_json(silent=True) or {}).get("channel_id", ""))
+        ch = guild.get_channel(int(raw)) if raw.isdigit() else None
+        if not isinstance(ch, (discord.TextChannel, discord.VoiceChannel)):
+            return jsonify(error="找不到頻道"), 404
+        try:
+            run_on_bot(ch.delete(reason="網頁後台刪除頻道"), timeout=30)
+        except discord.HTTPException as e:
+            return jsonify(error=f"Discord 拒絕：{getattr(e, 'text', '') or e}"), 400
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
         return jsonify(ok=True)
 
     @app.post("/api/guilds/<guild_id>/move_all")

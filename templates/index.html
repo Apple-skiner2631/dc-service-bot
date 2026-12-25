@@ -635,6 +635,9 @@ button:disabled,.btn:disabled,.gx-btn:disabled,.gx-step:disabled{opacity:.45;cur
 .gx-stepper .gx-step:hover{background:#2a3146}
 .gx-stepper .gx-num-val{height:100%;min-height:0;padding:0 8px;border:0;border-radius:0;background:transparent}
 .gx-stepper .gx-num-val:focus{box-shadow:inset 0 0 0 1px var(--c-accent);background:#11151d}
+/* The global input rule is more specific than the stepper rules above; these win so the number is not boxed twice. */
+.gx-stepper input.gx-num-val{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-height:0!important;height:100%!important;width:64px!important;padding:0 8px!important;margin:0!important;line-height:1}
+.gx-stepper input.gx-num-val:focus{box-shadow:inset 0 0 0 1px var(--c-accent)!important;background:#11151d!important;border-radius:0!important}
 
 /* chips (permission picks and the variable chips) */
 .gx-chip{min-height:30px;padding:4px 12px;font-size:12px;border-radius:999px;background:#1f2431;color:#b7bdcb;border:1px solid #2c3345}
@@ -894,8 +897,8 @@ async function serversPage() {
 }
 
 const PAGES_I18N = {
-  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["管理", [["security", "陷阱防護", "shield"], ["guard", "防護系統", "shield"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"], ["members", "成員管理", "users"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
-  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Manage", [["security", "Trap & punish", "shield"], ["guard", "Guard", "shield"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"], ["members", "Members", "users"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
+  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["頻道", [["textchannels", "文字頻道管理", "hash"], ["voicechannels", "語音頻道管理", "mic"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"]]], ["成員", [["members", "成員管理", "users"], ["security", "陷阱防護", "shield"], ["guard", "防護系統", "shield"]]], ["進階", [["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
+  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Channels", [["textchannels", "Text channels", "hash"], ["voicechannels", "Voice channels", "mic"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"]]], ["Members", [["members", "Members", "users"], ["security", "Trap & punish", "shield"], ["guard", "Guard", "shield"]]], ["Advanced", [["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
 };
 let PAGES = PAGES_I18N[LANG] || PAGES_I18N.zh;
 
@@ -921,7 +924,8 @@ async function guildPage(id, page) {
   const content = mk("div", { className: "content fade busy" });
   shell.querySelector(".content").replaceWith(content);
   try {
-    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats, guard: guardPage }[page](id, content);
+    await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats, guard: guardPage,
+      textchannels: (i, b) => channelsPage(i, b, "text"), voicechannels: (i, b) => channelsPage(i, b, "voice") }[page](id, content);
   } finally {
     content.classList.remove("busy");
   }
@@ -1411,6 +1415,96 @@ function gxOpen(content) {
   return close;
 }
 
+// Text and voice channel management: create on top, then one accordion per channel with its own form.
+async function channelsPage(id, box, kind) {
+  const en = LANG === "en";
+  const isText = kind === "text";
+  const T = (zh, enT) => (en ? enT : zh);
+  const title = isText ? T("文字頻道管理", "Text channels") : T("語音頻道管理", "Voice channels");
+  box.replaceChildren(phead(title, isText
+    ? T("建立、改名、設定主題與慢速模式、鎖定發言，或刪除文字頻道。", "Create, rename, set topic and slowmode, lock sending, or delete text channels.")
+    : T("建立、改名、設定人數上限與位元率，或刪除語音頻道。", "Create, rename, set user limit and bitrate, or delete voice channels.")));
+  const createBox = mk("div");
+  const list = mk("div");
+  const openIds = new Set();
+  let cats = [];
+
+  const load = async () => {
+    let d;
+    try { d = await api(`/api/guilds/${id}/channel_list`); } catch (e) { return toast(e.message); }
+    cats = d.categories || [];
+    renderCreate();
+    renderList(d.channels || []);
+  };
+
+  const renderCreate = () => {
+    const name = mk("input", { placeholder: isText ? "general-chat" : "Lounge", maxLength: 100 });
+    const cat = pick(cats, "", T("沒有分類", "No category"));
+    const go = async () => {
+      if (!name.value.trim()) return toast(T("請輸入名稱", "Enter a name"));
+      try {
+        await api(`/api/guilds/${id}/channel_create`, { kind, name: name.value.trim(), category_id: cat.value });
+        toast(T("已建立", "Created")); name.value = ""; load();
+      } catch (e) { toast(e.message); }
+    };
+    createBox.replaceChildren(blk(isText ? T("建立文字頻道", "Create text channel") : T("建立語音頻道", "Create voice channel"),
+      T("選擇分類（選填）後建立，建立後可在下方展開設定。", "Optionally pick a category, then expand the channel below to configure it."),
+      mk("div", { className: "form" }, field(T("名稱", "Name"), name), field(T("分類（選填）", "Category (optional)"), cat),
+        mk("div", {}, btn(T("建立", "Create"), "", go)))));
+  };
+
+  const channelRow = c => {
+    const f = { name: c.name, topic: c.topic || "", slowmode: c.slowmode || 0, nsfw: !!c.nsfw, locked: !!c.locked, user_limit: c.user_limit || 0, bitrate: c.bitrate || 64 };
+    const nameIn = mk("input", { value: c.name, maxLength: 100 });
+    nameIn.addEventListener("input", () => { f.name = nameIn.value; });
+    const fields = [field(T("名稱", "Name"), nameIn)];
+    if (isText) {
+      const topic = mk("input", { value: f.topic, maxLength: 1024, placeholder: T("頻道主題（選填）", "Topic (optional)") });
+      topic.addEventListener("input", () => { f.topic = topic.value; });
+      fields.push(field(T("主題", "Topic"), topic),
+        field(T("慢速模式（秒，0 為關閉）", "Slowmode (seconds, 0 = off)"), gxStepper(f.slowmode, 0, 21600, v => { f.slowmode = v; })),
+        mk("div", { className: "mem-toggles" },
+          mk("label", { className: "switch" }, tgl(f.locked, on => { f.locked = on; }), T("鎖定發言（一般成員無法發送）", "Lock sending (members cannot post)")),
+          mk("label", { className: "switch" }, tgl(f.nsfw, on => { f.nsfw = on; }), T("年齡限制頻道", "Age-restricted channel"))));
+    } else {
+      fields.push(field(T("人數上限（0 為不限）", "User limit (0 = unlimited)"), gxStepper(f.user_limit, 0, 99, v => { f.user_limit = v; })),
+        field(T("位元率（kbps，8–96）", "Bitrate (kbps, 8–96)"), gxStepper(f.bitrate, 8, 96, v => { f.bitrate = v; })));
+    }
+    const save = async () => {
+      const body = { channel_id: c.id, name: f.name.trim() };
+      if (isText) Object.assign(body, { topic: f.topic, slowmode: f.slowmode, nsfw: f.nsfw, locked: f.locked });
+      else Object.assign(body, { user_limit: f.user_limit, bitrate: f.bitrate });
+      try { await api(`/api/guilds/${id}/channel_edit`, body); toast(T("已儲存", "Saved")); load(); } catch (e) { toast(e.message); }
+    };
+    const del = async () => {
+      if (!await askConfirm(`${T("確定刪除", "Delete")} ${c.name}? ${T("此動作無法復原。", "This cannot be undone.")}`)) return;
+      try { await api(`/api/guilds/${id}/channel_delete`, { channel_id: c.id }); toast(T("已刪除", "Deleted")); load(); } catch (e) { toast(e.message); }
+    };
+    const meta = isText
+      ? `#　${c.slowmode ? `${T("慢速", "slow")} ${c.slowmode}s` : T("一般", "normal")}${c.locked ? "　🔒" : ""}`
+      : `🔊　${c.user_limit ? `${T("上限", "limit")} ${c.user_limit}` : T("不限人數", "no limit")}　${c.bitrate || 64}kbps`;
+    const body = mk("div", { className: "mem-body" },
+      mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: T("設定", "Settings") }),
+        mk("div", { className: "form" }, ...fields),
+        mk("div", { className: "mem-actions" }, btn(T("刪除頻道", "Delete channel"), "danger", del), btn(T("儲存", "Save"), "", save))));
+    return acc(c.name, meta, body, { open: openIds.has(c.id), onToggle: on => { if (on) openIds.add(c.id); else openIds.delete(c.id); } });
+  };
+
+  const renderList = (channels) => {
+    const items = channels.filter(c => c.type === kind);
+    if (!items.length) { list.replaceChildren(mk("p", { className: "mute small", textContent: T("還沒有頻道", "No channels yet.") })); return; }
+    const groups = new Map();
+    items.forEach(c => { const k = c.category_id || ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); });
+    const sections = [...groups.entries()].map(([k, arr]) => mk("section", { className: "mem-sec" },
+      mk("div", { className: "mem-sec-h", textContent: k ? (cats.find(x => x.id === k)?.name || "—") : T("沒有分類", "No category") }),
+      ...arr.map(channelRow)));
+    list.replaceChildren(...sections);
+  };
+
+  box.append(createBox, list);
+  await load();
+}
+
 async function guardPage(id, box) {
   const en = LANG === "en";
   const body = mk("div");
@@ -1454,7 +1548,7 @@ async function guardPage(id, box) {
   };
 
   // Dropdown rows: pick a punishment, then its own inputs appear below it.
-  const punishEditor = (c) => {
+  const punishEditor = (c, refresh = () => {}) => {
     if (!Array.isArray(c.punish) || !c.punish.length) c.punish = ["timeout"];
     if (!Array.isArray(c.strip_perms)) c.strip_perms = PUNISH_PERMS.map(p => p[0]);
     const host = mk("div", { style: "display:flex;flex-direction:column;gap:10px" });
@@ -1471,7 +1565,7 @@ async function guardPage(id, box) {
         const sel = mk("select", { className: "pl-sel", onchange: e => { c.punish[idx] = e.target.value; render(); } },
           ...options.map(([k, zh, enL]) => mk("option", { value: k, textContent: en ? enL : zh, selected: k === type })));
         const detail = type === "timeout"
-          ? gxStepper(c.minutes, 1, 40320, v => { c.minutes = v; })
+          ? gxStepper(c.minutes, 1, 40320, v => { c.minutes = v; refresh(); })
           : type === "strip"
             ? mk("div", { className: "gx-col" },
                 mk("span", { className: "gx-label", textContent: en ? "Remove roles that have any of these permissions" : "拔除擁有以下任一權限的身分組" }),
@@ -1501,7 +1595,8 @@ async function guardPage(id, box) {
     const meta = GUARD_META[f.key] || { vars: [], zh: "", en: "" };
     const tplBox = mk("textarea", { className: "gx-input gx-area", rows: 3, placeholder: en ? meta.en : meta.zh, value: c.msg || "" });
     const preview = mk("div", { className: "gx-preview" });
-    const updatePreview = () => { const t = tplBox.value.trim() || (en ? meta.en : meta.zh); preview.textContent = fillGuard(t, GUARD_SAMPLE); };
+    // Preview uses this rule's real values (count, seconds, minutes...) so it matches what will be sent.
+    const updatePreview = () => { const t = tplBox.value.trim() || (en ? meta.en : meta.zh); preview.textContent = fillGuard(t, { ...GUARD_SAMPLE, ...c, user: GUARD_SAMPLE.user }); };
     tplBox.addEventListener("input", updatePreview);
 
     const insertVar = (name) => {
@@ -1517,7 +1612,7 @@ async function guardPage(id, box) {
     const fieldRows = (f.fields || []).filter(([field]) => !(isPun && field === "minutes")).map(([field, zh, enL]) => {
       const [min, max] = { count: [2, 500], seconds: [5, 86400], minutes: [1, 40320], days: [0, 365] }[field] || [1, 99999];
       return mk("div", { className: "gx-row" }, mk("span", { className: "gx-label", textContent: en ? enL : zh }),
-        gxStepper(c[field], min, max, v => { c[field] = v; }));
+        gxStepper(c[field], min, max, v => { c[field] = v; updatePreview(); }));
     });
     // One input per ID; "+ Add slot" adds another box so IDs are never crammed into one field.
     const listRow = f.list ? (() => {
@@ -1546,7 +1641,7 @@ async function guardPage(id, box) {
 
     const punishSection = isPun ? mk("div", { style: "margin-top:10px" },
       mk("div", { className: "gx-section", textContent: en ? "Punishment" : "懲罰" }),
-      punishEditor(c)) : "";
+      punishEditor(c, updatePreview)) : "";
 
     const toggle = gxSwitch(c.on, v => { c.on = v; });
     const save = (close) => {
@@ -2474,6 +2569,7 @@ async function system(id, box) {
 const FEAT_ICONS = ["ticket", "mic", "smile", "shield", "music", "sliders"];
 const ICONS = {
   home: '<path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  hash: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
   sliders: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
   smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
   tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8zM7 7h.01"/>',
@@ -3012,7 +3108,7 @@ const DOCS = [
     ["dashboard", "使用後台", "layout", [
       ["選擇伺服器", "登入後會列出你可以管理與可以邀請的伺服器，可以搜尋名稱、依「全部 / 已加入 / 可邀請」篩選，數量多時按「顯示更多」。", ["flow", [["#5865f2", "登入", "用 Discord"], ["#3b82f6", "選擇伺服器", "可管理的"], ["#22c55e", "總覽 / 設定", "頻道與分類"], ["#ec4899", "歡迎與身分組", "訊息與領取"]]]],
       ["總覽", "顯示機器人的延遲、運行時間、記憶體與成員數，以及陷阱、語音包廂、票務、歡迎訊息四項功能目前是否運作。"],
-      ["功能模組與各功能頁", "「功能模組」是所有功能的入口，每個功能都有自己的頁面，設定分成一個個區塊：歡迎訊息、身分組領取、抽獎、投票、語音包廂、音樂播放、陷阱防護、票務設定、工單管理、成員管理、管理工具、備份與還原、發送訊息與操作紀錄。選擇頻道或分類後會立即儲存。"],
+      ["功能模組與各功能頁", "「功能模組」是所有功能的入口，每個功能都有自己的頁面，設定分成一個個區塊：歡迎訊息、身分組領取、抽獎、投票、語音包廂、音樂播放、陷阱防護、文字頻道管理、語音頻道管理、票務設定、工單管理、成員管理、陷阱防護、防護系統、管理工具、備份與還原、發送訊息與操作紀錄。側欄分為「頻道」「成員」「進階」三組。頻道與成員的設定在各自的表單中展開編輯，改完按「儲存」即生效。"],
       ["管理工具", "批次清理訊息（可依關鍵字與時間篩選）、全服發言鎖定與解鎖、把所有語音成員移到指定頻道。這些操作會立即執行，請小心使用。"],
       ["歡迎與身分組", "編輯歡迎訊息與自動分發的身分組，以及發送身分組領取訊息。詳見「歡迎訊息」與「身分組領取」。"],
       ["音樂播放", "選擇語音頻道並貼上網址就能讓機器人播放，頁面會顯示目前的歌曲與進度，可以暫停、繼續、調整音量、開關重複、停止或離開語音頻道。也可以選一個文字頻道，讓 Discord 裡同步出現播放面板。"],
@@ -3109,7 +3205,7 @@ const DOCS = [
 
 
 const DOCS_TITLE_EN = { start:"Quick start", dashboard:"Dashboard", welcome:"Welcome messages", selfroles:"Self roles", voice:"Voice rooms", tickets:"Tickets", security:"Trap & punishment", music:"Music & TTS", engage:"Giveaways & polls", commands:"Commands", faq:"FAQ", schedule:"Scheduling" };
-const PAGE_COLOR = { warn: "#fb7185", playlist: "#38bdf8", stats: "#34d399", guard: "#f43f5e", schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
+const PAGE_COLOR = { warn: "#fb7185", playlist: "#38bdf8", stats: "#34d399", guard: "#f43f5e", textchannels: "#22d3ee", voicechannels: "#4ade80", schedule: "#a78bfa", engage: "#f97316", start: "#5865f2", dashboard: "#3b82f6", welcome: "#ec4899", selfroles: "#a855f7", voice: "#22c55e", tickets: "#f59e0b", security: "#ef4444", music: "#06b6d4", commands: "#8b5cf6", faq: "#14b8a6" };
 const PAGE_DESC = { warn: "用 /warn 或成員頁警告，累積 3 次可執行處置。", playlist: "每個伺服器各自的播放單，可排序、隨機播放並自動循環。", stats: "成員人數、語音包廂使用時段與指令使用頻率。", guard: "自動偵測洗版、大量建立、亂踢等行為並處罰。", schedule: "用 Cron 或指定時間自動發訊息、結束抽獎、備份與身分組。", engage: "建立抽獎與投票，並查看目前的狀態。", start: "從邀請到第一次設定，五分鐘上手。", dashboard: "在瀏覽器裡管理你的伺服器。", welcome: "自訂歡迎訊息，並自動分發身分組。", selfroles: "讓成員自己用按鈕或選單領取身分組。", voice: "加入就建立專屬語音房，房主自行管理。", tickets: "分類開單、處理與關閉。", security: "陷阱頻道自動防護，以及處罰指令。", music: "播放音樂與朗讀文字。", commands: "所有指令一覽。", faq: "遇到問題先看這裡。" };
 const PAGE_DESC_EN = { warn: "Warn with /warn or on the member page; three warnings unlock actions.", playlist: "Each server's own playlist: reorder, shuffle, and loop automatically.", stats: "Member count, voice room usage hours and command frequency.", guard: "Automatically detect spam, mass creation, mass kicks and more, then punish.", schedule: "Automate messages, end giveaways/polls, backups and roles with Cron or a one-time time.", engage: "Create giveaways and polls and view their status.", start: "From invite to first setup in about five minutes.", dashboard: "Manage your server in the browser.", welcome: "Custom welcome messages and auto role assignment.", selfroles: "Let members claim roles with buttons or menus.", voice: "Join a trigger channel to get a private voice room.", tickets: "Open, handle and close tickets by category.", security: "Trap channel protection and punish commands.", music: "Play music and text-to-speech.", commands: "Full command list.", faq: "Start here when something goes wrong." };
 
