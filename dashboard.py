@@ -2012,7 +2012,7 @@ def register_dashboard(app, bot):
         return {"id": str(r.id), "name": r.name, "color": f"#{r.colour.value:06x}", "hoist": r.hoist,
                 "mentionable": r.mentionable, "managed": r.managed, "position": r.position,
                 "members": len(r.members), "perms": {k: getattr(r.permissions, k) for k in ROLE_PERM_KEYS},
-                "member_list": [{"id": str(m.id), "name": m.display_name} for m in r.members[:100]]}
+                "member_list": [{"id": str(m.id), "name": m.display_name, "avatar": m.display_avatar.url} for m in r.members[:100]]}
 
     def find_role(guild, raw):
         raw = str(raw or "")
