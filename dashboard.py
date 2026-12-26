@@ -25,6 +25,7 @@ from cogs.welcome import DEFAULT_WELCOME, MAX_ROLES, get_welcome, publish_selfro
 from translator import guild_en, msg as tmsg
 from b2_store import B2, B2Error, MAX_UPLOAD_BYTES
 from permissions_util import CORE_PERMISSIONS, missing_guild
+from permutil import set_flags
 
 STARTED_AT = time.time()
 CLIENT_SECRET = os.environ.get("DISCORD_CLIENT_SECRET", "")
@@ -94,7 +95,7 @@ def register_dashboard(app, bot):
 
     AUDIT = {}
     RESTORE_JOBS = {}
-    AUDIT_LABELS = {"settings": "修改設定", "autoban": "切換陷阱自動封鎖", "staff": "調整票務管理身分組", "welcome": "儲存歡迎設定", "selfrole": "發送身分組領取訊息", "leave": "停止並離開語音頻道", "channel_edit": "修改頻道", "channel_create": "建立頻道", "channel_delete": "刪除頻道"}
+    AUDIT_LABELS = {"settings": "修改設定", "autoban": "切換陷阱自動封鎖", "staff": "調整票務管理身分組", "welcome": "儲存歡迎設定", "selfrole": "發送身分組領取訊息", "leave": "停止並離開語音頻道", "channel_edit": "修改頻道", "channel_create": "建立頻道", "channel_delete": "刪除頻道", "channel_move": "移動頻道", "channel_clone": "複製頻道", "role_create": "建立身分組", "role_edit": "修改身分組", "role_delete": "刪除身分組", "guild_edit": "修改伺服器設定"}
 
     def audit(guild, text):
         AUDIT.setdefault(guild.id, deque(maxlen=100)).appendleft({"t": int(time.time()), "u": session.get("name", "?"), "x": text})
@@ -1778,12 +1779,12 @@ def register_dashboard(app, bot):
         async def go():
             for ch in guild.text_channels:
                 try:
-                    await ch.set_permissions(guild.default_role, send_messages=value)
+                    await set_flags(ch, guild.default_role, send_messages=value)
                 except discord.HTTPException:
                     pass
             for ch in guild.voice_channels:
                 try:
-                    await ch.set_permissions(guild.default_role, speak=value)
+                    await set_flags(ch, guild.default_role, speak=value)
                 except discord.HTTPException:
                     pass
 
@@ -1805,14 +1806,14 @@ def register_dashboard(app, bot):
             if isinstance(ch, discord.TextChannel):
                 items.append({
                     "id": str(ch.id), "name": ch.name, "type": "text",
-                    "category_id": str(ch.category_id or ""), "topic": ch.topic or "",
+                    "category_id": str(ch.category_id or ""), "position": ch.position, "topic": ch.topic or "", "synced": ch.permissions_synced,
                     "slowmode": ch.slowmode_delay, "nsfw": ch.nsfw,
                     "locked": ch.overwrites_for(everyone).send_messages is False,
                 })
             elif isinstance(ch, discord.VoiceChannel):
                 items.append({
                     "id": str(ch.id), "name": ch.name, "type": "voice",
-                    "category_id": str(ch.category_id or ""), "user_limit": ch.user_limit,
+                    "category_id": str(ch.category_id or ""), "position": ch.position, "synced": ch.permissions_synced, "user_limit": ch.user_limit,
                     "bitrate": ch.bitrate // 1000,
                 })
         return jsonify(categories=cats, channels=items)
@@ -1824,7 +1825,7 @@ def register_dashboard(app, bot):
         body = request.get_json(silent=True) or {}
         raw = str(body.get("channel_id", ""))
         ch = guild.get_channel(int(raw)) if raw.isdigit() else None
-        if not isinstance(ch, (discord.TextChannel, discord.VoiceChannel)):
+        if not isinstance(ch, (discord.TextChannel, discord.VoiceChannel, discord.CategoryChannel)):
             return jsonify(error="找不到頻道"), 404
         name = str(body.get("name", "")).strip()[:100]
         if not name:
@@ -1834,14 +1835,14 @@ def register_dashboard(app, bot):
             kwargs["topic"] = str(body.get("topic", ""))[:1024]
             kwargs["slowmode_delay"] = to_int(body.get("slowmode"), 0, 21600, 0)
             kwargs["nsfw"] = bool(body.get("nsfw"))
-        else:
+        elif isinstance(ch, discord.VoiceChannel):
             kwargs["user_limit"] = to_int(body.get("user_limit"), 0, 99, 0)
             kwargs["bitrate"] = to_int(body.get("bitrate"), 8, 96, 64) * 1000
 
         async def go():
             await ch.edit(**kwargs)
             if isinstance(ch, discord.TextChannel) and "locked" in body:
-                await ch.set_permissions(guild.default_role, send_messages=False if body.get("locked") else None)
+                await set_flags(ch, guild.default_role, send_messages=False if body.get("locked") else None)
 
         try:
             run_on_bot(go(), timeout=30)
@@ -1858,7 +1859,7 @@ def register_dashboard(app, bot):
         body = request.get_json(silent=True) or {}
         kind = body.get("kind")
         name = str(body.get("name", "")).strip()[:100]
-        if kind not in ("text", "voice") or not name:
+        if kind not in ("text", "voice", "category") or not name:
             return jsonify(error="參數錯誤"), 400
         raw = str(body.get("category_id") or "")
         cat = guild.get_channel(int(raw)) if raw.isdigit() else None
@@ -1868,6 +1869,8 @@ def register_dashboard(app, bot):
         async def go():
             if kind == "text":
                 return await guild.create_text_channel(name, category=cat)
+            if kind == "category":
+                return await guild.create_category(name)
             return await guild.create_voice_channel(name, category=cat)
 
         try:
@@ -1884,7 +1887,7 @@ def register_dashboard(app, bot):
         guild = bot.get_guild(int(guild_id))
         raw = str((request.get_json(silent=True) or {}).get("channel_id", ""))
         ch = guild.get_channel(int(raw)) if raw.isdigit() else None
-        if not isinstance(ch, (discord.TextChannel, discord.VoiceChannel)):
+        if not isinstance(ch, (discord.TextChannel, discord.VoiceChannel, discord.CategoryChannel)):
             return jsonify(error="找不到頻道"), 404
         try:
             run_on_bot(ch.delete(reason="網頁後台刪除頻道"), timeout=30)
@@ -1893,6 +1896,257 @@ def register_dashboard(app, bot):
         except Exception as e:
             return jsonify(error=f"執行失敗: {e}"), 500
         return jsonify(ok=True)
+
+    PERM_KEYS = {
+        "text": ["view_channel", "send_messages", "send_messages_in_threads", "create_public_threads", "embed_links", "attach_files", "add_reactions", "use_external_emojis", "mention_everyone", "manage_messages", "manage_threads", "read_message_history", "use_application_commands", "create_polls", "manage_channels", "manage_permissions", "manage_webhooks"],
+        "voice": ["view_channel", "connect", "speak", "stream", "use_voice_activation", "use_soundboard", "use_external_sounds", "priority_speaker", "mute_members", "deafen_members", "move_members", "create_instant_invite", "manage_channels", "manage_permissions", "manage_webhooks"],
+    }
+
+    def perm_scope(ch):
+        if isinstance(ch, discord.TextChannel):
+            return "text"
+        if isinstance(ch, discord.VoiceChannel):
+            return "voice"
+        return "category"
+
+    def perm_keys(scope):
+        if scope == "category":
+            names = PERM_KEYS["text"] + [k for k in PERM_KEYS["voice"] if k not in PERM_KEYS["text"]]
+        else:
+            names = PERM_KEYS[scope]
+        probe = discord.PermissionOverwrite()
+        return [k for k in names if hasattr(probe, k)]
+
+    def find_perm_channel(guild, raw):
+        raw = str(raw or "")
+        ch = guild.get_channel(int(raw)) if raw.isdigit() else None
+        if isinstance(ch, (discord.TextChannel, discord.VoiceChannel, discord.CategoryChannel)):
+            return ch
+        return None
+
+    def find_perm_target(guild, raw, kind):
+        raw = str(raw or "")
+        if not raw.isdigit():
+            return None
+        if kind == "role":
+            return guild.get_role(int(raw))
+        if kind == "member":
+            return guild.get_member(int(raw))
+        return None
+
+    def perm_run(coro):
+        try:
+            run_on_bot(coro, timeout=30)
+        except discord.HTTPException as e:
+            return jsonify(error=f"Discord 拒絕：{getattr(e, 'text', '') or e}"), 400
+        except Exception as e:
+            return jsonify(error=f"執行失敗: {e}"), 500
+        return jsonify(ok=True)
+
+    @app.get("/api/guilds/<guild_id>/channel_perms")
+    @guarded
+    def channel_perms(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        ch = find_perm_channel(guild, request.args.get("channel_id"))
+        if ch is None:
+            return jsonify(error="找不到頻道"), 404
+        scope = perm_scope(ch)
+        keys = perm_keys(scope)
+        overwrites = []
+        for target, ow in ch.overwrites.items():
+            states = {k: getattr(ow, k) for k in keys if getattr(ow, k) is not None}
+            if isinstance(target, discord.Role):
+                overwrites.append({"id": str(target.id), "type": "role", "name": target.name, "states": states})
+            elif isinstance(target, discord.Member):
+                overwrites.append({"id": str(target.id), "type": "member", "name": target.display_name, "states": states})
+        roles = [{"id": str(r.id), "name": r.name} for r in guild.roles if not r.is_default()]
+        return jsonify(scope=scope, keys=keys, synced=bool(ch.permissions_synced) if scope != "category" else False,
+                       has_category=bool(getattr(ch, "category", None)), overwrites=overwrites, roles=roles)
+
+    @app.post("/api/guilds/<guild_id>/channel_perm_set")
+    @guarded
+    def channel_perm_set(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        ch = find_perm_channel(guild, body.get("channel_id"))
+        if ch is None:
+            return jsonify(error="找不到頻道"), 404
+        target = find_perm_target(guild, body.get("target_id"), body.get("target_type"))
+        if target is None:
+            return jsonify(error="找不到身分組或成員（成員需在伺服器中）"), 404
+        keys = set(perm_keys(perm_scope(ch)))
+        states = body.get("states") or {}
+        if not isinstance(states, dict) or any(k not in keys for k in states):
+            return jsonify(error="權限名稱錯誤"), 400
+        clean = {k: (None if v is None else bool(v)) for k, v in states.items()}
+        return perm_run(set_flags(ch, target, **clean))
+
+    @app.post("/api/guilds/<guild_id>/channel_perm_delete")
+    @guarded
+    def channel_perm_delete(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        ch = find_perm_channel(guild, body.get("channel_id"))
+        if ch is None:
+            return jsonify(error="找不到頻道"), 404
+        target = find_perm_target(guild, body.get("target_id"), body.get("target_type"))
+        if target is None:
+            return jsonify(error="找不到身分組或成員"), 404
+        return perm_run(ch.set_permissions(target, overwrite=None))
+
+    @app.post("/api/guilds/<guild_id>/channel_sync")
+    @guarded
+    def channel_sync(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        ch = find_perm_channel(guild, body.get("channel_id"))
+        if ch is None or isinstance(ch, discord.CategoryChannel):
+            return jsonify(error="找不到頻道"), 404
+        if ch.category is None:
+            return jsonify(error="此頻道不在分類中，無法同步"), 400
+        return perm_run(ch.edit(sync_permissions=bool(body.get("sync"))))
+
+    ROLE_PERM_KEYS = ["administrator", "manage_guild", "manage_roles", "manage_channels", "kick_members", "ban_members", "moderate_members", "manage_messages", "manage_nicknames", "mention_everyone", "manage_webhooks", "view_audit_log", "manage_events"]
+
+    def role_view(r):
+        return {"id": str(r.id), "name": r.name, "color": f"#{r.colour.value:06x}", "hoist": r.hoist,
+                "mentionable": r.mentionable, "managed": r.managed, "position": r.position,
+                "members": len(r.members), "perms": {k: getattr(r.permissions, k) for k in ROLE_PERM_KEYS}}
+
+    def find_role(guild, raw):
+        raw = str(raw or "")
+        r = guild.get_role(int(raw)) if raw.isdigit() else None
+        return r if r is not None and not r.is_default() else None
+
+    def parse_color(raw):
+        raw = str(raw or "").strip().lstrip("#")
+        if not re.fullmatch(r"[0-9a-fA-F]{6}", raw):
+            return None
+        return discord.Colour(int(raw, 16))
+
+    def perms_from(base, flags):
+        perms = discord.Permissions(base.value if base is not None else 0)
+        for k in ROLE_PERM_KEYS:
+            if k in flags:
+                setattr(perms, k, bool(flags[k]))
+        return perms
+
+    @app.get("/api/guilds/<guild_id>/role_list")
+    @guarded
+    def role_list(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        roles = [role_view(r) for r in sorted(guild.roles, key=lambda x: x.position, reverse=True) if not r.is_default()]
+        return jsonify(roles=roles, keys=ROLE_PERM_KEYS)
+
+    @app.post("/api/guilds/<guild_id>/role_create")
+    @guarded
+    def role_create(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        name = str(body.get("name", "")).strip()[:100]
+        colour = parse_color(body.get("color")) or discord.Colour.default()
+        if not name:
+            return jsonify(error="名稱不能空白"), 400
+        perms = perms_from(None, body.get("perms") or {})
+        return perm_run(guild.create_role(name=name, colour=colour, hoist=bool(body.get("hoist")),
+                                          mentionable=bool(body.get("mentionable")), permissions=perms))
+
+    @app.post("/api/guilds/<guild_id>/role_edit")
+    @guarded
+    def role_edit(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        role = find_role(guild, body.get("role_id"))
+        if role is None:
+            return jsonify(error="找不到身分組"), 404
+        if role.managed:
+            return jsonify(error="這是機器人或整合管理的身分組，無法編輯"), 400
+        kwargs = {}
+        name = str(body.get("name", "")).strip()[:100]
+        if not name:
+            return jsonify(error="名稱不能空白"), 400
+        kwargs["name"] = name
+        colour = parse_color(body.get("color"))
+        if colour is not None:
+            kwargs["colour"] = colour
+        kwargs["hoist"] = bool(body.get("hoist"))
+        kwargs["mentionable"] = bool(body.get("mentionable"))
+        if isinstance(body.get("perms"), dict):
+            kwargs["permissions"] = perms_from(role.permissions, body["perms"])
+        return perm_run(role.edit(**kwargs))
+
+    @app.post("/api/guilds/<guild_id>/role_delete")
+    @guarded
+    def role_delete(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        role = find_role(guild, (request.get_json(silent=True) or {}).get("role_id"))
+        if role is None:
+            return jsonify(error="找不到身分組"), 404
+        if role.managed:
+            return jsonify(error="這是機器人或整合管理的身分組，無法刪除"), 400
+        return perm_run(role.delete(reason="網頁後台刪除身分組"))
+
+    @app.post("/api/guilds/<guild_id>/channel_move")
+    @guarded
+    def channel_move(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        ch = find_perm_channel(guild, body.get("channel_id"))
+        if ch is None or isinstance(ch, discord.CategoryChannel):
+            return jsonify(error="找不到頻道"), 404
+        kwargs = {}
+        if "category_id" in body:
+            raw = str(body.get("category_id") or "")
+            cat = guild.get_channel(int(raw)) if raw.isdigit() else None
+            kwargs["category"] = cat if isinstance(cat, discord.CategoryChannel) else None
+        pos = body.get("position")
+        if pos is not None:
+            kwargs["position"] = to_int(pos, 0, 500, 0)
+        if not kwargs:
+            return jsonify(error="沒有要變更的內容"), 400
+        return perm_run(ch.edit(**kwargs))
+
+    @app.post("/api/guilds/<guild_id>/channel_clone")
+    @guarded
+    def channel_clone(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        ch = find_perm_channel(guild, (request.get_json(silent=True) or {}).get("channel_id"))
+        if ch is None or isinstance(ch, discord.CategoryChannel):
+            return jsonify(error="找不到頻道"), 404
+        return perm_run(ch.clone(reason="網頁後台複製頻道"))
+
+    @app.get("/api/guilds/<guild_id>/guild_info")
+    @guarded
+    def guild_info(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        return jsonify(
+            name=guild.name,
+            verification_level=int(guild.verification_level.value),
+            default_notifications=int(guild.default_notifications.value),
+            explicit_content_filter=int(guild.explicit_content_filter.value),
+            system_channel_id=str(guild.system_channel.id) if guild.system_channel else "",
+            text_channels=[{"id": str(c.id), "name": c.name} for c in guild.text_channels],
+        )
+
+    @app.post("/api/guilds/<guild_id>/guild_edit")
+    @guarded
+    def guild_edit(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        name = str(body.get("name", "")).strip()[:100]
+        if not name:
+            return jsonify(error="伺服器名稱不能空白"), 400
+        sys_raw = str(body.get("system_channel_id") or "")
+        sys_ch = guild.get_channel(int(sys_raw)) if sys_raw.isdigit() else None
+        try:
+            vl = discord.VerificationLevel(to_int(body.get("verification_level"), 0, 4, 0))
+            dn = discord.NotificationLevel(to_int(body.get("default_notifications"), 0, 1, 0))
+            ef = discord.ContentFilter(to_int(body.get("explicit_content_filter"), 0, 2, 0))
+        except ValueError:
+            return jsonify(error="設定值錯誤"), 400
+        return perm_run(guild.edit(name=name, verification_level=vl, default_notifications=dn,
+                                   explicit_content_filter=ef,
+                                   system_channel=sys_ch if isinstance(sys_ch, discord.TextChannel) else None))
 
     @app.post("/api/guilds/<guild_id>/move_all")
     @guarded

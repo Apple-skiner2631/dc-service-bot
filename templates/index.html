@@ -638,6 +638,15 @@ button:disabled,.btn:disabled,.gx-btn:disabled,.gx-step:disabled{opacity:.45;cur
 /* The global input rule is more specific than the stepper rules above; these win so the number is not boxed twice. */
 .gx-stepper input.gx-num-val{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-height:0!important;height:100%!important;width:64px!important;padding:0 8px!important;margin:0!important;line-height:1}
 .gx-stepper input.gx-num-val:focus{box-shadow:inset 0 0 0 1px var(--c-accent)!important;background:#11151d!important;border-radius:0!important}
+.perm-wrap{display:flex;flex-direction:column;gap:12px}
+.perm-row{border:1px solid var(--c-line);border-radius:10px;padding:10px;background:#11151d;display:flex;flex-direction:column;gap:8px}
+.perm-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
+.perm-cell{font:inherit;font-size:13px;text-align:left;padding:6px 8px;border-radius:8px;border:1px dashed #3a4150;background:#161b24;color:#9aa4b2;cursor:pointer}
+.perm-cell.allow{border-style:solid;border-color:#22c55e;color:#bbf7d0}
+.perm-cell.deny{border-style:solid;border-color:#ef4444;color:#fecaca}
+.perm-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.perm-add input{flex:1;min-width:160px}
 
 /* chips (permission picks and the variable chips) */
 .gx-chip{min-height:30px;padding:4px 12px;font-size:12px;border-radius:999px;background:#1f2431;color:#b7bdcb;border:1px solid #2c3345}
@@ -897,8 +906,8 @@ async function serversPage() {
 }
 
 const PAGES_I18N = {
-  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["頻道", [["textchannels", "文字頻道管理", "hash"], ["voicechannels", "語音頻道管理", "mic"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"]]], ["成員", [["members", "成員管理", "users"], ["security", "陷阱防護", "shield"], ["guard", "防護系統", "shield"]]], ["進階", [["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
-  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Channels", [["textchannels", "Text channels", "hash"], ["voicechannels", "Voice channels", "mic"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"]]], ["Members", [["members", "Members", "users"], ["security", "Trap & punish", "shield"], ["guard", "Guard", "shield"]]], ["Advanced", [["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
+  zh: [["一般", [["overview", "總覽", "home"], ["modules", "功能模組", "layout"], ["stats", "統計", "chart"]]], ["歡迎與身分組", [["welcome", "歡迎訊息", "smile"], ["selfroles", "身分組領取", "tag"]]], ["互動", [["giveaway", "抽獎", "gift"], ["poll", "投票", "chart"]]], ["語音", [["voicerooms", "語音包廂", "mic"], ["music", "音樂播放", "music"]]], ["排程", [["schedule", "排程", "clock"]]], ["頻道", [["textchannels", "文字頻道管理", "hash"], ["voicechannels", "語音頻道管理", "mic"], ["ticketset", "票務設定", "ticket"], ["tickets", "工單管理", "ticket"]]], ["成員", [["members", "成員管理", "users"], ["roles", "身分組管理", "users"], ["security", "陷阱防護", "shield"], ["guard", "防護系統", "shield"]]], ["進階", [["server", "伺服器設定", "sliders"], ["tools", "管理工具", "sliders"], ["backup", "備份與還原", "archive"], ["voice", "發送訊息", "send"], ["audit", "操作紀錄", "clipboard"]]]],
+  en: [["General", [["overview", "Overview", "home"], ["modules", "Modules", "layout"], ["stats", "Statistics", "chart"]]], ["Welcome & roles", [["welcome", "Welcome", "smile"], ["selfroles", "Self roles", "tag"]]], ["Engage", [["giveaway", "Giveaways", "gift"], ["poll", "Polls", "chart"]]], ["Voice", [["voicerooms", "Voice rooms", "mic"], ["music", "Music", "music"]]], ["Schedule", [["schedule", "Schedule", "clock"]]], ["Channels", [["textchannels", "Text channels", "hash"], ["voicechannels", "Voice channels", "mic"], ["ticketset", "Ticket setup", "ticket"], ["tickets", "Tickets", "ticket"]]], ["Members", [["members", "Members", "users"], ["roles", "Roles", "users"], ["security", "Trap & punish", "shield"], ["guard", "Guard", "shield"]]], ["Advanced", [["server", "Server settings", "sliders"], ["tools", "Tools", "sliders"], ["backup", "Backup", "archive"], ["voice", "Send message", "send"], ["audit", "Audit log", "clipboard"]]]],
 };
 let PAGES = PAGES_I18N[LANG] || PAGES_I18N.zh;
 
@@ -925,7 +934,7 @@ async function guildPage(id, page) {
   shell.querySelector(".content").replaceWith(content);
   try {
     await { overview, modules, welcome, selfroles, giveaway, poll, voicerooms, music, voice, backup, security, ticketset, tickets, members, tools, audit, system, schedule, stats, guard: guardPage,
-      textchannels: (i, b) => channelsPage(i, b, "text"), voicechannels: (i, b) => channelsPage(i, b, "voice") }[page](id, content);
+      textchannels: (i, b) => channelsPage(i, b, "text"), voicechannels: (i, b) => channelsPage(i, b, "voice"), roles: rolesPage, server: serverPage }[page](id, content);
   } finally {
     content.classList.remove("busy");
   }
@@ -1415,6 +1424,74 @@ function gxOpen(content) {
   return close;
 }
 
+const PERM_ZH = {view_channel:"檢視頻道",send_messages:"發送訊息",send_messages_in_threads:"在討論串發言",create_public_threads:"建立公開討論串",embed_links:"嵌入連結",attach_files:"附加檔案",add_reactions:"新增反應",use_external_emojis:"使用外部表情",mention_everyone:"提及 @everyone",manage_messages:"管理訊息",manage_threads:"管理討論串",read_message_history:"讀取歷史訊息",use_application_commands:"使用應用指令",create_polls:"建立投票",manage_channels:"管理頻道",manage_permissions:"管理權限",manage_webhooks:"管理 Webhook",connect:"連線",speak:"說話",stream:"視訊與直播",use_voice_activation:"語音偵測",use_soundboard:"使用音效板",use_external_sounds:"使用外部音效",priority_speaker:"優先說話者",mute_members:"靜音成員",deafen_members:"拒聽成員",move_members:"移動成員",create_instant_invite:"建立邀請",administrator:"管理員",manage_guild:"管理伺服器",kick_members:"踢出成員",ban_members:"封鎖成員",moderate_members:"管理超時",manage_nicknames:"管理暱稱",view_audit_log:"檢視稽核紀錄",manage_events:"管理活動"};
+const PL = k => (LANG === "en" ? k.replace(/_/g, " ") : (PERM_ZH[k] || k));
+
+// Permission overrides for one channel or category. Each cell cycles 繼承 → 允許 → 拒絕.
+function permEditor(gid, chId) {
+  const en = LANG === "en";
+  const T = (zh, enT) => (en ? enT : zh);
+  const wrap = mk("div", { className: "perm-wrap" }, mk("p", { className: "mute small", textContent: T("載入中…", "Loading…") }));
+  let d = null;
+  let draft = null;
+  const load = async () => {
+    try {
+      d = await api(`/api/guilds/${gid}/channel_perms?channel_id=${chId}`);
+      render();
+    } catch (e) {
+      wrap.replaceChildren(mk("p", { className: "mute small", textContent: e.message }));
+    }
+  };
+  const save = async (body) => {
+    try {
+      await api(`/api/guilds/${gid}/channel_perm_set`, { channel_id: chId, ...body });
+      draft = null;
+      load();
+    } catch (e) { toast(e.message); }
+  };
+  const cell = (r, key) => {
+    const v = r.states[key] ?? null;
+    const mark = v === true ? "✓" : v === false ? "✕" : "／";
+    const cls = v === true ? "allow" : v === false ? "deny" : "inherit";
+    const next = v === true ? false : v === false ? null : true;
+    const b = mk("button", { type: "button", className: `perm-cell ${cls}`, textContent: `${mark} ${PL(key)}`,
+      title: T("點擊切換：繼承 → 允許 → 拒絕", "Click: inherit → allow → deny") });
+    b.onclick = () => save({ target_id: r.id, target_type: r.type, states: { [key]: next } });
+    return b;
+  };
+  const row = r => mk("div", { className: "perm-row" },
+    mk("div", { className: "perm-head" },
+      mk("b", { textContent: `${r.type === "role" ? "🏷️" : "👤"} ${r.name}` }),
+      btn(T("移除", "Remove"), "danger", async () => {
+        try {
+          await api(`/api/guilds/${gid}/channel_perm_delete`, { channel_id: chId, target_id: r.id, target_type: r.type });
+          draft = null; load();
+        } catch (e) { toast(e.message); }
+      })),
+    mk("div", { className: "perm-grid" }, ...d.keys.map(k => cell(r, k))));
+  const render = () => {
+    const picker = pick(d.roles, "", T("選擇身分組", "Choose role"));
+    const memberIn = mk("input", { placeholder: T("或輸入成員 ID", "Or member ID"), inputMode: "numeric" });
+    const add = btn(T("新增覆寫", "Add override"), "", () => {
+      const mid = memberIn.value.trim();
+      if (mid) draft = { id: mid, type: "member", name: `ID ${mid}`, states: {} };
+      else if (picker.value) {
+        const r = d.roles.find(x => x.id === picker.value);
+        draft = { id: r.id, type: "role", name: r.name, states: {} };
+      } else return toast(T("請選擇身分組或輸入成員 ID", "Choose a role or enter a member ID"));
+      render();
+    });
+    const empty = !d.overwrites.length && !draft;
+    wrap.replaceChildren(
+      ...d.overwrites.map(row),
+      ...(draft ? [row(draft)] : []),
+      ...(empty ? [mk("p", { className: "mute small", textContent: T("目前沒有權限覆寫（使用預設權限）", "No overrides (default permissions apply)") })] : []),
+      mk("div", { className: "perm-add" }, picker, memberIn, add));
+  };
+  load();
+  return wrap;
+}
+
 // Text and voice channel management: create on top, then one accordion per channel with its own form.
 async function channelsPage(id, box, kind) {
   const en = LANG === "en";
@@ -1447,7 +1524,17 @@ async function channelsPage(id, box, kind) {
         toast(T("已建立", "Created")); name.value = ""; load();
       } catch (e) { toast(e.message); }
     };
-    createBox.replaceChildren(blk(isText ? T("建立文字頻道", "Create text channel") : T("建立語音頻道", "Create voice channel"),
+    const catName = mk("input", { placeholder: T("分類名稱", "Category name"), maxLength: 100 });
+    const goCat = async () => {
+      if (!catName.value.trim()) return toast(T("請輸入名稱", "Enter a name"));
+      try {
+        await api(`/api/guilds/${id}/channel_create`, { kind: "category", name: catName.value.trim() });
+        toast(T("已建立", "Created")); catName.value = ""; load();
+      } catch (e) { toast(e.message); }
+    };
+    const catBlk = blk(T("建立分類", "Create category"), T("分類可以放頻道並同步權限，建立後在下方展開設定。", "Categories hold channels that can sync their permissions."),
+      mk("div", { className: "form" }, field(T("名稱", "Name"), catName), mk("div", {}, btn(T("建立", "Create"), "", goCat))));
+    createBox.replaceChildren(catBlk, blk(isText ? T("建立文字頻道", "Create text channel") : T("建立語音頻道", "Create voice channel"),
       T("選擇分類（選填）後建立，建立後可在下方展開設定。", "Optionally pick a category, then expand the channel below to configure it."),
       mk("div", { className: "form" }, field(T("名稱", "Name"), name), field(T("分類（選填）", "Category (optional)"), cat),
         mk("div", {}, btn(T("建立", "Create"), "", go)))));
@@ -1480,29 +1567,173 @@ async function channelsPage(id, box, kind) {
       if (!await askConfirm(`${T("確定刪除", "Delete")} ${c.name}? ${T("此動作無法復原。", "This cannot be undone.")}`)) return;
       try { await api(`/api/guilds/${id}/channel_delete`, { channel_id: c.id }); toast(T("已刪除", "Deleted")); load(); } catch (e) { toast(e.message); }
     };
+    const syncRow = c.category_id ? mk("div", { className: "mem-toggles" }, mk("label", { className: "switch" }, tgl(!!c.synced, async on => {
+      try { await api(`/api/guilds/${id}/channel_sync`, { channel_id: c.id, sync: on }); toast(T("已更新", "Updated")); load(); } catch (e) { toast(e.message); }
+    }), T("同步分類權限（跟隨分類設定）", "Sync with category permissions"))) : mk("span");
+    const catPick = pick(cats, c.category_id || "", T("沒有分類", "No category"));
+    const posIn = gxStepper(c.position || 0, 0, 500, () => {});
+    const advRow = mk("div", { className: "form" }, field(T("分類", "Category"), catPick), field(T("位置（同分類內的排序）", "Position (order within category)"), posIn),
+      mk("div", { className: "mem-actions" },
+        btn(T("複製頻道", "Duplicate channel"), "", async () => {
+          try { await api(`/api/guilds/${id}/channel_clone`, { channel_id: c.id }); toast(T("已複製", "Duplicated")); load(); } catch (e) { toast(e.message); }
+        }),
+        btn(T("套用移動", "Apply move"), "", async () => {
+          const pos = Number(posIn.querySelector("input")?.value ?? 0);
+          try { await api(`/api/guilds/${id}/channel_move`, { channel_id: c.id, category_id: catPick.value, position: pos }); toast(T("已移動", "Moved")); load(); } catch (e) { toast(e.message); }
+        })));
     const meta = isText
       ? `#　${c.slowmode ? `${T("慢速", "slow")} ${c.slowmode}s` : T("一般", "normal")}${c.locked ? "　🔒" : ""}`
       : `🔊　${c.user_limit ? `${T("上限", "limit")} ${c.user_limit}` : T("不限人數", "no limit")}　${c.bitrate || 64}kbps`;
     const body = mk("div", { className: "mem-body" },
       mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: T("設定", "Settings") }),
         mk("div", { className: "form" }, ...fields),
-        mk("div", { className: "mem-actions" }, btn(T("刪除頻道", "Delete channel"), "danger", del), btn(T("儲存", "Save"), "", save))));
+        mk("div", { className: "mem-actions" }, btn(T("刪除頻道", "Delete channel"), "danger", del), btn(T("儲存", "Save"), "", save))),
+      mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: T("移動與複製", "Move and duplicate") }), advRow),
+      mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: T("權限覆寫", "Permission overrides") }), syncRow, permEditor(id, c.id)));
     return acc(c.name, meta, body, { open: openIds.has(c.id), onToggle: on => { if (on) openIds.add(c.id); else openIds.delete(c.id); } });
+  };
+
+  const catRow = cat => {
+    const nameIn = mk("input", { value: cat.name, maxLength: 100 });
+    const save = async () => {
+      const v = nameIn.value.trim();
+      if (!v) return toast(T("名稱不能空白", "Name cannot be empty"));
+      try { await api(`/api/guilds/${id}/channel_edit`, { channel_id: cat.id, name: v }); toast(T("已儲存", "Saved")); load(); } catch (e) { toast(e.message); }
+    };
+    const del = async () => {
+      if (!await askConfirm(`${T("確定刪除分類", "Delete category")} ${cat.name}? ${T("其下頻道會保留但失去分類。", "Channels inside stay but lose the category.")}`)) return;
+      try { await api(`/api/guilds/${id}/channel_delete`, { channel_id: cat.id }); toast(T("已刪除", "Deleted")); load(); } catch (e) { toast(e.message); }
+    };
+    const body = mk("div", { className: "mem-body" },
+      mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: T("設定", "Settings") }),
+        mk("div", { className: "form" }, field(T("名稱", "Name"), nameIn)),
+        mk("div", { className: "mem-actions" }, btn(T("刪除分類", "Delete category"), "danger", del), btn(T("儲存", "Save"), "", save))),
+      mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: T("權限覆寫", "Permission overrides") }),
+        mk("p", { className: "mute small", textContent: T("開啟「同步分類權限」的頻道會跟隨這裡的設定。", "Channels with sync on follow these settings.") }),
+        permEditor(id, cat.id)));
+    return acc(cat.name, T("分類", "Category"), body, { open: openIds.has(cat.id), onToggle: on => { if (on) openIds.add(cat.id); else openIds.delete(cat.id); } });
   };
 
   const renderList = (channels) => {
     const items = channels.filter(c => c.type === kind);
-    if (!items.length) { list.replaceChildren(mk("p", { className: "mute small", textContent: T("還沒有頻道", "No channels yet.") })); return; }
     const groups = new Map();
     items.forEach(c => { const k = c.category_id || ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); });
     const sections = [...groups.entries()].map(([k, arr]) => mk("section", { className: "mem-sec" },
       mk("div", { className: "mem-sec-h", textContent: k ? (cats.find(x => x.id === k)?.name || "—") : T("沒有分類", "No category") }),
       ...arr.map(channelRow)));
-    list.replaceChildren(...sections);
+    const catSec = mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: T("分類", "Categories") }),
+      ...(cats.length ? cats.map(catRow) : [mk("p", { className: "mute small", textContent: T("還沒有分類", "No categories yet.") })]));
+    list.replaceChildren(...(items.length ? [] : [mk("p", { className: "mute small", textContent: T("還沒有頻道", "No channels yet.") })]), ...sections, catSec);
   };
 
   box.append(createBox, list);
   await load();
+}
+
+// Checkbox-like list of permission flags; returns the element and a getter for the current state.
+function permChecks(keys, init) {
+  const state = {};
+  keys.forEach(k => { state[k] = !!init[k]; });
+  const el = mk("div", { className: "perm-grid" }, ...keys.map(k => mk("label", { className: "field" },
+    tgl(state[k], on => { state[k] = on; }), mk("span", { textContent: PL(k) }))));
+  return { el, get: () => ({ ...state }) };
+}
+
+async function rolesPage(id, box) {
+  const en = LANG === "en";
+  const T = (zh, enT) => (en ? enT : zh);
+  box.replaceChildren(phead(T("身分組管理", "Roles"), T("建立、改名、設定顏色與權限，或刪除身分組。機器人無法編輯比它高的身分組。", "Create, rename, set color and permissions, or delete roles. The bot cannot edit roles above its own.")));
+  const createBox = mk("div");
+  const list = mk("div");
+  const openIds = new Set();
+  let keys = [];
+
+  const load = async () => {
+    let d;
+    try { d = await api(`/api/guilds/${id}/role_list`); } catch (e) { return toast(e.message); }
+    keys = d.keys;
+    renderCreate();
+    list.replaceChildren(...(d.roles.length ? d.roles.map(r => roleRow(r)) : [mk("p", { className: "mute small", textContent: T("沒有身分組", "No roles.") })]));
+  };
+
+  const renderCreate = () => {
+    const name = mk("input", { placeholder: T("身分組名稱", "Role name"), maxLength: 100 });
+    const color = mk("input", { type: "color", value: "#99aab5" });
+    const hoist = { v: false }, ment = { v: false };
+    const perms = permChecks(keys, {});
+    const go = async () => {
+      if (!name.value.trim()) return toast(T("請輸入名稱", "Enter a name"));
+      try {
+        await api(`/api/guilds/${id}/role_create`, { name: name.value.trim(), color: color.value, hoist: hoist.v, mentionable: ment.v, perms: perms.get() });
+        toast(T("已建立", "Created")); name.value = ""; load();
+      } catch (e) { toast(e.message); }
+    };
+    createBox.replaceChildren(blk(T("建立身分組", "Create role"), T("建立後可在下方展開設定權限。", "Expand a role below to set its permissions."),
+      mk("div", { className: "form" }, field(T("名稱", "Name"), name), field(T("顏色", "Color"), color),
+        mk("div", { className: "mem-toggles" },
+          mk("label", { className: "switch" }, tgl(false, on => { hoist.v = on; }), T("獨立顯示在成員列表", "Show separately in member list")),
+          mk("label", { className: "switch" }, tgl(false, on => { ment.v = on; }), T("允許任何人提及", "Allow anyone to mention"))),
+        mk("div", { className: "mem-sec-h", textContent: T("權限", "Permissions") }), perms.el,
+        mk("div", { className: "mem-actions" }, btn(T("建立", "Create"), "", go)))));
+  };
+
+  const roleRow = r => {
+    const nameIn = mk("input", { value: r.name, maxLength: 100 });
+    const color = mk("input", { type: "color", value: r.color });
+    const hoist = { v: r.hoist }, ment = { v: r.mentionable };
+    const perms = permChecks(keys, r.perms);
+    const save = async () => {
+      if (!nameIn.value.trim()) return toast(T("名稱不能空白", "Name cannot be empty"));
+      try {
+        await api(`/api/guilds/${id}/role_edit`, { role_id: r.id, name: nameIn.value.trim(), color: color.value, hoist: hoist.v, mentionable: ment.v, perms: perms.get() });
+        toast(T("已儲存", "Saved")); load();
+      } catch (e) { toast(e.message); }
+    };
+    const del = async () => {
+      if (!await askConfirm(`${T("確定刪除身分組", "Delete role")} ${r.name}?`)) return;
+      try { await api(`/api/guilds/${id}/role_delete`, { role_id: r.id }); toast(T("已刪除", "Deleted")); load(); } catch (e) { toast(e.message); }
+    };
+    const body = r.managed
+      ? mk("p", { className: "mute small", textContent: T("這是機器人或整合管理的身分組，無法編輯。", "Managed by a bot or integration; cannot be edited.") })
+      : mk("div", { className: "mem-body" },
+          mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: T("基本設定", "Basics") }),
+            mk("div", { className: "form" }, field(T("名稱", "Name"), nameIn), field(T("顏色", "Color"), color)),
+            mk("div", { className: "mem-toggles" },
+              mk("label", { className: "switch" }, tgl(r.hoist, on => { hoist.v = on; }), T("獨立顯示在成員列表", "Show separately in member list")),
+              mk("label", { className: "switch" }, tgl(r.mentionable, on => { ment.v = on; }), T("允許任何人提及", "Allow anyone to mention")))),
+          mk("section", { className: "mem-sec" }, mk("div", { className: "mem-sec-h", textContent: T("權限", "Permissions") }), perms.el),
+          mk("div", { className: "mem-actions" }, btn(T("刪除身分組", "Delete role"), "danger", del), btn(T("儲存", "Save"), "", save)));
+    return acc(r.name, `${r.members} ${T("人", "members")}`, body, { open: openIds.has(r.id), onToggle: on => { if (on) openIds.add(r.id); else openIds.delete(r.id); } });
+  };
+
+  box.append(createBox, list);
+  await load();
+}
+
+async function serverPage(id, box) {
+  const en = LANG === "en";
+  const T = (zh, enT) => (en ? enT : zh);
+  box.replaceChildren(phead(T("伺服器設定", "Server settings"), T("修改伺服器名稱、驗證等級、預設通知與系統訊息頻道。", "Change the server name, verification level, default notifications and system channel.")));
+  let d;
+  try { d = await api(`/api/guilds/${id}/guild_info`); } catch (e) { return box.append(mk("p", { className: "mute small", textContent: e.message })); }
+  const name = mk("input", { value: d.name, maxLength: 100 });
+  const verify = pick(
+    [0, 1, 2, 3, 4].map(v => ({ id: String(v), name: [T("無", "None"), T("低：需要已驗證電子郵件", "Low: verified email"), T("中：註冊超過 5 分鐘", "Medium: account older than 5 min"), T("高：加入伺服器超過 10 分鐘", "High: member for 10 min"), T("最高：需要已驗證手機", "Highest: verified phone")][v] })),
+    String(d.verification_level), "");
+  const notif = pick([{ id: "0", name: T("全部訊息", "All messages") }, { id: "1", name: T("只提及我", "Only mentions") }], String(d.default_notifications), "");
+  const filter = pick([{ id: "0", name: T("不過濾", "Don't scan") }, { id: "1", name: T("只掃描沒有身分組的成員", "Scan members without roles") }, { id: "2", name: T("掃描所有成員", "Scan everyone") }], String(d.explicit_content_filter), "");
+  const sys = pick(d.text_channels, d.system_channel_id, T("不設定", "None"));
+  const save = async () => {
+    try {
+      await api(`/api/guilds/${id}/guild_edit`, { name: name.value.trim(), verification_level: Number(verify.value), default_notifications: Number(notif.value), explicit_content_filter: Number(filter.value), system_channel_id: sys.value });
+      toast(T("已儲存", "Saved"));
+    } catch (e) { toast(e.message); }
+  };
+  box.append(blk(T("伺服器資訊", "Server info"), T("需要機器人具備「管理伺服器」權限。", "Requires the bot to have Manage Server."),
+    mk("div", { className: "form" }, field(T("伺服器名稱", "Server name"), name), field(T("驗證等級", "Verification level"), verify),
+      field(T("預設通知", "Default notifications"), notif), field(T("內容過濾", "Explicit content filter"), filter),
+      field(T("系統訊息頻道", "System messages channel"), sys),
+      mk("div", { className: "mem-actions" }, btn(T("儲存", "Save"), "", save)))));
 }
 
 async function guardPage(id, box) {
