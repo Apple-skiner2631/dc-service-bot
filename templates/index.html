@@ -664,6 +664,11 @@ button:disabled,.btn:disabled,.gx-btn:disabled,.gx-step:disabled{opacity:.45;cur
 .cp-preview{width:34px;height:34px;border-radius:8px;border:1px solid var(--c-line);flex:0 0 auto}
 .cp-hex{width:120px;font-family:monospace}
 .cp-swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.cf-trigger{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--c-line);background:#0c0e13;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.cf-swatch{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.2);flex:none}
+.cf-hex{font-family:monospace}
+.cp-box{width:min(92vw,400px)}
+.cp-box .cp{max-width:none}
 .cp-sw{height:24px;border-radius:6px;border:1px solid rgba(255,255,255,.15);cursor:pointer;padding:0}
 
 /* chips (permission picks and the variable chips) */
@@ -736,6 +741,13 @@ input[type=checkbox]:disabled{opacity:.45;cursor:not-allowed}
   body.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:96}
   .shell.dash .menu-fab{display:none!important}
 }
+/* Two-column editor + live preview becomes one column on phones; preview is no longer sticky. */
+@media (max-width:800px){
+  .split{grid-template-columns:minmax(0,1fr)!important;gap:16px}
+  .split .psticky{position:static!important;top:auto!important}
+  .split>*{min-width:0}
+}
+@media (max-width:800px){ .pal-item{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center} .pal-item input[type=color]{width:42px!important;min-width:42px!important;height:36px!important;flex:0 0 42px} }
 </style>
 </head>
 <body>
@@ -1540,6 +1552,38 @@ function colorPicker(initHex, onChange = () => {}) {
   return { el, get: current };
 }
 
+// Color field: shows the current color; clicking opens the picker in a dialog.
+function openColorDialog(initHex) {
+  return new Promise(resolve => {
+    const en = LANG === "en";
+    const picker = colorPicker(initHex);
+    const overlay = mk("div", { className: "cf-overlay" });
+    const finish = v => { overlay.remove(); document.removeEventListener("keydown", onKey); resolve(v); };
+    const onKey = e => { if (e.key === "Escape") finish(null); };
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", e => { if (e.target === overlay) finish(null); });
+    overlay.append(mk("div", { className: "cf-box cp-box" },
+      mk("div", { className: "cf-title", textContent: en ? "Pick a color" : "選擇顏色" }),
+      picker.el,
+      mk("div", { className: "cf-actions" },
+        mk("button", { className: "btn gray", textContent: en ? "Cancel" : "取消", onclick: () => finish(null) }),
+        mk("button", { className: "btn", textContent: en ? "Apply" : "套用", onclick: () => finish(picker.get()) }))));
+    document.body.append(overlay);
+  });
+}
+function colorField(initHex, onChange = () => {}) {
+  let cur = initHex;
+  const sw = mk("span", { className: "cf-swatch" });
+  const hex = mk("span", { className: "cf-hex" });
+  const paint = () => { sw.style.background = cur; hex.textContent = cur; };
+  const trigger = mk("button", { type: "button", className: "cf-trigger", onclick: async () => {
+    const v = await openColorDialog(cur);
+    if (v && v !== cur) { cur = v; paint(); onChange(v); }
+  } }, sw, hex);
+  paint();
+  return { el: trigger, get: () => cur };
+}
+
 // Runs fn 5 seconds after the last call; each new change restarts the countdown.
 function autosave(fn, ms = 5000) {
   let timer = null;
@@ -1770,7 +1814,7 @@ async function rolesPage(id, box) {
 
   const renderCreate = () => {
     const name = mk("input", { placeholder: T("身分組名稱", "Role name"), maxLength: 100 });
-    const color = colorPicker("#99aab5");
+    const color = colorField("#99aab5");
     const hoist = { v: false }, ment = { v: false };
     const perms = permChecks(keys, {});
     const go = async () => {
@@ -1791,7 +1835,7 @@ async function rolesPage(id, box) {
 
   const roleRow = r => {
     const nameIn = mk("input", { value: r.name, maxLength: 100 });
-    const color = colorPicker(r.color, () => touch());
+    const color = colorField(r.color, () => touch());
     const hoist = { v: r.hoist }, ment = { v: r.mentionable };
     const perms = permChecks(keys, r.perms, () => touch());
     const writeRole = async () => {
@@ -2358,7 +2402,7 @@ async function welcome(id, box, mode = "welcome") {
       const inp = mk("input", { type: "color", value: c, style: "width:42px;height:36px;padding:2px" });
       inp.oninput = () => { colorList[i] = inp.value; };
       const del = btn("×", "ghost sm", () => { if (colorList.length <= 1) return toast("至少保留一個顏色"); colorList.splice(i, 1); redrawPalette(); });
-      return mk("div", { className: "row", style: "gap:4px;align-items:center" }, inp, del);
+      return mk("div", { className: "row pal-item", style: "gap:4px;align-items:center" }, inp, del);
     }), btn("+ 顏色", "ghost sm", () => { if (colorList.length >= 16) return toast("最多 16 色"); colorList.push("#5865F2"); redrawPalette(); }));
   };
   redrawPalette();
