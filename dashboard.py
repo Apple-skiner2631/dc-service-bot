@@ -2011,7 +2011,8 @@ def register_dashboard(app, bot):
     def role_view(r):
         return {"id": str(r.id), "name": r.name, "color": f"#{r.colour.value:06x}", "hoist": r.hoist,
                 "mentionable": r.mentionable, "managed": r.managed, "position": r.position,
-                "members": len(r.members), "perms": {k: getattr(r.permissions, k) for k in ROLE_PERM_KEYS}}
+                "members": len(r.members), "perms": {k: getattr(r.permissions, k) for k in ROLE_PERM_KEYS},
+                "member_list": [{"id": str(m.id), "name": m.display_name} for m in r.members[:100]]}
 
     def find_role(guild, raw):
         raw = str(raw or "")
@@ -2074,6 +2075,24 @@ def register_dashboard(app, bot):
         if isinstance(body.get("perms"), dict):
             kwargs["permissions"] = perms_from(role.permissions, body["perms"])
         return perm_run(role.edit(**kwargs))
+
+    @app.post("/api/guilds/<guild_id>/role_member_set")
+    @guarded
+    def role_member_set(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        body = request.get_json(silent=True) or {}
+        role = find_role(guild, body.get("role_id"))
+        if role is None:
+            return jsonify(error="找不到身分組"), 404
+        if role.managed:
+            return jsonify(error="這是機器人或整合管理的身分組，無法指派"), 400
+        raw = str(body.get("member_id") or "")
+        member = guild.get_member(int(raw)) if raw.isdigit() else None
+        if member is None:
+            return jsonify(error="找不到成員（需在伺服器中）"), 404
+        if body.get("add"):
+            return perm_run(member.add_roles(role, reason="網頁後台指派身分組"))
+        return perm_run(member.remove_roles(role, reason="網頁後台移除身分組"))
 
     @app.post("/api/guilds/<guild_id>/role_delete")
     @guarded
